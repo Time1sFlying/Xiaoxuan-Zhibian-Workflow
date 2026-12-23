@@ -216,7 +216,7 @@ def html_page(plan, art, divider_image=None):
     base = f"font-size:{ty['size']}px;line-height:{ty['line_height']};letter-spacing:{ty['spacing']}px;text-align:justify;color:#3E3E3E;overflow-wrap:anywhere;"
     parts = []
     mode = {"预告": "活动预告", "回顾": "活动回顾", "通知": "通知"}[plan["mode"]]
-    badge = "模拟活动 · 非真实通知" if plan["demo"] else "待审核"
+    badge = "测试稿，请勿发布" if plan["demo"] else "待审核"
     parts.append(
         f'<section style="display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:1px;color:{ink};padding:5px 0 9px;border-bottom:2px solid {ink}"><b>{escape(plan["account"])}　/　{mode}</b><span style="color:{rust}">{badge}</span></section>'
     )

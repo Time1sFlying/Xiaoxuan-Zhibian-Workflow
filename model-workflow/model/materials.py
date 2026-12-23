@@ -26,6 +26,10 @@ ALIASES = {
     "组织": "account",
     "组织名称": "account",
     "主办方": "account",
+    "校内主办方": "account",
+    "校内承办方": "organizer",
+    "承办方": "organizer",
+    "活动人数": "people",
     "稿件类型": "mode",
     "类型": "mode",
     "报名方式": "signup",
@@ -83,6 +87,30 @@ def pages(path):
         raise ValueError("暂不支持 " + suffix)
 
 
+SECTION = re.compile(r"^\s*[一二三四五六七八九十]+、\s*(.*)$")
+
+
+def sections(lines, first_page):
+    """Collect only explicit plan structures. Never infer approval or publication mode."""
+    indices = [i for i, line in enumerate(lines) if line.strip()]
+    if first_page and len(indices) >= 2:
+        i, j = indices[:2]
+        title, subtitle = lines[i].strip(), lines[j].strip()
+        if (subtitle.startswith("——") and not FIELDS.match(title)
+                and not SECTION.match(title) and len(title + subtitle) < 150):
+            yield i, "name", title + subtitle, j
+    for i in indices:
+        heading = SECTION.match(lines[i])
+        if not heading or heading[1].strip(" ：:") not in ("活动内容", "活动流程"):
+            continue
+        j = i + 1
+        while j < len(lines) and not SECTION.match(lines[j]) and not FIELDS.match(lines[j]):
+            j += 1
+        detail = "\n".join(line.strip() for line in lines[i+1:j] if line.strip())
+        if detail:
+            yield i, "detail", detail, j - 1
+
+
 def intake(paths):
     candidates = {}
     evidence = []
@@ -95,7 +123,15 @@ def intake(paths):
                 warnings.append(f"{ref} 需要人工核对或另附图片说明，未识别图中事实")
                 continue
             snippets.append({"source": ref, "text": raw, "checksum": digest(raw)})
-            for n, line in enumerate(raw.splitlines(), 1):
+            lines = raw.splitlines()
+            for begin, field, value, end in sections(lines, page == 1):
+                options = candidates.setdefault(field, {})
+                options.setdefault(value, []).append(
+                    {"source": ref, "line": begin + 1, "end_line": end + 1}
+                )
+            if "问卷星" in raw and "素拓网" in raw:
+                warnings.append(f"{ref} 同时提到问卷星与素拓网，请分别核对活动报名和学分认定要求")
+            for n, line in enumerate(lines, 1):
                 match = FIELDS.match(line)
                 if not match:
                     for m in DATE.finditer(line):

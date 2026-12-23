@@ -98,7 +98,20 @@ def document(plan, art, dest, divider_image=None):
         fonts.set(qn("w:eastAsia"), "PingFang SC")
         for n in s.element.xpath("./w:pPr/w:pBdr/w:bottom"):
             n.set(qn("w:val"), "nil")
-    for b in plan["blocks"]:
+    # Keep a compact event-information section together without forcing page breaks.
+    blocks = plan["blocks"]
+    keep = set()
+    for start, block in enumerate(blocks):
+        if block["type"] != "section":
+            continue
+        stop = start + 1
+        while stop < len(blocks) and blocks[stop]["type"] in ("fact", "paragraph", "bullet"):
+            stop += 1
+        group = blocks[start + 1:stop]
+        if (len(group) <= 6 and sum(len(plain(row)) for row in group) <= 320
+                and sum(row["type"] == "fact" for row in group) >= 2):
+            keep.update(range(start + 1, stop - 1))
+    for index, b in enumerate(blocks):
         t = b["type"]
         if t == "title":
             p = doc.add_heading(plain(b), level=0)
@@ -128,6 +141,8 @@ def document(plan, art, dest, divider_image=None):
             p.paragraph_format.keep_with_next = b is not plan["blocks"][-1]
         else:
             p = doc.add_paragraph()
+            if index in keep:
+                p.paragraph_format.keep_with_next = True
             if t == "fact":
                 style_run(p.add_run(b["label"] + "　"), rust, True)
                 p.paragraph_format.space_after = Pt(3)

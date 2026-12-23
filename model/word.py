@@ -1,0 +1,143 @@
+"""Generate an ordinary, self-contained Word file for the native document importer."""
+
+import base64
+import subprocess
+from functools import lru_cache
+from io import BytesIO
+from pathlib import Path
+
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
+from docx.oxml.ns import qn
+from docx.shared import Inches, Pt, RGBColor
+
+from .layout import plain
+
+
+@lru_cache(maxsize=16)
+def ornament(ink, accent, divider):
+    try:
+        process = subprocess.run(
+            ["node", str(Path(__file__).with_name("ornament.cjs")), ink, accent, divider],
+            capture_output=True,
+            timeout=20,
+        )
+    except FileNotFoundError:
+        return None
+    if process.returncode == 2:
+        return None
+    if process.returncode or not process.stdout.startswith(b"\x89PNG"):
+        raise ValueError("分隔图绘制失败，请核实主题和 sharp 安装")
+    return process.stdout
+
+
+def style_run(run, color, bold=False, size=None):
+    run.bold = bold
+    run.font.color.rgb = RGBColor.from_string(color.lstrip("#"))
+    if size:
+        run.font.size = Pt(size)
+
+
+def line(paragraph, color, side="bottom"):
+    border = OxmlElement("w:pBdr")
+    rule = OxmlElement("w:" + side)
+    for k, v in dict(val="single", sz="10", space="4", color=color.lstrip("#")).items():
+        rule.set(qn("w:" + k), v)
+    border.append(rule)
+    paragraph._p.get_or_add_pPr().append(border)
+
+
+def picture(p, data, inches, description):
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(4)
+    p.paragraph_format.space_after = Pt(8)
+    p.paragraph_format.line_spacing = 1.0
+    frame = p.add_run().add_picture(BytesIO(data), width=Inches(inches))
+    frame._inline.docPr.set("descr", description)
+
+
+def document(plan, art, dest, divider_image=None):
+    doc = Document()
+    sec = doc.sections[0]
+    sec.page_width = Inches(8.5)
+    sec.page_height = Inches(11)
+    sec.left_margin = sec.right_margin = Inches(0.95)
+    sec.top_margin = sec.bottom_margin = Inches(0.62)
+    doc.core_properties.title = plan["title"]
+    doc.core_properties.subject = plan["summary"]
+    doc.core_properties.author = "校宣智编"
+    doc.core_properties.comments = ""
+    palette = plan["palette"]
+    ink, rust = palette["ink"], palette["accent"]
+    ty = plan["typography"]
+    # Preserve a complete credit block when a short article has many small paragraphs.
+    compact = len(plan["blocks"]) > 20
+    art_width = 3.35 if compact else 4.05
+    if compact:
+        sec.top_margin = sec.bottom_margin = Inches(0.5)
+    text = "#3E3E3E"
+    for name, size, color, before, after in [
+        ("Normal", ty["size"] * 0.75, text, 0, 3 if compact else 5),
+        ("Title", 19, ink, 0, 6),
+        ("Heading 2", 14, ink, 7, 4),
+        ("Heading 3", 12, ink, 6, 3),
+    ]:
+        s = doc.styles[name]
+        s.font.name = "Times New Roman"
+        s.font.size = Pt(size)
+        s.font.bold = name != "Normal"
+        s.font.color.rgb = RGBColor.from_string(color[1:])
+        s.paragraph_format.space_after = Pt(after)
+        s.paragraph_format.space_before = Pt(before)
+        s.paragraph_format.line_spacing = 1.14
+        fonts = s.element.get_or_add_rPr().rFonts
+        for a in list(fonts.attrib):
+            if "theme" in a.lower():
+                del fonts.attrib[a]
+        fonts.set(qn("w:eastAsia"), "PingFang SC")
+        for n in s.element.xpath("./w:pPr/w:pBdr/w:bottom"):
+            n.set(qn("w:val"), "nil")
+    for b in plan["blocks"]:
+        t = b["type"]
+        if t == "title":
+            p = doc.add_heading(plain(b), level=0)
+            p.paragraph_format.keep_with_next = True
+        elif t == "image":
+            p = doc.add_paragraph()
+            src = art[b["asset"]] if isinstance(art, dict) else art
+            picture(p, base64.b64decode(src.split(",")[1], validate=True), art_width, b["alt"])
+        elif t in ("section", "subheading"):
+            # Mixed-size leading runs are treated as ordinary text by Xiumi's Word importer.
+            prefix = f"{b['section']:02}　" if t == "section" else ""
+            doc.add_heading(prefix + plain(b), level=2 if t == "section" else 3)
+        elif t == "rule":
+            p = doc.add_paragraph()
+            if divider_image:
+                picture(p, divider_image, 4.05, "分隔线")
+            else:
+                line(p, ink)
+            p.paragraph_format.keep_with_next = True
+            p.paragraph_format.space_before = Pt(4)
+            p.paragraph_format.space_after = Pt(3)
+        elif t == "credit":
+            p = doc.add_paragraph()
+            style_run(p.add_run(plain(b)), ty["footer"]["color"], size=ty["footer"]["size"] * 0.75)
+            p.paragraph_format.space_after = Pt(1)
+            p.paragraph_format.line_spacing = 1.05
+            p.paragraph_format.keep_with_next = b is not plan["blocks"][-1]
+        else:
+            p = doc.add_paragraph()
+            if t == "fact":
+                style_run(p.add_run(b["label"] + "　"), rust, True)
+                p.paragraph_format.space_after = Pt(3)
+            if t == "quote":
+                p.paragraph_format.left_indent = Pt(10)
+                line(p, rust, "left")
+            if t == "bullet":
+                p.add_run("•　")
+            for r in b["runs"]:
+                style_run(
+                    p.add_run(r["text"]), ink if r["bold"] or t == "quote" else text, r["bold"]
+                )
+    doc.save(dest)

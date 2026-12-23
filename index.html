@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校宣智编 · 活动审稿台</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:30px 5%;max-width:1400px;background:#f4f5f0;color:#173e37;font:16px/1.6 system-ui}
+header,section,main{display:grid;gap:20px}header{grid-template-columns:1fr auto;align-items:center}
+main{grid-template-columns:2fr 3fr;align-items:start}section{background:white;padding:26px;border:1px solid #dce2db;border-radius:14px;gap:12px}
+h1,h2,p{margin:0}h1{font-size:28px}h2{font-size:20px}small,p{color:#596b66}header,footer{padding:18px 0}
+input,textarea,select,button{font:inherit;border:1px solid #cad6d0;padding:9px 12px;border-radius:7px;color:inherit;background:white;max-width:100%}
+input,textarea,select{display:block;width:100%;margin-top:4px}textarea{resize:vertical}button{cursor:pointer;margin:4px 4px 4px 0}
+button:hover{border-color:#186451}.primary{background:#155948;color:white}#alert{color:#983e19;background:#fff3dc;padding:12px}
+summary{cursor:pointer;font-weight:600}pre,#alert{white-space:pre-wrap;overflow-wrap:anywhere}pre{font:inherit;background:#eef5f0;padding:12px}
+section{min-width:0}label:has([type=checkbox]){display:flex;align-items:center;gap:8px}input[type=checkbox]{width:auto}
+@media(max-width:760px){main,header{grid-template-columns:1fr}section{padding:16px}}
+</style>
+<header><h1>校宣智编　活动审稿台</h1><small>本地试用 · 初始内容为虚构示例</small></header>
+<main>
+<section>
+<h2>01　核对活动资料</h2>
+<label>稿件类型<select id="mode"><option>回顾</option><option>预告</option></select></label>
+<label>活动名称<input id="name" value="秋日非遗体验日"></label>
+<label>通知中的时间<input id="notice" value="10月24日 14:00"></label>
+<label>其他来源的时间（选填）<input id="other" value="10月25日 14:00"></label>
+<label>向主办方核实后选择<select id="date"></select></label>
+<label>地点<input id="place" value="青禾大学文化中心"></label>
+<label>活动内容<textarea id="detail" rows="3">参与同学在志愿者的指导下铺纸、上墨，完成了自己的第一张拓印作品。</textarea></label>
+<label id="signupLabel" hidden>报名方式<input id="signup"></label>
+<label>组织风格样例（选填，仅用于模型提示词）<textarea id="example" rows="2"></textarea></label>
+<button class="primary" id="make">按资料生成模板稿</button>
+<p>改动资料后请重新核对。重新生成会替换当前草稿，已保存的版本保留在本页。</p>
+</section>
+<section>
+<h2>02　编辑与送审前检查</h2>
+<div id="alert" role="status"></div>
+<label>标题<input id="title"></label>
+<label>摘要<textarea id="summary" rows="2"></textarea></label>
+<label>正文（支持 Markdown，段落间留空行）<textarea id="body" rows="5"></textarea></label>
+<label>海报文案<textarea id="poster" rows="4"></textarea></label>
+<label>审核意见<textarea id="feedback" rows="2" placeholder="例如：删掉空泛的评价，保留现场细节"></textarea></label>
+<details><summary>试用外部模型</summary>
+<p>仅使用可分享的素材。复制提示词到你选择的模型，粘贴返回的 JSON。页面不会自动调用接口。</p>
+<button id="prompt">准备提示词</button><textarea id="request" readonly rows="5" aria-label="提示词"></textarea>
+<textarea id="answer" rows="3" placeholder="粘贴模型 JSON" aria-label="模型返回"></textarea><button id="apply">检查并采用模型稿</button>
+</details>
+<div><button id="save">保存版本</button><button id="download" >导出审稿记录</button></div>
+<small>仅检查文本是否包含已确认字段及额外的中文日期。署名、图片授权、封面比例与其他事实请人工复核。刷新前请导出。</small>
+<div id="history"></div>
+</section>
+</main>
+<section>
+<h2>交给秀米排版</h2>
+<p>正文用 <code>## 小标题</code> 分节，<code>&gt; 引言</code> 标记引用，<code>**关键词**</code> 加粗。标题和蓝田学园两行部门署名会自动加入。</p>
+<details><summary>填写尾标 · 留空将显示待填</summary><div id="credits"></div></details>
+<button id="md" class="primary">导出秀米 Markdown</button>
+<button id="copyTitle">复制标题</button><button id="copySummary">复制摘要</button>
+<p id="mdStatus" role="status"></p>
+<details><summary>核对导出内容</summary><pre id="previewMd"></pre></details>
+<p>秀米新建空白图文 → 更多 → 导入 Word/Excel/Markdown → 选择 .md 文件。另填标题与摘要，补图和封面，检查署名后保存。电脑端审核后再用手机预览。</p>
+</section>
+<script src="workflow.js"></script>
+<script>
+const el = id => document.getElementById(id)
+const values = keys => Object.fromEntries(keys.map(key => [key, el(key).value.trim()]))
+const fields = ['title','summary','body','poster']
+const copy = () => values(fields)
+const facts = () => values(['mode','name','date','place','detail',...(el('mode').value==='预告'?['signup']:[])])
+const versions = []
+const warn = message => el('alert').textContent = message
+function dates(){
+  const choices = [...new Set(Object.values(values(['notice','other'])).filter(Boolean))]
+  el('date').replaceChildren(new Option(choices.length>1?'时间冲突，请核实':'请选择核实后的时间',''), ...choices.map(value=>new Option(value,value)))
+}
+function issues(){
+  if(Object.values(facts()).some(value=>!value)) return ['请补齐活动资料并确认时间']
+  return review(facts(),copy())
+}
+function check(){warn(issues().join('\n') || '关键字段已出现，请继续人工复核。')}
+function fill(data){fields.forEach(key=>el(key).value=data[key]);check();updateMd()}
+function record(){
+  const entry={facts:facts(),sources:values(['notice','other']),copy:copy(),feedback:el('feedback').value,issues:issues(),time:new Date().toISOString()}
+  const previous=versions.at(-1)
+  versions.push(entry)
+  const block=document.createElement('details')
+  const heading=document.createElement('summary')
+  heading.textContent='版本 '+versions.length+' · '+(entry.feedback||'查看底稿')
+  const changes=document.createElement('pre')
+  changes.textContent=fields.filter(key=>previous?.copy[key]!==entry.copy[key]).map(key=>el(key).parentElement.firstChild.textContent+'\n'+(previous?'改前：'+previous.copy[key]+'\n改后：':'')+entry.copy[key]).join('\n\n')||'文案无变化'
+  block.append(heading,changes)
+  el('history').prepend(block)
+}
+document.addEventListener('input',event=>{
+  if(['notice','other'].includes(event.target.id))dates()
+  if(event.target.id==='mode')el('signupLabel').hidden=el('mode').value!=='预告'
+  check()
+})
+el('make').onclick=()=>{
+  if(Object.values(facts()).some(value=>!value))return check()
+  if(Object.values(copy()).some(Boolean))record()
+  fill(draft(facts()));record()
+}
+el('prompt').onclick=()=>{
+  if(Object.values(facts()).some(value=>!value))return check()
+  el('request').value=promptFor(facts(),el('example').value,copy(),el('feedback').value)
+  el('request').select()
+}
+el('apply').onclick=()=>{
+  try{
+    const result=JSON.parse(el('answer').value)
+    if(fields.some(key=>typeof result[key]!=='string')||/[\r\n]/.test(result.title))throw Error()
+    if(Object.values(facts()).some(value=>!value))return check()
+    const errors=review(facts(),result)
+    if(errors.length)return warn('未采用模型稿\n'+errors.join('\n'))
+    if(Object.values(copy()).some(Boolean))record()
+    fill(result);record()
+  }catch{warn('请检查 JSON 格式，标题须为单行，四个字段均须为文本。')}
+}
+el('save').onclick=record
+el('download').onclick=()=>{
+  record()
+  const link=document.createElement('a')
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(versions,null,2)],{type:'application/json'}))
+  link.download='审稿记录.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)
+}
+const roles=['文案','排版','摄影','审核','责任编辑']
+for(const role of roles){
+  const label=document.createElement('label'), input=document.createElement('input')
+  input.id=role;label.append(role,input);el('credits').append(label)
+}
+function updateMd(){
+  el('mdStatus').textContent=''
+  try{el('previewMd').textContent=xiumiMarkdown(copy(),values(roles))}
+  catch(e){el('previewMd').textContent='';el('mdStatus').textContent=e.message}
+}
+document.addEventListener('input',updateMd)
+el('md').onclick=()=>{
+  updateMd()
+  const errors=issues().filter(x=>!x.startsWith('海报'))
+  if(errors.length)return el('mdStatus').textContent=errors.join(' · ')
+  if(!el('previewMd').textContent)return
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([el('previewMd').textContent],{type:'text/markdown;charset=utf-8'}))
+  a.download='秀米稿-'+copy().title.replace(/[\\/:*?"<>|]/g,'_').slice(0,50)+'.md'
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+  el('mdStatus').textContent='已发起下载。请核对正文、署名和图片，摘要需单独粘贴。'
+}
+for(const [id,field] of [['copyTitle','title'],['copySummary','summary']]){
+  el(id).onclick=async()=>{
+    if(!copy()[field])return el('mdStatus').textContent='请先填写内容'
+    try{await navigator.clipboard.writeText(copy()[field]);el('mdStatus').textContent='已复制'}
+    catch{el(field).select();el('mdStatus').textContent='已选中，请手动复制'}
+  }
+}
+dates();check()
+</script>
+</html>

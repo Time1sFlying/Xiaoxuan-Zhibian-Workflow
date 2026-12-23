@@ -1,0 +1,14 @@
+{
+  "name": "xiaoxuan-zhibian-local",
+  "private": true,
+  "scripts": {
+    "check": "cd .. && node check.js",
+    "demo": "cd .. && python3 -m model.demo"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "optionalDependencies": {
+    "sharp": "0.35.6"
+  }
+}

@@ -1,0 +1,12 @@
+.DS_Store
+.env*
+private/
+审稿记录*.json
+秀米稿-*.md
+__pycache__/
+*.pyc
+.venv/
+model-output/
+
+node_modules/
+.ruff_cache/

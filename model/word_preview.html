@@ -1,0 +1,720 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>图文预览 · 校宣智编</title>
+<style>
+:root{--ink:#182846;--mute:#576881;--blue:#154bc7;--line:#dfe5ee;--soft:#f0f4fa;--width:415px;--head:68px;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box}
+body{font:14px/1.6 var(--sans);color:var(--ink);margin:0;background:radial-gradient(#dce3ee .75px,transparent 1px) 0 0/16px 16px,#f3f6fb}
+h1,h2,h3,p,figure{margin:0}
+button,select,a,label{font:inherit;color:inherit;touch-action:manipulation}
+button,.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;padding:0;cursor:pointer;text-decoration:none}
+button:disabled{cursor:default;opacity:.55}
+button:not(:disabled):hover,a:hover{color:var(--blue)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #70acfa;outline-offset:3px}
+[hidden]{display:none!important}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{height:var(--head);position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:15px;padding:0 clamp(20px,3vw,56px);border-bottom:1px solid var(--line);background:white}
+.brand{display:flex;align-items:center;gap:10px;font-weight:730;letter-spacing:1px;font-size:18px}
+.brand svg{width:32px;height:32px;stroke:white}
+.page-title{font-size:15px;border-left:1px solid #cbd5e1;padding-left:16px;line-height:1.2;color:var(--mute)}
+.grow{flex:1}
+.local{display:flex;align-items:center;gap:5px;color:#40675c;font-size:13px;margin-right:6px}
+.local svg{width:16px}
+.button{font-weight:550;border:1px solid #d5ddeb;height:38px;border-radius:9px;padding:0 15px;white-space:nowrap;background:white}
+.primary,.primary:hover{color:white!important;border-color:var(--blue);background:var(--blue)}
+.primary:hover{background:#0b3cae}
+main{display:grid;grid-template-columns:274px minmax(0,1fr) 274px;max-width:1350px;margin:auto;gap:22px;padding:30px 32px 64px;align-items:start}
+aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(--head) - 44px);overflow:auto;scrollbar-width:thin}
+.panel{border:1px solid var(--line);border-radius:15px;background:white;box-shadow:0 3px 10px #18376506;padding:20px}
+.panel section+section{margin-top:20px;padding-top:19px;border-top:1px solid #e5eaf2}
+.file-info{display:flex;gap:11px;align-items:start}
+.file-icon{flex:none;display:grid;place-items:center;border-radius:8px;color:var(--blue);background:#edf3ff;width:35px;height:40px}
+.file-icon svg{height:23px;width:23px}
+#filename{overflow-wrap:anywhere;font-size:14px;font-weight:630;line-height:1.45}
+.muted,.hint{font-size:12px;color:var(--mute);line-height:1.75}
+.hint{margin:10px 0 0}
+#stats{font-variant-numeric:tabular-nums;margin-top:4px}
+.side-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 11px;font-weight:650;font-size:14px;letter-spacing:.25px}
+.side-title span{color:var(--mute);font-size:12px;font-weight:400;letter-spacing:0}
+.segment{background:var(--soft);display:flex;gap:2px;border-radius:9px;padding:4px;margin-bottom:2px}
+.segment button{flex:1;padding:5px 0;border-radius:6px;min-height:30px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.segment [aria-pressed=true]{background:white;box-shadow:0 1px 4px #19346321;color:var(--blue);font-weight:640}
+#follow{width:100%;font-size:13px;margin-top:15px;height:34px;color:var(--blue)}
+#follow[aria-pressed=true]{background:#ebf7f3;border-color:#cbe4dc;color:#185b4b}
+#restore{display:flex;margin:12px auto 0;font-size:13px;color:var(--blue)}
+#fields{margin-top:15px}
+.label{font-size:12px;color:var(--mute);display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.copy{font-size:12px;color:var(--blue)}
+#fields p{overflow-wrap:anywhere;font-size:13px;line-height:1.75}
+#shareTitle{font-weight:610}
+#fields div+div{margin-top:15px}
+.stage{min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.stage>*{width:min(100%,var(--width))}
+.measure{display:flex;align-items:center;gap:12px;justify-content:space-between;color:#576881;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.measure .ruler{flex:1;height:5px;background:linear-gradient(#becadd,#becadd) 0 2px/100% 1px no-repeat;border-inline:1px solid #becadd}
+#article{background:white;box-shadow:0 0 0 1px #dbe2ee,0 9px 30px #1e3f7410;display:flex;flex-direction:column;padding:16px 26px;color:#3e3e3e;font:400 15px/1.6 "Noto Sans CJK SC","Helvetica Neue",Helvetica,"Hiragino Sans GB","Microsoft YaHei","Apple Color Emoji","Emoji Symbols Font","Segoe UI Symbol",Arial,sans-serif;letter-spacing:2px;overflow-wrap:break-word;text-align:left;min-height:160px}
+#article.roomy{line-height:1.8;letter-spacing:1px}
+#article>*{scroll-margin-top:calc(var(--head) + 22px)}
+#article :is(h1,h2,h3,p){font-weight:400;white-space:pre-line}
+#article h1{font-size:27px}
+#article h2{font-size:21px}
+/* The observed Word importer folds Heading 3 into the surrounding body text. */
+#article h3{font-size:15px}
+#article.emphasis h3{font-size:18px}
+#article :is(p,h3)+:is(p,h3){margin-top:8px}
+#article p.quote{margin-top:0;padding-left:2em}
+#article figure{padding:10px 0}
+#article img{display:block;height:auto;width:100%}
+#article.emphasis span{color:var(--color,inherit);font-weight:var(--bold,inherit)}
+#empty{padding:64px 10px;background:#ffffffda;border:1px dashed #a6b9d6;border-radius:15px;text-align:center}
+#empty svg{width:40px;height:40px;color:var(--blue);margin-bottom:10px}
+#empty p{color:var(--mute);font-size:13px;margin-top:6px}
+#end{text-align:center;color:#687995;font-size:12px;margin-top:5px;letter-spacing:3px}
+.rail{padding:16px 6px 0 22px}
+#outline{border-left:1px solid #d0d9e7;margin:0 0 18px;display:flex;flex-direction:column;padding:0}
+#outline button{margin-left:-1px;padding:7px 6px 7px 15px;text-align:left;justify-content:flex-start;line-height:1.65;border-left:2px solid transparent;font-size:14px;font-weight:610;overflow-wrap:anywhere}
+#outline button.child{font-weight:400;font-size:13px;color:var(--mute);padding-left:21px}
+#outline button:hover,#outline button[aria-current=true]{color:var(--blue);background:linear-gradient(90deg,#e2ecff,transparent);border-left-color:var(--blue)}
+#up{font-size:13px;color:var(--mute)}
+#up svg{width:16px}
+#alerts,.warning{color:#924700;background:#fff6e5;border:1px solid #efddb9;border-radius:9px;padding:10px 12px;font-size:12px;line-height:1.7}
+#alerts{margin-top:20px}
+#alerts p+p{margin-top:5px}
+#notice{display:none}
+#history{font-size:12px;color:#924300;letter-spacing:0;font-weight:520}
+#result{position:fixed;z-index:10;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:10px 16px;background:#182846;color:white;box-shadow:0 6px 26px #0b214423;border-radius:9px;text-align:center}
+#result.error{background:#8a3029}
+#curtain{inset:12px;z-index:11;position:fixed;border:2px dashed #3874ed;background:#eff5fff2;border-radius:20px;display:grid;place-content:center;pointer-events:none;font-size:22px;color:var(--blue);font-weight:600}
+dialog{width:min(94%,440px);max-height:93dvh;background:#f3f6fb;border:1px solid #d9e1ec;padding:22px;border-radius:18px;color:var(--ink);box-shadow:0 20px 75px #13264a33}
+dialog::backdrop{background:#0b193859}
+dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:center}
+#closeCover{width:31px;height:31px;border-radius:50%;background:#e4ebf5}
+.cover-card{overflow:hidden;margin:10px 0 16px;border-radius:11px;background:white;border:1px solid #dbe2ef}
+.cover-card p{font-size:16px;line-height:1.5;font-weight:600;padding:13px 14px;overflow-wrap:anywhere}
+.cover-card img{display:block;width:100%;height:100%;object-fit:cover;object-position:left center}
+.wide-view{aspect-ratio:2.35;overflow:hidden}
+.small-view{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:8px;align-items:center;padding:14px}
+.small-view img{aspect-ratio:1;object-position:right center;height:auto}
+.small-view p{padding:0;font-size:15px}
+#coverSummary{margin-top:5px;font-size:12px;line-height:1.6;color:var(--mute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#coverError{margin-top:10px;color:#a2341b;font-size:13px}
+.cover-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:15px;flex-wrap:wrap}
+.mobile{display:none}
+@media(max-width:1140px){
+ main{grid-template-columns:242px minmax(0,1fr) 204px;padding:24px 20px;gap:16px}
+ .rail{padding:10px 0 0 0}.panel{padding:16px}
+}
+@media(max-width:940px){
+ #notice{display:block}
+ main{grid-template-columns:244px minmax(0,1fr);gap:22px;max-width:830px}
+ .rail{display:none}.mobile#jump{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0;font-size:13px}
+ .local{display:none}
+}
+@media(max-width:720px){
+ :root{--head:58px}
+ header{padding:0 12px;gap:7px}.brand{font-size:15px;gap:6px}.brand svg{width:27px;height:27px}
+ .page-title,.desktop{display:none}.button{height:34px;padding:0 10px;font-size:13px;gap:4px}
+ main{display:block;max-width:100%;padding:12px 0 40px}
+ aside{position:static;max-height:none;overflow:visible;margin:0 auto 14px;width:min(94%,480px)}
+ #settings{display:none}#settings.open{display:block}.mobile{display:inline-flex}
+ #article{box-shadow:0 1px 2px #102b531a}
+ .stage{gap:10px}.measure,.mobile#jump,.warning{max-width:94%}
+}
+@media(max-width:490px){header .button svg{display:none}.brand{letter-spacing:0}header .button{padding:0 8px}}
+@media(max-width:399px){header .brand{font-size:0;gap:0}header{gap:5px;padding:0 9px}header .button{padding:0 7px}}
+@media print{
+ header,aside,.measure,#jump,#end,#result,#curtain,.warning{display:none!important}
+ body{background:white}main{display:block;padding:0}#article{box-shadow:none}
+ #article :is(h1,h2,h3){break-after:avoid}figure{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" stroke="none" fill="#154bc7"/><path stroke-width="2.1" d="M8 9h11M8 15h7M8 21h5M18 23l-1.2-3.1L24 12.7l2.3 2.3-7.2 7.2z"/><circle cx="24" cy="7.8" r="2.4" fill="#ffae59" stroke="none"/></svg>校宣智编</div>
+  <div class="page-title">图文预览</div><div class="grow"></div>
+  <span class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6q0 6 8 9 8-3 8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg>仅在本机读取</span>
+  <button id="toggle" class="mobile button" aria-controls="settings" aria-expanded="false">设置</button>
+  <input id="picker" type="file" accept=".docx" hidden>
+  <button class="button" id="showCover" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 5-5 5 5"/></svg>看封面</button>
+  <button class="button" id="choose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 3h9v4M3 19h16l3-8H6l-3 8Z"/></svg>打开 Word</button>
+  <a class="button primary" id="download" download hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>下载<span class="desktop">原稿</span></span></a>
+</header>
+<main>
+  <aside id="settings" aria-label="预览设置">
+    <div class="panel">
+      <section>
+        <div class="file-info">
+          <div class="file-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5ZM13 2v6h6M8 12h8M8 16h6"/></svg></div>
+          <div><h2 id="filename">等待打开 Word</h2><div class="muted" id="stats">支持 .docx 文件</div></div>
+        </div>
+        <button id="follow" hidden class="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 6 6L3 9m0-6v6h6M4 13a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg><span>选择文件并跟随保存</span></button>
+        <p class="hint" id="followTip">将 Word 拖到页面即可换稿。文件只在本机处理。</p>
+        <button id="restore" hidden>回到内置稿件</button>
+      </section>
+      <section>
+        <h2 class="side-title">阅读宽度<span>像素</span></h2>
+        <div class="segment" role="group" aria-label="阅读宽度" id="widths">
+          <button aria-pressed="false">360</button><button aria-pressed="false">390</button><button aria-pressed="true">415</button><button aria-pressed="false">430</button>
+        </div>
+      </section>
+      <section>
+        <h2 class="side-title">基础格式<span>行距 · 字距</span></h2>
+        <div class="segment" role="group" aria-label="基础格式" id="spacing">
+          <button aria-pressed="true">1.6 倍 · 2 px</button><button aria-pressed="false">1.8 倍 · 1 px</button>
+        </div>
+      </section>
+      <section>
+        <h2 class="side-title">显示方式</h2>
+        <div class="segment" role="group" aria-label="显示方式" id="modes">
+          <button aria-pressed="true">导入预估</button><button aria-pressed="false">保留强调</button>
+        </div>
+        <p class="hint" id="modeTip"></p>
+      </section>
+    </div>
+    <section class="panel" id="fields" hidden>
+      <h2 class="side-title">分享信息<span>在秀米单独填写</span></h2>
+      <div><div class="label">标题<button class="copy" data-copy="shareTitle" aria-label="复制标题">复制</button></div><p id="shareTitle"></p></div>
+      <div><div class="label">摘要<button class="copy" data-copy="shareSummary" aria-label="复制摘要">复制</button></div><p id="shareSummary"></p></div>
+    </section>
+  </aside>
+  <section class="stage" aria-label="手机阅读效果">
+    <select class="mobile" id="jump" aria-label="跳到正文指定段落" hidden></select>
+    <div class="measure" id="measure" hidden><span id="viewTitle">秀米导入预估</span><span class="ruler"></span><span id="history" hidden>历史试稿 · 活动已结束</span><span id="size"></span></div>
+    <div class="warning" id="notice" hidden></div>
+    <div id="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><h2>打开一篇图文稿</h2><p>把 .docx 拖到这里，或点击右上角「打开 Word」</p></div>
+    <article id="article" hidden></article>
+    <div id="end" hidden>正文结束</div>
+    <noscript>请用支持 JavaScript 的浏览器打开此本地文件。</noscript>
+  </section>
+  <aside class="rail" aria-label="正文导航">
+    <div id="navbox" hidden><h2 class="side-title">文章目录</h2><nav id="outline" aria-label="文章目录"></nav>
+      <button id="up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14m-7 17V8m-6 6 6-6 6 6"/></svg>回到开头</button>
+    </div>
+    <div id="alerts" hidden></div>
+  </aside>
+</main>
+<div role="status" aria-live="polite" id="result" hidden></div>
+<div id="curtain" hidden>松开鼠标，预览这份 Word</div>
+<dialog id="coverBox" aria-labelledby="coverHeading">
+  <h2 id="coverHeading">封面与分享预览<button id="closeCover" aria-label="关闭"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></h2>
+  <div id="coverViews" hidden>
+    <p class="hint">横版　2.35 ∶ 1</p>
+    <div class="cover-card"><div class="wide-view"><img id="coverWide" alt="横版封面"></div><p id="coverTitle"></p></div>
+    <div class="muted">方版　1 ∶ 1</div>
+    <div class="cover-card small-view"><div><p id="smallTitle"></p><div id="coverSummary"></div></div><img id="coverSquare" alt="方版封面"></div>
+  </div>
+  <p class="hint" id="coverTip">封面需单独上传到秀米。请选择左横右方的双图封面，推荐 3350 × 1000 像素。</p>
+  <p id="coverError" role="alert" hidden></p>
+  <input type="file" id="coverFile" accept="image/png,image/jpeg" hidden>
+  <div class="cover-actions"><button class="button" id="chooseCover">选择拼接图</button><a class="button primary" id="saveCover" hidden download>下载双图封面</a></div>
+</dialog>
+<script id="coverPayload" type="application/octet-stream">{{COVER_DATA}}</script>
+<script id="payload" type="application/octet-stream" data-name="{{DOCX_NAME}}">{{DOCX_DATA}}</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const utf8 = new TextDecoder();
+const MB = 1024 * 1024;
+const readerError = () => new Error('文件损坏、过大或格式不支持。请在 Word 中另存为未加密的 .docx 再试。');
+function node(tag, text) {
+  const el = document.createElement(tag);
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
+
+// Read selected OOXML members in memory. No temp files, scripts or external relationships.
+function docxArchive(buffer) {
+  const data = new Uint8Array(buffer), view = new DataView(buffer);
+  const u16 = i => view.getUint16(i, true), u32 = i => view.getUint32(i, true);
+  const entries = new Map();
+  let p = data.length - 22, budget = 100 * MB;
+  const min = Math.max(0, p - 65535);
+  while (p >= min && (u32(p) !== 0x06054b50 || p + 22 + u16(p + 20) !== data.length)) p--;
+  if (p < min || u32(p + 4) || u16(p + 10) > 4096) throw readerError();
+  const total = u16(p + 10), end = p;
+  p = u32(end + 16);
+  for (let n = 0; n < total; n++) {
+    if (p + 46 > end || u32(p) !== 0x02014b50) throw readerError();
+    const len = u16(p + 28), offset = u32(p + 42);
+    const name = utf8.decode(data.subarray(p + 46, p + 46 + len));
+    if (entries.has(name) || offset + 30 > end || (u16(p + 8) & 1)) throw readerError();
+    entries.set(name, {offset, method:u16(p + 10), size:u32(p + 24), packed:u32(p + 20)});
+    p += 46 + len + u16(p + 30) + u16(p + 32);
+  }
+  if (p > end || !entries.has('word/document.xml')) throw readerError();
+  return async function read(name, limit = 10 * MB) {
+    const info = entries.get(name);
+    if (!info) return null;
+    const {offset, method, size, packed} = info;
+    if (size > limit || size > budget || u32(offset) !== 0x04034b50) throw readerError();
+    budget -= size;
+    const start = offset + 30 + u16(offset + 26) + u16(offset + 28);
+    if (start + packed > end) throw readerError();
+    const bytes = data.subarray(start, start + packed);
+    if (method === 0 && packed === size) return bytes;
+    if (method !== 8) throw readerError();
+    let inflater;
+    try { inflater = new DecompressionStream('deflate-raw'); }
+    catch { throw new Error('当前浏览器无法读取压缩的 Word，请用新版 Edge 或 Chrome 打开预览页。'); }
+    const reader = new Blob([bytes]).stream().pipeThrough(inflater).getReader();
+    const output = new Uint8Array(size);
+    let used = 0;
+    for (;;) {
+      const {value,done} = await reader.read();
+      if (done) break;
+      if (used + value.length > size) { await reader.cancel(); throw readerError(); }
+      output.set(value, used);
+      used += value.length;
+    }
+    if (used !== size) throw readerError();
+    return output;
+  };
+}
+const all = (el, name) => el ? Array.from(el.getElementsByTagNameNS('*', name)) : [];
+const first = (el, name) => el?.getElementsByTagNameNS('*', name)[0];
+const child = (el, name) => el && Array.from(el.children).find(c => c.localName === name);
+const attr = (el, name) => el && Array.from(el.attributes).find(a => a.localName === name)?.value;
+const value = (el, name) => attr(child(el, name), 'val');
+function formats(rPr) {
+  const color = value(rPr, 'color'), b = child(rPr, 'b');
+  return {color:/^[\da-f]{6}$/i.test(color || '') ? '#' + color : null,
+    bold:b ? !/^(0|false|off)$/i.test(attr(b,'val') || '1') : undefined};
+}
+function role(styleId, style, pPr) {
+  const label = (style?.name || styleId || '').toLowerCase().replace(/[\s_-]/g, '');
+  const h = /^(?:heading|标题)(\d+)$/.exec(label);
+  if (label === 'title' || label === '标题' || label === '大标题') return 'h1';
+  const level = h ? Number(h[1]) : Number(value(pPr,'outlineLvl') ?? style?.outline) + 1;
+  return level >= 1 && level <= 9 ? 'h' + Math.min(level, 3) : 'p';
+}
+async function parseDocx(buffer) {
+  const read = docxArchive(buffer);
+  const xml = async name => {
+    const bytes = await read(name);
+    if (!bytes) return null;
+    const text = utf8.decode(bytes);
+    if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw readerError();
+    const doc = new DOMParser().parseFromString(text, 'application/xml');
+    if (first(doc,'parsererror')) throw readerError();
+    return doc;
+  };
+  const body = first(await xml('word/document.xml'), 'body');
+  if (!body) throw readerError();
+  const meta = await xml('docProps/core.xml');
+  const title = first(meta,'title')?.textContent.trim() || '';
+  const summary = first(meta,'subject')?.textContent.trim() || '';
+  const historical = (first(meta,'keywords')?.textContent || '').includes('历史活动');
+  const rels = new Map(), styles = new Map(), warnings = new Set(), images = new Map();
+  for (const r of all(await xml('word/_rels/document.xml.rels'),'Relationship')) {
+    if (attr(r,'TargetMode') === 'External' || !attr(r,'Type')?.endsWith('/image')) continue;
+    const target = attr(r,'Target') || '';
+    const path = target.startsWith('/') ? target.slice(1) : 'word/' + target.replace(/^\.\//,'');
+    if (/^word\/media\/[^/\\]+$/i.test(path)) rels.set(attr(r,'Id'),path);
+  }
+  for (const s of all(await xml('word/styles.xml'),'style')) {
+    styles.set(attr(s,'styleId'), {name:value(s,'name'), outline:value(child(s,'pPr'),'outlineLvl'),
+      ...formats(child(s,'rPr'))});
+  }
+  if (first(body,'tbl')) warnings.add('表格按单元格顺序转成普通段落。');
+  if (first(body,'txbxContent') || first(body,'pict')) warnings.add('文本框和旧版绘图未还原。');
+  if (first(body,'anchor')) warnings.add('浮动图片按所在段落显示。');
+  if (first(body,'numPr')) warnings.add('Word 自动编号可能缺失。');
+  if (first(body,'del') || first(body,'ins')) warnings.add('修订按接受更改后显示。');
+  const blocks = [];
+  let paragraphs = 0, photos = 0, chars = 0;
+  const paras = all(body,'p');
+  if (paras.length > 5000) throw readerError();
+  for (const p of paras) {
+    if (!p.namespaceURI?.includes('wordprocessingml') || under(p,body,['del','moveFrom','txbxContent','Fallback','drawing'])) continue;
+    const pPr = child(p,'pPr'), id = value(pPr,'pStyle'), style = styles.get(id || 'Normal');
+    const tag = role(id,style,pPr);
+    const align = value(pPr,'jc');
+    const quote = !!child(child(pPr,'pBdr'),'left') && !!child(pPr,'ind');
+    const variations = new Set();
+    let spans = [], hasText = false;
+    function flush() {
+      const text = spans.map(s => s.text).join('');
+      if (text.trim()) {
+        chars += text.replace(/\s/g,'').length;
+        if (chars > 300000) throw readerError();
+        hasText = true;
+        blocks.push({tag, text, quote, spans, align});
+      }
+      spans = [];
+    }
+    for (const run of all(p,'r')) {
+      if (run.namespaceURI !== p.namespaceURI || under(run,p,['del','moveFrom','drawing','txbxContent','Fallback'])) continue;
+      const rp = child(run,'rPr'), props = formats(rp);
+      const color = props.color || style?.color, bold = props.bold ?? style?.bold;
+      for (const part of run.children) {
+        const name = part.localName;
+        if (name === 'drawing' || name === 'AlternateContent') {
+          const blip = first(part,'blip');
+          const path = rels.get(attr(blip,'embed'));
+          const ext = path?.split('.').pop()?.toLowerCase();
+          const format = new Map([['jpg','jpeg'],['jpeg','jpeg'],['png','png'],['gif','gif'],['webp','webp']]).get(ext);
+          if (!format) {warnings.add('已跳过外链图片或不支持的图片格式。');continue;}
+          if (!images.has(path)) {
+            const data = await read(path, 32 * MB);
+            if (!data) {warnings.add('文档内有图片丢失。');continue;}
+            images.set(path, new Blob([data],{type:'image/' + format}));
+          }
+          if (++photos > 120) throw readerError();
+          flush();
+          blocks.push({tag:'figure', path, alt:attr(first(part,'docPr'),'descr') || '配图 ' + photos});
+        } else {
+          const text = name === 't' ? part.textContent : name === 'tab' ? '\t' :
+            (name === 'br' || name === 'cr') ? '\n' : name === 'noBreakHyphen' ? '‑' : '';
+          if (!text) continue;
+          if (text.trim()) variations.add([color,bold,value(rp,'sz')].join('/'));
+          spans.push({text, color, bold});
+        }
+      }
+    }
+    flush();
+    if (hasText) paragraphs++;
+    if (tag !== 'p' && variations.size > 1) warnings.add('标题包含多种格式，导入后可能按正文处理。');
+  }
+  if (!blocks.length) throw new Error('没有找到可预览的正文或内嵌图片，请检查 Word 内容。');
+  return {blocks,images,paragraphs,chars,photos,title,summary,warnings,historical};
+}
+function under(el, limit, names) {
+  for (let a = el.parentElement; a && a !== limit; a = a.parentElement) {
+    if (names.includes(a.localName)) return true;
+  }
+  return false;
+}
+
+// Keep page changes atomic. If a save is incomplete, leave the last good preview visible.
+let sample = null, active = null, generation = 0, nav = [], watch = null, polling = false;
+let toast, resizeQueued = false, jumpTarget = null;
+const article = $('article');
+function status(text, error=false) {
+  clearTimeout(toast);
+  $('result').textContent = text;
+  $('result').classList.toggle('error', error);
+  $('result').hidden = false;
+  toast = setTimeout(() => { $('result').hidden = true; },error ? 6500 : 2400);
+}
+function free(urls) { for (const url of urls) URL.revokeObjectURL(url); }
+function go(el) {
+  if (!el) return;
+  if (el === article.firstElementChild) window.scrollTo(0,0);
+  else el.scrollIntoView({block:'start'});
+  jumpTarget = {el, y:window.scrollY};
+  highlight();
+}
+function highlight() {
+  if (!nav.length) return;
+  const limit = document.querySelector('header').offsetHeight + 38;
+  let selected = 0;
+  for (let i=0;i<nav.length;i++) {
+    if (nav[i].el.getBoundingClientRect().top <= limit) selected = i;
+  }
+  if (jumpTarget && Math.abs(window.scrollY - jumpTarget.y) > 2) jumpTarget = null;
+  if (jumpTarget) selected = Math.max(0,nav.findIndex(mark => mark.el === jumpTarget.el));
+  else if (window.scrollY > 0 && Math.ceil(window.scrollY + innerHeight) >= document.documentElement.scrollHeight-1) selected = nav.length-1;
+  nav.forEach((mark,i) => mark.button.setAttribute('aria-current',i===selected ? 'true':'false'));
+  $('jump').selectedIndex = selected;
+}
+function widthLabel() {
+  const w = Math.round(article.getBoundingClientRect().width);
+  $('size').textContent = w + ' px';
+}
+function showMode(emphasis) {
+  article.classList.toggle('emphasis',emphasis);
+  $('viewTitle').textContent = emphasis ? '保留文字强调' : '秀米导入预估';
+  $('modeTip').textContent = emphasis ?
+    '显示 Word 里的文字颜色和加粗，方便对照。秀米可能清除这些格式。' :
+    '按秀米样稿估算。三级标题按正文显示，链接只保留文字。定稿后再导入核对。';
+}
+function wireSegments(id, action) {
+  const group = $(id);
+  group.addEventListener('click', e => {
+    const target = e.target.closest('button');
+    if (!target) return;
+    for (const b of group.children) b.setAttribute('aria-pressed', String(b === target));
+    action(target); widthLabel(); highlight();
+  });
+}
+function recordPosition() {
+  const top = document.querySelector('header').offsetHeight + 22;
+  const items = Array.from(article.children);
+  const idx = items.findIndex(el => el.getBoundingClientRect().bottom > top);
+  return idx < 0 ? null : {idx, text:items[idx].textContent, y:items[idx].getBoundingClientRect().top};
+}
+function restorePosition(pos) {
+  if (!pos) return;
+  const el = (pos.text && Array.from(article.children).find(x => x.textContent === pos.text))
+    || article.children[Math.min(pos.idx,article.children.length-1)];
+  if (el) window.scrollBy(0, el.getBoundingClientRect().top - pos.y);
+}
+function setMeta(id,value) {
+  $(id).textContent = value;
+  $(id).parentElement.hidden = !value;
+}
+let currentCover = null, baseCover = null, coverVersion = 0;
+function resetCover(file) {
+  coverVersion++;
+  if (currentCover?.url) URL.revokeObjectURL(currentCover.url);
+  currentCover = file ? {file} : null;
+  for (const el of [$('coverWide'),$('coverSquare')]) el.removeAttribute('src');
+  $('saveCover').removeAttribute('href');
+  $('saveCover').hidden = $('coverViews').hidden = $('coverError').hidden = true;
+  $('coverTip').textContent = '封面需单独上传到秀米。请选择左横右方的双图封面，推荐 3350 × 1000 像素。';
+}
+async function viewCover(file) {
+  const token = ++coverVersion;
+  const url = URL.createObjectURL(file);
+  try {
+    if (!/^image\/(png|jpeg)$/.test(file.type) || file.size > 16 * MB) throw readerError();
+    const image = new Image(); image.src = url;
+    await image.decode();
+    if (Math.abs(image.naturalWidth/image.naturalHeight - 3.35) > .005 || image.naturalWidth*image.naturalHeight > 48000000) throw readerError();
+    if (token !== coverVersion) {URL.revokeObjectURL(url);return;}
+    if (currentCover?.url) URL.revokeObjectURL(currentCover.url);
+    currentCover = {file,url};
+    $('coverWide').src = $('coverSquare').src = $('saveCover').href = url;
+    $('saveCover').download = file.name;
+    $('saveCover').hidden = $('coverViews').hidden = false;
+    $('coverError').hidden = true;
+    $('coverTip').textContent = '左侧取横版，右侧取方版。分享标题、摘要和封面需在秀米单独设置，卡片样式仅供参考。';
+  } catch {
+    URL.revokeObjectURL(url);
+    if (token === coverVersion) {
+      $('coverError').hidden = false;
+      $('coverError').textContent = '请使用 16 MB 以内、宽高比为 3.35 ∶ 1 的 PNG 或 JPEG 拼接图。';
+    }
+  }
+}
+$('showCover').onclick = () => {
+  $('coverError').hidden = true;
+  $('coverBox').showModal();
+  if (currentCover && !currentCover.url) viewCover(currentCover.file);
+};
+$('closeCover').onclick = () => $('coverBox').close();
+$('chooseCover').onclick = () => $('coverFile').click();
+$('coverFile').onchange = e => {
+  const file = e.target.files[0];
+  if (file) viewCover(file);
+  e.target.value = '';
+};
+function followUI() {
+  const supported = typeof window.showOpenFilePicker === 'function';
+  $('follow').hidden = !supported;
+  $('follow').setAttribute('aria-pressed',String(!!watch));
+  $('follow').lastElementChild.textContent = watch ? '停止跟随保存' : '选择文件并跟随保存';
+  $('followTip').textContent = watch ?
+    '正在跟随这份本地 Word。保存后回到此页，预览会自动更新。' :
+    supported ? '拖入 Word 可换稿。反复修改时，选择本地原稿即可同步预览。' :
+    '将 Word 拖到页面即可换稿。若要自动跟随保存，可用新版 Edge 打开。';
+}
+function paint(doc, file, urls, docUrl, keep) {
+  const position = keep ? recordPosition() : null;
+  const fragment = document.createDocumentFragment();
+  const outline = document.createDocumentFragment(), choices = document.createDocumentFragment();
+  nav = []; jumpTarget = null;
+  for (const b of doc.blocks) {
+    const el = node(b.tag);
+    if (b.tag === 'figure') {
+      const img = node('img');
+      img.alt = b.alt; img.src = urls.get(b.path); el.append(img);
+    } else {
+      for (const r of b.spans) {
+        const span = node('span',r.text);
+        if (r.color) span.style.setProperty('--color',r.color);
+        if (r.bold !== undefined) span.style.setProperty('--bold',r.bold ? '650' : '400');
+        el.append(span);
+      }
+      if (b.quote) el.classList.add('quote');
+      if (b.align === 'center' || b.align === 'right') el.style.textAlign = b.align;
+      if (b.tag.startsWith('h')) {
+        const button = node('button',b.text);
+        if (b.tag === 'h3') button.className = 'child';
+        el.id = 'section-' + nav.length;
+        button.addEventListener('click',() => go(el));
+        nav.push({el,button}); outline.append(button); choices.append(node('option',b.text));
+      }
+    }
+    fragment.append(el);
+  }
+  $('outline').replaceChildren(outline); $('jump').replaceChildren(choices);
+  $('navbox').hidden = $('jump').hidden = nav.length === 0;
+  article.replaceChildren(fragment);
+  article.hidden = $('measure').hidden = $('end').hidden = $('download').hidden = false;
+  $('empty').hidden = true;
+  $('filename').textContent = file.name;
+  $('stats').textContent = doc.chars + ' 字符 · ' + doc.paragraphs + ' 段 · ' + doc.photos + ' 图';
+  $('fields').hidden = !doc.title && !doc.summary;
+  $('history').hidden = !doc.historical;
+  setMeta('shareTitle',doc.title); setMeta('shareSummary',doc.summary);
+  $('showCover').hidden = false;
+  $('smallTitle').textContent = $('coverTitle').textContent = doc.title || nav[0]?.el.textContent || file.name;
+  $('coverSummary').textContent = doc.summary;
+  if (!keep) {
+    $('coverBox').close();
+    resetCover(file === sample ? baseCover : null);
+  }
+  $('download').download = file.name; $('download').href = docUrl;
+  $('restore').hidden = !sample || file === sample;
+  $('alerts').replaceChildren(...Array.from(doc.warnings,w => node('p',w)));
+  $('alerts').hidden = !doc.warnings.size;
+  $('notice').textContent = Array.from(doc.warnings).join('');
+  $('notice').hidden = !doc.warnings.size;
+  document.title = (doc.title || file.name) + ' · 图文预览';
+  if (!keep) {window.scrollTo(0,0); settings(false);}
+  else restorePosition(position);
+  widthLabel(); highlight();
+}
+async function loadFile(file, handle=null, keep=false) {
+  const run = ++generation;
+  const urls = new Map();
+  let docUrl;
+  try {
+    if (!/\.docx$/i.test(file.name)) throw new Error('请选择 .docx 文件。旧版 .doc 请先另存为 .docx。');
+    if (file.size > 50 * MB) throw new Error('文件超过 50 MB，请先压缩 Word 里的图片。');
+    const buffer = await file.arrayBuffer();
+    const doc = await parseDocx(buffer);
+    if (run !== generation) return false;
+    await Promise.all(Array.from(doc.images, async ([path,data]) => {
+      const url = URL.createObjectURL(data); urls.set(path,url);
+      const test = new Image(); test.src = url;
+      try { await test.decode(); }
+      catch { throw new Error('有配图无法打开，请在 Word 里换成 PNG 或 JPEG 后重试。'); }
+      if (test.naturalWidth * test.naturalHeight > 48000000) throw new Error('配图像素过大，请先缩小图片。');
+    }));
+    if (run !== generation) {free(urls.values()); return false;}
+    docUrl = URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
+    paint(doc,file,urls,docUrl,keep);
+    if (active) free(active.urls);
+    active = {urls:[...urls.values(),docUrl]};
+    watch = handle ? {handle, modified:file.lastModified, bytes:file.size, failures:0} : null;
+    followUI();
+    if (keep) status('已同步最新保存的 Word');
+    else if (handle) status('已开始跟随保存');
+    else $('result').hidden = true;
+    return true;
+  } catch (err) {
+    free(urls.values()); if (docUrl) URL.revokeObjectURL(docUrl);
+    if (run === generation && !keep) status(err instanceof RangeError || err instanceof TypeError ? readerError().message : err.message,true);
+    return false;
+  }
+}
+async function refreshFile() {
+  if (!watch || polling || document.hidden) return;
+  polling = true;
+  const binding = watch, ticket = generation;
+  try {
+    const file = await binding.handle.getFile();
+    if (watch !== binding || ticket !== generation) return;
+    if (file.lastModified !== binding.modified || file.size !== binding.bytes) {
+      if (!await loadFile(file,binding.handle,true) && watch === binding) binding.failures++;
+    } else binding.failures = 0;
+  } catch { binding.failures++; }
+  finally { polling = false; }
+  if (binding === watch && binding.failures >= 4) {
+    watch = null; followUI();
+    status('暂时读不到最新文件，已保留上次预览。请重新选择要跟随的 Word。',true);
+  }
+}
+function settings(open) {
+  $('settings').classList.toggle('open',open);
+  $('toggle').setAttribute('aria-expanded',String(open));
+  if (open) window.scrollTo(0,0);
+}
+$('toggle').onclick = () => settings(!$('settings').classList.contains('open'));
+$('choose').onclick = () => $('picker').click();
+$('picker').onchange = e => {
+  const file = e.target.files[0];
+  if (file) loadFile(file);
+  e.target.value = '';
+};
+$('follow').onclick = async () => {
+  if (watch) {generation++; watch=null; followUI(); status('已停止跟随，保留当前预览'); return;}
+  try {
+    const [handle] = await window.showOpenFilePicker({multiple:false,types:[{description:'Word 文档',
+      accept:{'application/vnd.openxmlformats-officedocument.wordprocessingml.document':['.docx']}}]});
+    await loadFile(await handle.getFile(),handle);
+  } catch (err) {
+    if (err.name !== 'AbortError') status('浏览器没有授予读取权限，请用「打开 Word」或拖入文件。',true);
+  }
+};
+$('restore').onclick = () => { if (sample) loadFile(sample); };
+$('up').onclick = () => window.scrollTo(0,0);
+$('jump').onchange = () => go(nav[$('jump').selectedIndex]?.el);
+for (const btn of document.querySelectorAll('[data-copy]')) btn.onclick = async () => {
+  const source = $(btn.dataset.copy);
+  try { await navigator.clipboard.writeText(source.textContent); status('已复制'); }
+  catch {
+    const selection = window.getSelection(), range = document.createRange();
+    range.selectNodeContents(source); selection.removeAllRanges(); selection.addRange(range);
+    status('文字已选中，请按 ⌘C 或 Ctrl+C 复制');
+  }
+};
+wireSegments('modes',b => {
+  const pos = recordPosition();
+  showMode(b === $('modes').lastElementChild);
+  restorePosition(pos);
+});
+wireSegments('spacing',b => {
+  const pos = recordPosition();
+  article.classList.toggle('roomy',b === $('spacing').lastElementChild);
+  restorePosition(pos);
+});
+wireSegments('widths',b => {
+  const pos = recordPosition();
+  document.documentElement.style.setProperty('--width', b.textContent + 'px');
+  restorePosition(pos);
+});
+let dragDepth = 0;
+window.addEventListener('dragenter', e => {
+  if (!e.dataTransfer.types.includes('Files')) return;
+  e.preventDefault(); dragDepth++; $('curtain').hidden = false;
+});
+window.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+window.addEventListener('dragleave', () => {dragDepth = Math.max(0,dragDepth-1); if (!dragDepth) $('curtain').hidden = true;});
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0; $('curtain').hidden = true;
+  const file = e.dataTransfer.files[0];
+  if (file) loadFile(file);
+});
+window.addEventListener('scroll',() => {
+  if (!resizeQueued) {
+    resizeQueued = true;
+    requestAnimationFrame(() => {highlight(); resizeQueued=false;});
+  }
+},{passive:true});
+window.addEventListener('resize',() => {widthLabel();highlight();});
+window.addEventListener('focus',refreshFile);
+document.addEventListener('visibilitychange',refreshFile);
+setInterval(refreshFile,1700);
+function from64(text) {
+  const raw = atob(text), out = new Uint8Array(raw.length);
+  for (let i=0;i<raw.length;i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+function init() {
+  showMode(false); followUI();
+  const payload = $('payload');
+  if (payload.textContent.startsWith('{')) return;
+  try {
+    const name = utf8.decode(from64(payload.dataset.name));
+    const cover = $('coverPayload');
+    if (cover.textContent && !cover.textContent.startsWith('{')) {
+      baseCover = new File([from64(cover.textContent)],'双图封面.png',{type:'image/png'});
+    }
+    cover.remove();
+    sample = new File([from64(payload.textContent)],name,{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+    payload.remove();
+    loadFile(sample);
+  } catch {status('内置稿件无法读取。请拖入原始 Word 文件。',true);}
+}
+init();
+</script>
+</body>
+</html>

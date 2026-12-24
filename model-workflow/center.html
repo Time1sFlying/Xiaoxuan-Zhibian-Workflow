@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>校宣智编 · AI 创作中心</title><link rel="stylesheet" href="center.css">
+<header><nav><strong><i>✳</i> 校宣智编 <small id="version"></small></strong><a href="#create">AI 创作中心</a><a href="#preview">成品预览中心</a><a href="index.html">活动审稿台 ↗</a><small id="state">连接中</small></nav></header>
+<main>
+<div id="message" role="alert" hidden></div>
+<form id="create">
+<div class="head"><div><small>01　/　CREATE</small><h1>从一场活动开始</h1></div><button type="button" id="sample">体验示例 ↗</button></div>
+<div class="grid"><section>
+<h2>活动资料</h2>
+<div class="bar"><label class="upload">＋ 导入策划书 <input hidden type="file" id="doc" accept=".docx,.pdf,.txt,.md"></label><small>Word · PDF · TXT · MD</small></div>
+<textarea id="source" rows="4" placeholder="粘贴活动通知，或直接填写下方信息。"></textarea>
+<button type="button" id="extract">提取活动信息 ↓</button>
+<hr>
+<div class="pair">
+<label>稿件类型<select id="mode"><option>预告</option><option>回顾</option><option>通知</option></select></label>
+<label>主办单位<input id="account" placeholder="组织全称"></label>
+</div>
+<label>活动名称<input required id="name" placeholder="填写完整活动名"></label>
+<div class="pair"><label>时间<input id="date" placeholder="日期及时间段"></label><label>地点<input id="place" placeholder="校区、楼栋及房间"></label></div>
+<label id="signupBox">报名方式<input id="signup" placeholder="选填，留空标记待确认"></label>
+<label>活动内容<textarea rows="4" id="detail" placeholder="写明活动亮点。回顾稿请填写实际发生的内容。"></textarea></label>
+</section><div><section>
+<h2>视觉与文案</h2>
+<label class="line"><input id="paint" type="checkbox" disabled>千问 AI 绘制主视觉</label>
+<small id="paintHint">启动 start.bat 输入百炼密钥，写作和绘图共用</small>
+<div id="brief" hidden><label>美术方向（选填）<textarea id="direction" rows="3" maxlength="350" placeholder="留空由模型自由创作。例如，雨后的校园，青蓝色丝网印刷，低角度逆光。"></textarea></label>
+<small>活动名、活动内容前 650 字和美术方向将发往阿里云百炼。每次请求一张，按量计费。请先去除敏感信息。</small></div>
+<div id="localArt"><div id="themes"></div>
+<label class="upload">＋ 使用自己的主视觉<input type="file" hidden id="photo" accept="image/png,image/jpeg"></label>
+<div id="pic" hidden><img alt="主视觉预览"><button type="button" id="remove">移除配图</button></div>
+</div><label>写作要求或风格样例<textarea id="style" rows="3" placeholder="例如，开头用一个问题引入，正文简短、自然。"></textarea></label>
+<label class="line"><input type="checkbox" id="ai" disabled>使用 千问 Plus</label>
+<small id="hint"></small>
+</section><section>
+<label class="line"><input type="checkbox" id="confirm" required>我已核对现有资料及图片授权，缺项留待确认</label>
+<button class="primary" type="submit" id="submit">一键生成推文、海报和封面　→</button>
+<small>生成后可修改和下载，发布前需人工审核。</small>
+</section></div></div></form>
+<div id="preview" hidden>
+<div class="head"><div><small>02　/　PREVIEW</small><h1>成品预览中心</h1></div><a href="#create">← 返回创作</a></div>
+<select id="history" aria-label="历史版本"></select>
+<p id="empty">暂无作品，请先在创作中心生成。</p>
+<div id="result" hidden>
+<div class="bar"><button id="edit">进入审稿台修改</button><a class="primary" id="zip" download="校宣智编交接包.zip">下载全部文件 ↓</a></div>
+<div class="grid"><section><div class="bar"><h2>推文</h2><a id="word" download="秀米带图稿.docx">Word ↓</a><a id="md" download="秀米正文.md">Markdown ↓</a></div>
+<h3 id="title"></h3><p id="summary"></p>
+<iframe sandbox title="图文预览" id="article"></iframe></section>
+<div><section><div id="tabs"></div><img id="art" alt="成品预览"><a id="saveArt">下载 PNG ↓</a></section>
+<section><h2>待人工复核</h2><p id="warnings"></p><a id="report" download="审核.json">下载审核报告 ↓</a></section></div>
+</div></div></div>
+</main><script src="center.js"></script></html>

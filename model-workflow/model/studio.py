@@ -140,7 +140,7 @@ def markdown(facts, copy):
         ["node", "-e", js],
         cwd=ROOT,
         input=json.dumps(payload),
-        text=True,
+        text=True, encoding="utf-8",
         capture_output=True,
         timeout=15,
     )
@@ -277,9 +277,11 @@ def package(
         if posters:
             if not art:
                 raise ValueError("导出整套海报需要主视觉")
-            from .poster import render
+            from .poster import ART_TITLE_LIMIT, render
+            if len(facts["name"]) > ART_TITLE_LIMIT:
+                report["warnings"].append("海报及封面中的超长活动名已用省略号缩写，推文保留全名，请核对。")
 
-            render(facts, copy, art, root / "海报与封面", theme, png)
+            render(facts, copy, art, root / "海报与封面", theme, png, warnings=report["warnings"])
         word_path = root / ("秀米带图稿.docx" if report["layout"]["art"] else "秀米文字稿.docx")
         cover = root / "海报与封面/双图封面.png" if posters and png else None
         write_preview(word_path, root / "Word导入预览.html", cover=cover)

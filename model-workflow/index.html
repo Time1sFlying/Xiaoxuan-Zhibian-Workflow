@@ -15,11 +15,12 @@ summary{cursor:pointer;font-weight:600}pre,#alert{white-space:pre-wrap;overflow-
 section{min-width:0}label:has([type=checkbox]){display:flex;align-items:center;gap:8px}input[type=checkbox]{width:auto}
 @media(max-width:760px){main,header{grid-template-columns:1fr}section{padding:16px}}
 </style>
+<nav><a href="center.html" id="home">← AI 创作中心</a>　<a id="back" href="center.html#preview">成品预览中心</a>　<button class="primary" hidden id="repack">按修改稿重新生成成品</button></nav>
 <header><h1>校宣智编　活动审稿台</h1><small>本地试用 · 初始内容为虚构示例</small></header>
 <main>
 <section>
 <h2>01　核对活动资料</h2>
-<label>稿件类型<select id="mode"><option>回顾</option><option>预告</option></select></label>
+<label>稿件类型<select id="mode"><option>回顾</option><option>预告</option><option>通知</option></select></label>
 <label>活动名称<input id="name" value="秋日非遗体验日"></label>
 <label>通知中的时间<input id="notice" value="10月24日 14:00"></label>
 <label>其他来源的时间（选填）<input id="other" value="10月25日 14:00"></label>
@@ -51,7 +52,7 @@ section{min-width:0}label:has([type=checkbox]){display:flex;align-items:center;g
 </main>
 <section>
 <h2>交给秀米排版</h2>
-<p>正文用 <code>## 小标题</code> 分节，<code>&gt; 引言</code> 标记引用，<code>**关键词**</code> 加粗。标题和蓝田学园两行部门署名会自动加入。</p>
+<p>正文用 <code>## 小标题</code> 分节，<code>&gt; 引言</code> 标记引用，<code>**关键词**</code> 加粗。标题和组织署名会自动加入。</p>
 <details><summary>填写尾标 · 留空将显示待填</summary><div id="credits"></div></details>
 <button id="md" class="primary">导出秀米 Markdown</button>
 <button id="copyTitle">复制标题</button><button id="copySummary">复制摘要</button>
@@ -130,7 +131,7 @@ for(const role of roles){
 }
 function updateMd(){
   el('mdStatus').textContent=''
-  try{el('previewMd').textContent=xiumiMarkdown(copy(),values(roles))}
+  try{el('previewMd').textContent=xiumiMarkdown(copy(),values(roles),job?[job.facts.account]:undefined)}
   catch(e){el('previewMd').textContent='';el('mdStatus').textContent=e.message}
 }
 document.addEventListener('input',updateMd)
@@ -152,6 +153,35 @@ for(const [id,field] of [['copyTitle','title'],['copySummary','summary']]){
     catch{el(field).select();el('mdStatus').textContent='已选中，请手动复制'}
   }
 }
+const job=location.hash==='#edit'&&sessionStorage.reviewJob?JSON.parse(sessionStorage.reviewJob):null
+if(location.protocol==='file:'){
+ el('home').href='http://127.0.0.1:8776/'
+ el('back').href=el('home').href+'#preview'
+ el('home').textContent='AI 创作中心（请先启动 start.bat）'
+}
 dates();check()
+if(job){
+ const f=job.facts
+ document.querySelector('header small').textContent=f.account+' · 修改后可生成新版本'
+ for(const k of ['mode','name','place','detail','signup'])el(k).value=f[k]||''
+ el('other').value='';el('notice').value=f.date;dates();el('date').value=f.date
+ el('signupLabel').hidden=f.mode!=='预告'
+ for(const role of roles)el(role).value=f.credits?.[role]||''
+ fill(job.copy);record()
+ el('repack').hidden=false
+ el('repack').onclick=async()=>{
+ if(!el('name').value.trim()||!el('date').value)return warn('请填写活动名称并核对时间')
+ if(!confirm('确认修改后的事实与海报内容无误，并重新排版？'))return
+ el('repack').disabled=true
+ try{
+ const r=await fetch('/generate',{method:'POST',body:JSON.stringify({
+    facts:{...facts(),account:f.account,confirmed:true},copy:copy(),theme:job.theme,previous:job.id,credits:values(roles)
+ })})
+ const data=await r.json()
+ if(!r.ok)throw Error(data.error)
+ sessionStorage.revised=JSON.stringify(data);location.href='center.html#preview'
+ }catch(e){warn(e.message)}finally{el('repack').disabled=false}
+ }
+}
 </script>
 </html>

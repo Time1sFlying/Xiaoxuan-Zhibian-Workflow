@@ -180,6 +180,43 @@ class Layout(unittest.TestCase):
         self.assertNotIn("mp.weixin.qq.com", serialized)
         self.assertTrue(all(r["category"] == "预告" for r in self.req["input"]["references"]))
 
+    def test_long_event_titles(self):
+        name = '浙江大学第十二届大学生科技创新与人工智能应用成果交流展示暨优秀作品颁奖典礼'
+        facts = dict(self.facts, name=name)
+        answer = dict(self.answer, body=self.answer["body"].replace(self.facts["name"], name), poster=name+'\n'+self.answer['poster'].split('\n',1)[1])
+        for svg in design(facts, answer, "data:image/png;base64,", self.theme).values():
+            rows = [n for n in ET.fromstring(svg).iter() if n.get('id','').startswith('event')]
+            self.assertGreater(len(rows),1)
+            self.assertEqual(''.join(n.text for n in rows),name)
+            for n in rows:
+                self.assertLessEqual(int(n.get('font-size'))*len(n.text),1090)
+
+    def test_very_long_titles(self):
+        for length in (12, 22, 60, 120, 180, 500):
+            name = ("夏日摄影交流会暨成果展示" * 50)[:length]
+            facts = dict(self.facts, name=name)
+            answer = dict(self.answer, body=self.answer["body"].replace(self.facts["name"], name),
+                          poster=name+"\n"+self.answer["poster"].split("\n",1)[1])
+            for svg in design(facts, answer, "data:image/png;base64,", self.theme).values():
+                rows = [n for n in ET.fromstring(svg).iter() if n.get("id","").startswith("event")]
+                self.assertEqual("".join(n.text for n in rows), name if length<=180 else name[:179]+"…")
+                self.assertTrue(all(int(n.get("font-size"))>=18 for n in rows))
+
+    def test_long_poster_rows(self):
+        from model.poster import info_lines
+        for key in ("date", "location", "access"):
+            for length in (29, 55, 90, 105, 150):
+                warnings = []
+                value = "图" * length
+                svg = info_lines(key, "说明", 1676, value, "#000000", warnings)
+                rows = ET.fromstring("<svg>"+svg+"</svg>")
+                if length <= 105:
+                    self.assertEqual("".join(row.text for row in rows), value)
+                    self.assertFalse(warnings)
+                else:
+                    self.assertTrue(warnings)
+                    self.assertIn("推文", svg)
+
     def test_cover_safe_area(self):
         drawings = design(self.facts, self.answer, "data:image/png;base64,", self.theme)
         doc = ET.fromstring(drawings["秀米居中裁切封面"])

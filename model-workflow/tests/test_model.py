@@ -166,6 +166,26 @@ class WorkflowTest(unittest.TestCase):
                     check(self.f, {**self.c, "body": self.c["body"] + "\n" + term})["errors"]
                 )
 
+    def test_natural_intro_and_explicit_counts(self):
+        for key in ("title", "summary", "body"):
+            draft = {**self.c, key: "赴一场春日之约｜" + self.c[key]}
+            self.assertFalse(check(self.f, draft)["errors"])
+        for claim in ("共一场", "仅此一场", "十一场", "两场", "1场", "一人", "88元"):
+            self.assertTrue(check(self.f, {**self.c, "summary": claim})["errors"], claim)
+
+    def test_conversational_classifiers(self):
+        for phrase in ("做一件有趣的事", "一件作品", "带着一份好奇", "欣赏一组照片", "一张作品背后的故事"):
+            self.assertFalse(check(self.f, {**self.c, "body": self.c["body"] + phrase})["errors"], phrase)
+        for phrase in ("每人限领一件", "共发放十件", "一件有趣的事，每人限领一件", "每人一份", "提交一张作品", "一件起售"):
+            self.assertTrue(check(self.f, {**self.c, "summary": phrase})["errors"], phrase)
+
+    def test_short_date_in_summary(self):
+        facts = {**self.f, "detail": self.f["detail"] + "准备时间：2026年12月06日"}
+        for date_text in ("12月6日", "12月6号", "2026/12/06"):
+            self.assertFalse(check(facts, {**self.c, "summary": date_text})["errors"])
+        for date_text in ("12月7日", "2027/12/06"):
+            self.assertTrue(check(facts, {**self.c, "summary": date_text})["errors"])
+
     def test_poster_date(self):
         self.assertTrue(
             check(self.f, {**self.c, "poster": self.c["poster"].replace("24日", "25日")})["errors"]

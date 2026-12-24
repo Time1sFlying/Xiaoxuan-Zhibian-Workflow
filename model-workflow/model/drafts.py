@@ -1,0 +1,77 @@
+"""Normalize editable drafts and recover individual outputs without paid retries."""
+import json
+import re
+from html import escape
+from pathlib import Path
+from . import poster, review, studio
+
+def line(s):
+    if not isinstance(s, str):
+        return ''
+    return ' '.join(s.split()).replace('**','').replace('<','〈').replace('>','〉').replace('](',']（').lstrip('# ').strip()
+
+def normalize(f, raw, notes):
+    body = raw.get('body')
+    if isinstance(body,list):
+        body='\n\n'.join(x for x in body if isinstance(x,str))
+    if not isinstance(body,str) or not body.strip():
+        notes.append('正文为空，已使用活动资料，请补写。')
+        body=f['detail']
+    clean=[]
+    for row in body.splitlines():
+        row=row.strip()
+        if re.match(r'^(审核意见|内部备注|模型提示|系统提示)[：:]|^(文案|编辑|审核|摄影|排版|责任编辑)[丨|：:]',row):
+            notes.append('已从正文移除内部备注或重复署名，请核对尾标。')
+            continue
+        if re.match(r'^(```|~~~|\|?\s*:?-{2,}:?\s*\|)',row):
+            continue
+        row=re.sub(r'^#{1,6}\s+', '## ',row)
+        row=re.sub(r'!\[.*?\]\([^)]*\)', '',row)
+        row=re.sub(r'\[([^\]]+)\]\(([^)]*)\)', r'\1（\2）',row)
+        row=row.replace('<','〈').strip('|')
+        if row.count('**')%2:
+            row=row.replace('**','')
+        clean.append(row)
+    body='\n'.join(clean).strip()
+    for key in ('name','date','place','signup'):
+        if key in f and f[key] not in body:
+            body+='\n\n'+f[key]
+    lines=raw.get('poster','')
+    lines=lines if isinstance(lines,list) else lines.splitlines() if isinstance(lines,str) else []
+    lines=[line(s) for s in lines if line(s)]
+    tagline=next((s for s in lines if s not in (f['name'],f['date'],f['place'],f.get('signup'),f['account'])), '校园'+f['mode'])
+    action=f.get('signup') or (lines[4] if len(lines)==5 else f['account'])
+    banner='\n'.join([f['name'],tagline,f['date'],f['place'],action])
+    if raw.get('poster')!=banner:
+        notes.append('已按活动资料重排海报，请核对短句和参与方式。')
+    options=raw.get('title_options',[])
+    return dict(title=line(raw.get('title')) or f['mode']+'｜'+f['name'],
+                summary=line(raw.get('summary')) or line(body)[:85],body=body,
+                poster=banner,title_options=[line(t) for t in options if line(t)][:2] if isinstance(options,list) else [])
+
+def recover(folder, f, draft, art, theme, notes, provider):
+    """Keep the original copy even when a renderer or its dependencies fail."""
+    folder.mkdir(exist_ok=True)
+    report=review.check(f,draft)
+    notes.extend(report.pop('errors',[]))
+    report.update(state='待人工审核',provider=provider,errors=[])
+    source='# '+draft['title']+'\n\n'+draft['body']+'\n\n---\n\n'+f['account']+'\n'+'\n'.join(k+'丨'+v for k,v in f['credits'].items())
+    def save(name,text):
+        (folder/name).write_text(text,encoding='utf8')
+    save('稿件.json',json.dumps(draft,ensure_ascii=False,indent=2))
+    save('海报文案.txt',draft['poster'])
+    save('标题摘要.txt',draft['title']+'\n'+draft['summary'])
+    save('秀米正文.md',source)
+    save('图文预览.html','<meta charset=utf-8><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+escape(source)+'</pre>')
+    try:
+        studio.export_layout(folder,f,draft,source,theme,art)
+    except Exception as exc:
+        notes.append('标准图文排版未完成，已保留文字稿，请核对。'+type(exc).__name__)
+        for file in folder.glob('*.docx'):
+            file.unlink()
+    if art:
+        try:
+            poster.render(f,draft,art,folder/'海报与封面',theme,True,warnings=notes)
+        except Exception as exc:
+            notes.append('部分海报或封面未导出，请检查 ZIP 内的可编辑文件。'+type(exc).__name__)
+    return report

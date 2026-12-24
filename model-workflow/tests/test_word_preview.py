@@ -1,6 +1,7 @@
 """Protect file-only Word previews, position anchors and the original DOCX."""
 
 import base64
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,7 +31,7 @@ class WordPreview(unittest.TestCase):
         self.art = SAMPLE / "art.png"
 
     def test_preview_snapshot_is_the_exact_file_not_recreated_body(self):
-        word = self.root / '草稿"><script> &.docx'
+        word = self.root / "草稿 & '特殊字符'.docx" if os.name == 'nt' else self.root / '草稿"><script> &.docx'
         doc = Document()
         doc.add_paragraph("应当作为文字显示 <img src='/a' onerror='alert(1)'>")
         doc.save(word)

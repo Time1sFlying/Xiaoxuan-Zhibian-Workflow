@@ -24,6 +24,27 @@ def normalized(text):
     return unicodedata.normalize("NFKC", text).replace("**", "").replace("\r", "")
 
 
+def date_parts(value):
+    parts = tuple(map(int, re.findall(r"\d+", value)))
+    return parts if len(parts) == 3 else (None, *parts)
+
+
+def explicit_count(text, value):
+    # Check each occurrence so a casual introduction cannot hide a later limit.
+    for match in re.finditer(PATTERNS["数量"], text):
+        if re.sub(r"\s+", "", match.group()) != value:
+            continue
+        before = text[max(0, match.start()-18):match.start()]
+        after = text[match.end():match.end()+8]
+        if re.search(
+            r"(?:共计?|合计|总计|仅(?:有|限|此|举办)?|只(?:有|办|举办)?|限|最多|至少|每[天日周月人组]|"
+            r"加开|另有|安排|场次|数量|限领|领取|发放|赠送|获赠|奖励|提交|上交|携带|自备|购买|售出|剩余|提供)"
+            r"[：:\s]*(?:举办|安排|有|办|为|可领|限领|发放|领取|赠送|提交|需带|可获)?\s*$", before
+        ) or re.match(r"\s*(?:为限|起售|起购|以内|以上|以下|/人|/组)", after):
+            return True
+    return False
+
+
 def validate(facts):
     if not isinstance(facts, dict):
         raise ValueError("活动资料须为对象")
@@ -38,7 +59,7 @@ def validate(facts):
     for k in keys:
         if k != "detail" and re.search(r"[\r\n]", facts[k]):
             raise ValueError("须为单行 " + k)
-        if re.search("待确认|待核实|待补充|待定", facts[k]):
+        if facts.get("review_mode") != "draft" and re.search("待确认|待核实|待补充|待定", facts[k]):
             raise ValueError("请先核实 " + k)
     if facts.get("confirmed") is not True:
         raise ValueError("请先确认本次事实，不能直接采用未核实的整理结果")
@@ -67,6 +88,11 @@ def validate(facts):
         ]
     ):
         raise ValueError("账号、部门和署名请用纯文本")
+    if facts.get("review_mode") != "draft":
+        validate_date(facts)
+
+
+def validate_date(facts):
     for year, month, day in re.findall(r"(?:(20\d\d)年)?(\d{1,2})月(\d{1,2})日", facts["date"]):
         date(int(year or 2000), int(month), int(day))
     for h, m in re.findall(r"(\d{1,2})[:：](\d{2})", facts["date"]):
@@ -78,6 +104,11 @@ def check(facts, copy, examples=()):
     validate(facts)
     errors = []
     warnings = []
+    if facts.get("review_mode") == "draft":
+        try:
+            validate_date(facts)
+        except ValueError:
+            warnings.append("日期或时间可能无效，请核实："+facts["date"])
     if not isinstance(copy, dict):
         return {"errors": ["模型返回须为对象"], "warnings": []}
     for k in COPY_FIELDS:
@@ -164,17 +195,28 @@ def check(facts, copy, examples=()):
             def matches(s):
                 return {re.sub(r"\s+", "", x) for x in re.findall(pat, s)}
 
-            found = matches(text) - matches(norm)
+            evidence_values = matches(norm)
+            found = matches(text) - evidence_values
             for value in sorted(found):
+                if label == "数量" and value in {"一场", "一件", "一份", "一组", "一张作品"} and not explicit_count(text, value):
+                    continue
+                if label == "日期":
+                    year, month, day = date_parts(value)
+                    if any((month, day) == (m, d) and (year is None or year == y)
+                           for y, m, d in map(date_parts, evidence_values)):
+                        continue
                 if (
                     label == "日期"
                     and re.fullmatch(r"\d{1,2}-\d{1,2}", value)
                     and (":" + value in text or value + ":" in text)
                 ):
                     continue
-                errors.append(f"{source}出现资料外{label}「{value}」")
+                if facts.get("review_mode") == "draft":
+                    warnings.append(f"请核对{source}中的{label}「{value}」，已确认资料中未找到相同表述")
+                else:
+                    errors.append(f"{source}出现资料外{label}「{value}」")
         if facts["mode"] == "回顾" and re.search(SIGNUP, text):
-            errors.append(source + "回顾中出现报名邀请")
+            (warnings if facts.get("review_mode")=="draft" else errors).append(source + "回顾中出现报名邀请")
         if re.search(r"(嘉宾|教授|老师|书记|院长|主席|主任|导师|主讲人)", text):
             warnings.append(source + "需人工核实姓名及职务")
         if re.search(r"待定|待核实|待确认|XXX|待填", text):

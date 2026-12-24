@@ -16,10 +16,59 @@ def width(text):
     return sum(1 if unicodedata.east_asian_width(c) in "WFA" else 0.68 for c in text)
 
 
-def label(name, x, y, text, size, color, maxw, weight=500, tracking=0, align="start", minimum=18):
-    size = min(size, int((maxw - tracking * max(len(text) - 1, 0)) / max(width(text), 1)))
-    if size < minimum:
-        raise ValueError(f"{name} 文字过长，请缩短或换行，避免裁切")
+# Keep the full name in the article and source. Only condensed artwork gets an ellipsis.
+ART_TITLE_LIMIT = 180
+
+
+def event_title(x, top, bottom, text, size, color, maxw, align):
+    """Balance title lines inside the gap between artwork and neighbouring labels."""
+    if len(text) > ART_TITLE_LIMIT:
+        text = text[:ART_TITLE_LIMIT-1] + "…"
+    best = None
+    for rows in range(1, min(len(text), 10) + 1):
+        cuts = [0]
+        for i in range(1, rows):
+            target = round(len(text) * i / rows)
+            lo = max(cuts[-1] + 1, target - 3)
+            hi = min(len(text) - rows + i, target + 3)
+            def penalty(k):
+                cost = abs(k - target)
+                if text[k] in '，。！？、：；）】》”' or text[k-1] in '（【《“':
+                    cost += 10
+                if text[k-1] in ' ：｜·—，':
+                    cost -= 2
+                if text[k-1:k+1].isascii() and text[k-1:k+1].isalnum():
+                    cost += 5
+                return cost
+            cuts.append(min(range(lo, hi + 1), key=penalty))
+        lines = [text[a:b] for a,b in zip(cuts, cuts[1:] + [len(text)])]
+        longest = max(sum(1.12 if c in 'WM@' else 1 for c in line) for line in lines)
+        font = int(min(size, maxw * .95 / longest, (bottom-top)/(rows*1.22)))
+        score = font / (1 + .12*(rows-1))
+        if best is None or score > best[0]:
+            best = score, font, lines
+    _, font, lines = best
+    first = (top+bottom)/2 + font*.35 - (len(lines)-1)*font*.61
+    return "".join(label("event" if not i else f"event-{i+1}", x, round(first+i*font*1.22),
+                         line, font, color, maxw, 800, 0, align) for i,line in enumerate(lines))
+
+
+def label(name, x, y, text, size, color, maxw, weight=500, tracking=0, align="start", minimum=18, warnings=None):
+    available = maxw * .96
+    def fit(value, spacing):
+        return int((available - spacing * max(len(value)-1,0)) / max(width(value),1))
+    if fit(text, tracking) < minimum:
+        tracking = 0
+    if fit(text, tracking) < 18:
+        original = text
+        text = text[:int(available / 18 / .68)] + "…"
+        while fit(text, 0) < 18:
+            text = text[:-2] + "…"
+        if warnings is not None:
+            notice = f"图片中的「{original}」已缩写，请核对版面"
+            if notice not in warnings:
+                warnings.append(notice)
+    size = min(size, fit(text, tracking))
     return (
         f'<text id="{name}" x="{x}" y="{y}" text-anchor="{align}" font-size="{size}" '
         f'font-weight="{weight}" letter-spacing="{tracking}" fill="{color}">{escape(text)}</text>'
@@ -63,7 +112,24 @@ def image(art, x, y, w, h):
     )
 
 
-def design(facts, copy, art, theme):
+def info_lines(key, title, baseline, text, color, warnings):
+    # Three baselines fit within each 92px information row.
+    if len(text) > 105:
+        if warnings is not None:
+            warnings.append(f"海报的{title}信息过长，已改为引导阅读推文，完整内容见海报文案。")
+        text = "详见活动推文" if key != "access" else "参与详情请见活动推文"
+    rows = 1 if len(text) <= 26 else 2 if len(text) <= 56 else 3
+    length = (len(text) + rows - 1) // rows
+    size = min((46, 32, 23)[rows-1], int(820 / length))
+    result = []
+    for i in range(rows):
+        line = text[i*length:(i+1)*length]
+        y = round(baseline - 15 + size * .35 + (i-(rows-1)/2)*size*1.23)
+        result.append(label(key if not i else f"{key}-{i+1}", 265, y, line, size, color, 870, 700))
+    return "".join(result)
+
+
+def design(facts, copy, art, theme, warnings=None):
     checkup = check(facts, copy)
     if checkup["errors"]:
         raise ValueError("；".join(checkup["errors"]))
@@ -89,7 +155,7 @@ def design(facts, copy, art, theme):
     edition = theme.get("edition", "")
 
     def word(*args, **kwargs):
-        return label(*args, **kwargs)
+        return label(*args, warnings=warnings, **kwargs)
 
     def mast(w):
         return [
@@ -103,7 +169,7 @@ def design(facts, copy, art, theme):
     poster = [
         rect(0, 0, 1200, 1800, paper),
         *mast(1200),
-        word("event", 56, 319, name, 172, ink, 1088, 800, 2, minimum=54),
+        event_title(56, 130, 354, name, 172, ink, 1088, "start"),
         word("tagline", 67, 423, deck, 47, rust, 1070, 700, 1, minimum=30),
         image(art, 0, 487, 1200, 800),
         rect(0, 1287, 1200, 9, ink),
@@ -122,7 +188,7 @@ def design(facts, copy, art, theme):
         poster.extend(
             [
                 word("key-" + k, 65, y, title, 30, ink, 148, 500, 8),
-                word(k, 265, y, value, 46, ink, 870, 700, 0, minimum=29),
+                info_lines(k, title, y, value, ink, warnings),
             ]
         )
     poster.extend(
@@ -136,7 +202,7 @@ def design(facts, copy, art, theme):
     square = [
         rect(0, 0, 1200, 1200, paper),
         *mast(1200),
-        word("event", 55, 310, name, 172, ink, 1090, 800, 2, minimum=48),
+        event_title(55, 130, 360, name, 172, ink, 1090, "start"),
         image(art, 0, 372, 1200, 736),
         word("tagline", 64, 1170, deck, 34, ink, 790, 700, 0),
         word("mark", 1136, 1170, tag, 21, rust, 307, 700, 1, "end"),
@@ -148,7 +214,7 @@ def design(facts, copy, art, theme):
         word("organization", 123, 111, org, 40, ink, 850, 700, 4),
         rect(65, 163, 950, 3, ink),
         word("type", 65, 313, mode, 40, rust, 810, 700, 6),
-        word("event", 54, 558, name, 151, ink, 970, 800, 1, minimum=50),
+        event_title(54, 344, 612, name, 151, ink, 970, "start"),
         word("tagline", 67, 686, deck, 46, ink, 947, 500, 0, minimum=25),
         rect(65, 845, 950, 3, ink),
         word("mark", 65, 918, tag, 27, ink, 565, 500, 1),
@@ -166,7 +232,7 @@ def design(facts, copy, art, theme):
         rect(1732, 773, 25, 25, rust),
         word("series", 64, 866, en, 26, ink, 546, 700, 2),
         word("edition", 2286, 866, edition, 26, ink, 546, 700, 3, "end") if edition else "",
-        word("event", 1175, 842, name, 144, ink, 890, 800, 1, "middle", minimum=48),
+        event_title(1175, 670, 889, name, 144, ink, 890, "middle"),
         word("organization", 1149, 944, org + "  /  " + mode, 32, ink, 408, 700, 2, "end"),
         rect(1174, 916, 3, 30, rust),
         word("mark", 1202, 944, tag, 31, rust, 408, 700, 1),
@@ -179,8 +245,8 @@ def design(facts, copy, art, theme):
     }
 
 
-def render(facts, copy, art_path, out, theme=None, png=True):
-    drawings = design(facts, copy, load_art(art_path), theme or {})
+def render(facts, copy, art_path, out, theme=None, png=True, warnings=None):
+    drawings = design(facts, copy, load_art(art_path), theme or {}, warnings)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     paths = []

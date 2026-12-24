@@ -29,6 +29,7 @@ def main():
             c.add_argument("--answer", type=Path, required=True)
             if op == "finish":
                 c.add_argument("--art", type=Path, help="本地 PNG 或 JPG，提供后同时生成海报与封面")
+                c.add_argument("--article-only", action="store_true", help="保留主图，仅排推文")
                 c.add_argument("--theme", type=Path)
                 c.add_argument("--svg-only", action="store_true")
                 c.add_argument("--request", type=Path, required=True)
@@ -65,7 +66,7 @@ def main():
                 a.provider,
                 art=a.art,
                 theme=read(a.theme) if a.theme else None,
-                posters=bool(a.art),
+                posters=bool(a.art) and not a.article_only,
                 png=not a.svg_only,
             )
             print(r["state"], a.out, r["warnings"])

@@ -120,6 +120,9 @@ def write_index(root, items, poster_dir=None):
             extra.append(link(rel / info["path"], label))
         options = "".join(f"<li>{escape(s)}</li>" for s in copy.get("title_options", []))
         notices = "".join(f"<li>{escape(w)}</li>" for w in report["warnings"] + report["manual"])
+        alert = ""
+        if report.get("asset_notice"):
+            alert = f'<p class="status" role="status">{escape(report["asset_notice"])}</p>'
         preview = rel / "图文预览.html"
         estimate = rel / "Word导入预览.html"
         estimate_link = link(estimate, "看 Word 导入预估") if (root / estimate).is_file() else ""
@@ -130,7 +133,7 @@ def write_index(root, items, poster_dir=None):
         )
         panels.append(f"""<section class="proof p{i}"><div class="copy">
         <h1>{title}</h1><p class="summary">{summary}</p><div class="actions">{buttons}</div>
-        <p class="hint">秀米新建图文，选「更多 → 导入 Word/Excel/Markdown」。{tip}Markdown 需另配图。导入后填标题、摘要和封面，复核字号与署名。</p>
+        {alert}<p class="hint">秀米新建图文，选「更多 → 导入 Word/Excel/Markdown」。{tip}Markdown 需另配图。导入后填标题、摘要和封面，复核字号与署名。</p>
         <details><summary>备选标题</summary><ul>{options}</ul></details>
         <details><summary>审核提醒与文件</summary><ul>{notices}</ul><div class="files">{"".join(extra)}</div></details>
         {gallery}</div>
@@ -138,7 +141,7 @@ def write_index(root, items, poster_dir=None):
         <iframe title="{escape(name)}正文" loading="lazy" src="{quote(preview.as_posix())}"></iframe>
         <p class="hint">秀米可能重设颜色、间距和尾标样式。请以导入后的手机预览为准。</p></div></section>""")
     heading = escape(plan["account"])
-    badge = "模拟活动，请勿发布" if plan.get("demo") else "待人工审核"
+    badge = "测试稿，请勿发布" if plan.get("demo") else "待人工审核"
     content = f"""<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self' file:; img-src 'self' file:; style-src 'unsafe-inline'">

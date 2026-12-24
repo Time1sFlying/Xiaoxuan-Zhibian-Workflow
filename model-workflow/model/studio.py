@@ -1,6 +1,7 @@
 """Local model contract. Files today, interchangeable model adapter later."""
 
 import difflib
+import hashlib
 import json
 import subprocess
 import tempfile
@@ -149,6 +150,29 @@ def markdown(facts, copy):
     return r.stdout
 
 
+def _replay(reuse_from, req, art, insertions):
+    cache = Path(reuse_from)
+    audit = read(cache / "审核.json")
+    answer = read(cache / "稿件.json")
+    if audit.get("request_hash") != checksum(req) or audit.get("response_hash") != checksum(answer):
+        raise ValueError("请求或稿件已变化，未调用模型。请选用对应的原稿目录")
+    if callable(art):
+        raise ValueError("重排请使用本地图片，不能传入生图函数")
+    plan = read(cache / "版式.json")
+    if checksum(plan) != audit["layout"]["hash"]:
+        raise ValueError("原稿版式与审核记录不一致")
+    if not insertions and any(k.startswith("inline") for k in plan["assets"]):
+        raise ValueError("原稿含正文插图，请提供原 insertions 后重排")
+    if art is None:
+        hero = plan["assets"].get("hero")
+        if hero:
+            suffix = ".png" if hero["mime"] == "image/png" else ".jpg"
+            art = cache / "素材" / ("主视觉" + suffix)
+            if hashlib.sha256(art.read_bytes()).hexdigest() != hero["sha256"]:
+                raise ValueError("原稿主视觉与审核记录不一致")
+    return answer, art, audit["provider"]
+
+
 def generate(
     facts,
     write,
@@ -163,8 +187,10 @@ def generate(
     previous=None,
     feedback="",
     only=None,
+    posters=None,
+    reuse_from=None,
 ):
-    """Call the supplied writer once, then validate, typeset and export in one operation.
+    """Call the writer once, or replay a verified output without model calls.
 
     write receives a prompt string and returns a mapping or JSON. art is a file or
     a zero-argument local asset provider. No browser, SDK or credentials are required.
@@ -172,9 +198,15 @@ def generate(
     if Path(out).exists():
         raise ValueError("导出目录已存在，请用新的版本目录保留旧稿")
     req = request(facts, library, previous=previous, feedback=feedback, only=only)
-    answer = write(prompt(req))
-    if isinstance(answer, str):
-        answer = json.loads(answer)
+    if reuse_from is None:
+        if posters and art is None:
+            raise ValueError("导出整套海报需要主视觉")
+        answer = write(prompt(req))
+        if isinstance(answer, str):
+            answer = json.loads(answer)
+    else:
+        # A replay must never fall through to paid providers, even on a cache miss.
+        answer, art, provider = _replay(reuse_from, req, art, insertions)
     return package(
         facts,
         answer,
@@ -185,9 +217,50 @@ def generate(
         art=art,
         insertions=insertions,
         theme=theme,
-        posters=art is not None,
+        posters=art is not None if posters is None else posters,
         png=png,
     )
+
+
+def _graphics(facts, copy, art, root, theme, png, report):
+    """Only publish a complete gallery. The article lives outside this failure boundary."""
+    from .poster import LayoutError, rasterize, render
+
+    if not art:
+        raise ValueError("导出整套海报需要主视觉")
+    staging = root.parent / "graphics"
+    try:
+        options = {"warnings":report["warnings"]} if facts.get("review_mode")=="draft" else {}
+        paths = render(facts, copy, art, staging, theme, png=False, **options)
+        if png:
+            try:
+                rasterize(paths)
+            except (OSError, subprocess.SubprocessError) as error:
+                # Keep only SVGs. Failed PNG conversions can leave a subset of rasters.
+                svg_dir = root.parent / "vectors"
+                svg_dir.mkdir()
+                for path in paths:
+                    path.rename(svg_dir / path.name)
+                staging = svg_dir
+                png = False
+                report["png_error"] = type(error).__name__
+                report["asset_notice"] = "PNG 转换失败，已保留可编辑 SVG 和推文。请检查 sharp。"
+        staging.rename(root / "海报与封面")
+    except Exception as error:
+        # Do not leak raw provider errors, file paths or secrets in a downloadable report.
+        report["layout"]["posters"] = False
+        report["poster_status"] = "failed"
+        report["poster_error"] = type(error).__name__
+        if isinstance(error, LayoutError):
+            report["poster_field"] = error.field
+            reason = str(error)
+        elif isinstance(error, subprocess.SubprocessError):
+            reason = "PNG 转换失败，请检查 sharp 或改用 SVG"
+        else:
+            reason = "请检查主题设置和渲染环境"
+        report["asset_notice"] = f"推文已保留。海报与封面未生成，{reason}。可用原稿重排。"
+    else:
+        report["poster_status"] = "png" if png else "svg"
 
 
 def package(
@@ -253,6 +326,7 @@ def package(
         sources=[d["id"] for d in inp["references"]],
         facts_hash=checksum(facts),
         response_hash=checksum(copy),
+        request_hash=checksum(request_obj),
     )
     out = Path(out)
     if out.exists():
@@ -263,7 +337,21 @@ def package(
         root.mkdir()
         source = markdown(facts, copy)
         if callable(art):
-            art = art()
+            # A remote illustration provider is optional. Do not lose a valid text draft
+            # or repeat the writer call when generation fails.
+            try:
+                art = art()
+                if not art:
+                    raise ValueError("未返回主视觉")
+                from docx.image.image import Image
+                from .poster import load_art
+
+                load_art(art)
+                Image.from_file(str(art))
+            except Exception as error:
+                report["art_error"] = type(error).__name__
+                report["asset_notice"] = "推文已保留。主视觉生成失败，可用本地配图重排。"
+                art, posters = None, False
         plan = export_layout(root, facts, copy, source, theme, art, insertions=insertions)
         if "divider" not in plan["assets"]:
             report["warnings"].append("未安装 sharp，已在文档中改用普通分隔线，导入后请检查")
@@ -274,17 +362,23 @@ def package(
             "posters": posters,
             "hash": checksum(plan),
         }
+        report["poster_status"] = "failed" if "art_error" in report else "skipped"
         if posters:
-            if not art:
-                raise ValueError("导出整套海报需要主视觉")
-            from .poster import ART_TITLE_LIMIT, render
-            if len(facts["name"]) > ART_TITLE_LIMIT:
-                report["warnings"].append("海报及封面中的超长活动名已用省略号缩写，推文保留全名，请核对。")
-
-            render(facts, copy, art, root / "海报与封面", theme, png, warnings=report["warnings"])
+            _graphics(facts, copy, art, root, theme, png, report)
+        if "asset_notice" in report:
+            report["warnings"].append(report["asset_notice"])
+        cover = None
+        if report["poster_status"] == "png":
+            cover = root / "海报与封面/双图封面.png"
         word_path = root / ("秀米带图稿.docx" if report["layout"]["art"] else "秀米文字稿.docx")
-        cover = root / "海报与封面/双图封面.png" if posters and png else None
-        write_preview(word_path, root / "Word导入预览.html", cover=cover)
+        estimate = root / "Word导入预览.html"
+        try:
+            write_preview(word_path, estimate, cover=cover)
+        except (ValueError, OSError):
+            if cover is None:
+                raise
+            write_preview(word_path, estimate)
+            report["warnings"].append("拼接封面嵌入失败，Word 预览仅显示正文。")
         (root / "标题摘要.txt").write_text(
             copy["title"] + "\n\n" + copy["summary"] + "\n", encoding="utf8"
         )
@@ -300,7 +394,9 @@ def package(
                 lineterm="",
             )
             (root / "改动记录.diff").write_text("\n".join(diff), encoding="utf8")
-        write_index(root, [(facts["mode"], ".")], "海报与封面" if posters else None)
+        write_index(
+            root, [(facts["mode"], ".")], "海报与封面" if report["layout"]["posters"] else None
+        )
         root.rename(out)
     return report
 

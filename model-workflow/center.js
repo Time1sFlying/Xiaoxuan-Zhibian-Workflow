@@ -92,7 +92,26 @@ function historyList(){
  $('history').replaceChildren(...store.map(x=>new Option(x.copy.title+'　·　'+x.provider+(x.painted?' + 千问绘图':'')+'　'+x.time,x.id)))
  show()
 }
-$('history').onchange=show
+function clearReflow(){
+ $('replaceHero').value=''
+ $('retheme').value='keep'
+ $('articleOnly').checked=false
+}
+$('history').onchange=()=>{clearReflow();show()}
+$('reflow').onclick=()=>run(async()=>{
+ const file=$('replaceHero').files[0]
+ const request={id:current.id,theme:$('retheme').value,articleOnly:$('articleOnly').checked}
+ if(file){
+   if(file.size>10000000||!['image/png','image/jpeg'].includes(file.type))throw Error('请选择 10 MB 以内 JPG 或 PNG')
+   const reader=new FileReader()
+   await new Promise((ok,no)=>{reader.onload=ok;reader.onerror=no;reader.readAsDataURL(file)})
+   request.image=reader.result.split(',')[1]
+ }
+ const item=await post('/reflow',request)
+ save(item)
+ $('title').scrollIntoView({block:'center'})
+},'正在本机校验原稿并重新排版…')
+
 function route(){
  const preview=location.hash==='#preview'
  $('create').hidden=preview;$('preview').hidden=!preview
@@ -117,6 +136,7 @@ $('create').onsubmit=e=>{
  },$('paint').checked?'正在起草、核查并绘制主视觉，请勿重复提交…':'正在起草、核查并排版，请稍候…')
 }
 function save(x){
+ clearReflow()
  x.time=new Date().toLocaleString()
  store.unshift(x);historyList();location.hash='preview';route()
  try{localStorage.studioHistory=JSON.stringify(store.slice(0,40))}catch{$('warnings').textContent+='\n浏览器空间不足，作品仍保存在本机输出目录。'}
@@ -124,7 +144,7 @@ function save(x){
 historyList();route();update()
 if(location.protocol==='file:')message('请双击同目录的 start.bat 启动创作中心。')
 else fetch('/status').then(r=>r.json()).then(s=>{
- if(s.version!=='2.1'){
+ if(s.version!=='2.2'){
    message('此窗口仍连接旧后台，请运行新版 start.bat 并使用自动打开的页面。')
    $('submit').disabled=true
    return

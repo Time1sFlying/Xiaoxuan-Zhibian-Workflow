@@ -1,5 +1,6 @@
 """Serve only the editor and locally generated deliverables."""
 from . import bailian, drafts
+import base64
 import io
 import json
 import re
@@ -81,7 +82,6 @@ def create(data):
     chosen=data.get('theme','auto')
     theme={}
     OUT.mkdir(parents=True,exist_ok=True)
-    dest=OUT/event
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         art=Path(tmp)/'hero.png'
         photo=None
@@ -91,7 +91,6 @@ def create(data):
             if saved.is_file():
                 photo=saved
         if data.get('image'):
-            import base64
             photo=io.BytesIO(base64.b64decode(data['image'],validate=True))
         draw=data.get('paint') is True
         if draw and (previous or photo or 'copy' in data):
@@ -155,20 +154,86 @@ def create(data):
                 painted=False
                 notes.append('未取得主视觉，未自动重试绘图。')
             result=drafts.recover(folder,f,draft_cache,art if art.exists() else None,theme,notes,provider)
-        result['provider']=provider
-        result['warnings']=list(dict.fromkeys(notes+result['warnings']))
-        (folder/'审核.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
-        folder=Path(tmp)/'export'
-        if art.exists():
-            shutil.copyfile(art,folder/'hero.png')
-        available=[k for k,path in FILES.items() if (folder/path).is_file()]
-        if (folder/'秀米文字稿.docx').is_file():
-            available.append('word')
-        draft=json.loads((folder/'稿件.json').read_text(encoding='utf8'))
-        info=dict(id=event,available=available,painted=painted,theme=chosen,facts=f,copy=draft,provider=provider,warnings=result['warnings'])
-        (folder/'project.json').write_text(json.dumps(info,ensure_ascii=False),encoding='utf8')
-        folder.rename(dest)
+        if result.get("art_error"):
+            painted=False
+        return publish(folder,event,chosen,f,provider,painted,result,notes,theme)
+
+
+def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=None):
+    result['provider']=provider
+    result['warnings']=list(dict.fromkeys(notes+result['warnings']))
+    (folder/'审核.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
+    hero=folder/'素材'/'主视觉.png'
+    if hero.is_file():
+        shutil.copyfile(hero,folder/'hero.png')
+    available=[k for k,path in FILES.items() if (folder/path).is_file()]
+    if (folder/'秀米文字稿.docx').is_file():
+        available.append('word')
+    draft=json.loads((folder/'稿件.json').read_text(encoding='utf8'))
+    info=dict(id=event,available=available,painted=painted and 'hero' in available,
+              theme=chosen,palette=theme,facts=f,copy=draft,provider=provider,
+              warnings=result['warnings'],parent=parent)
+    (folder/'project.json').write_text(json.dumps(info,ensure_ascii=False),encoding='utf8')
+    folder.rename(OUT/event)
     return info
+
+
+def reflow(data):
+    """Only reuse local artifacts. Never dispatch to create(), ask() or painting.generate()."""
+    source=data.get('id','')
+    if not isinstance(source,str) or not re.fullmatch('[0-9a-f]{32}',source):
+        raise ValueError('请选择有效的本地版本')
+    original=OUT/source
+    event=uuid.uuid4().hex
+    try:
+        old=studio.read(original/'project.json')
+        audit=studio.read(original/'审核.json')
+        facts=old['facts']
+        if old['id']!=source or studio.checksum(old['copy'])!=audit['response_hash']:
+            raise ValueError('稿件和本地记录不一致，未调用模型')
+        chosen=data.get('theme','keep')
+        if chosen!='keep' and chosen not in visual.THEMES:
+            raise ValueError('请使用列表中的配色')
+        keep=chosen=='keep'
+        if keep:
+            chosen=old['theme']
+        ink,accent,paper,*_=visual.THEMES[chosen]
+        theme=dict(ink=ink,accent=accent,paper=paper,divider='ginkgo' if chosen=='garden' else 'line')
+        if keep and old.get('palette'):
+            theme=old['palette']
+        notes=[w for w in old.get('warnings',[]) if '待确认' in w or '本地资料稿' in w]
+        with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+            folder=Path(tmp)/'export'
+            image=None
+            if data.get('image'):
+                image=Path(tmp)/'replacement.png'
+                visual.make(image,chosen,io.BytesIO(base64.b64decode(data['image'],validate=True)))
+            article_only=data.get('articleOnly') is True
+            if not audit.get('request_hash'):
+                # v2.1 studio projects have no request hash, but do have three independent hashes.
+                plan=studio.read(original/'版式.json')
+                draft=studio.read(original/'稿件.json')
+                if (studio.checksum(facts)!=audit['facts_hash'] or
+                    studio.checksum(draft)!=audit['response_hash'] or
+                    studio.checksum(plan)!=audit['layout']['hash']):
+                    raise ValueError('旧版资料或版式校验失败，未调用模型')
+                if image is None and 'hero' in plan['assets']:
+                    image=original/'素材'/'主视觉.png'
+                    if studio.hashlib.sha256(image.read_bytes()).hexdigest()!=plan['assets']['hero']['sha256']:
+                        raise ValueError('原图已改变，请重新选择本地图片')
+                notes.append('旧版稿件未保存请求校验值，已核对资料、稿件与版式。')
+                result=studio.package(facts,draft,studio.request(facts),folder,art=image,
+                                      theme=theme,posters=bool(image) and not article_only)
+            else:
+                result=studio.generate(facts,write=None,out=folder,reuse_from=original,
+                                       theme=theme,art=image,posters=False if article_only else None)
+            if not result['layout']['art'] and not article_only:
+                notes.append('原稿没有主视觉，已重排推文。选择本地图片后可补生成海报和封面。')
+            return publish(folder,event,chosen,facts,'原稿重排',old.get('painted',False)
+                           and not data.get('image'),result,notes,theme,source)
+    except (KeyError,FileNotFoundError,json.JSONDecodeError) as exc:
+        raise ValueError('本地稿件或校验文件不完整，请选择其他版本。未调用模型。') from exc
+
 
 class Handler(BaseHTTPRequestHandler):
     def send(self,data,mime='application/json',status=200):
@@ -205,7 +270,7 @@ class Handler(BaseHTTPRequestHandler):
                     continue
             return self.send(items)
         if path=='/status':
-            return self.send(dict(version='2.1',ai=bailian.enabled(),paint=bailian.enabled()))
+            return self.send(dict(version='2.2',ai=bailian.enabled(),paint=bailian.enabled()))
         if path=='/':
             path='/center.html'
         if path in ('/center.html','/index.html','/workflow.js','/center.js','/center.css'):
@@ -250,6 +315,8 @@ class Handler(BaseHTTPRequestHandler):
             data=json.loads(raw)
             if self.path=='/extract':
                 return self.send(extract(data['text'],data['ai']))
+            if self.path=='/reflow':
+                return self.send(reflow(data))
             if self.path=='/generate':
                 return self.send(create(data))
             self.send_error(404)
@@ -272,6 +339,6 @@ if __name__=='__main__':
         raise SystemExit('本机端口已占用，请关闭旧工作台。')
     bailian.configure()
     url=f'http://127.0.0.1:{port}/'
-    print('校宣智编 2.1',url,'关闭窗口停止服务')
+    print('校宣智编 2.2',url,'关闭窗口停止服务')
     webbrowser.open(url)
     http.serve_forever()

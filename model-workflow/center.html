@@ -42,6 +42,17 @@
 <select id="history" aria-label="历史版本"></select>
 <p id="empty">暂无作品，请先在创作中心生成。</p>
 <div id="result" hidden>
+<section class="reflow">
+<h2>用原稿重排</h2>
+<small>沿用当前版本的文字和主视觉，另存为新版本。只在本机处理，不调用写作或绘图模型。</small>
+<div class="pair">
+<label>排版配色<select id="retheme">
+<option value="keep">沿用原配色</option><option value="garden">花园手记</option><option value="lake">湖畔暮色</option><option value="orbit">星际轨道</option><option value="festival">缤纷庆典</option>
+</select></label>
+<label>替换主视觉（可选）<input id="replaceHero" type="file" accept="image/png,image/jpeg"></label></div>
+<div class="bar"><label class="line"><input type="checkbox" id="articleOnly">仅重排推文</label>
+<button id="reflow" class="primary">免模型重排并另存</button></div>
+</section>
 <div class="bar"><button id="edit">进入审稿台修改</button><a class="primary" id="zip" download="校宣智编交接包.zip">下载全部文件 ↓</a></div>
 <div class="grid"><section><div class="bar"><h2>推文</h2><a id="word" download="秀米带图稿.docx">Word ↓</a><a id="md" download="秀米正文.md">Markdown ↓</a></div>
 <h3 id="title"></h3><p id="summary"></p>

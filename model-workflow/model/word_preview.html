@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src blob: data:; style-src 'unsafe-inline' 'self'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>图文预览 · 校宣智编</title>
 <style>
-:root{--ink:#182846;--mute:#576881;--blue:#154bc7;--line:#dfe5ee;--soft:#f0f4fa;--width:415px;--head:68px;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+@import url("reader_styles.css");
+:root{--ink:#173f37;--mute:#64756f;--blue:#12614d;--line:#dce4de;--soft:#edf2ee;--width:415px;--head:68px;--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 *{box-sizing:border-box}
-body{font:14px/1.6 var(--sans);color:var(--ink);margin:0;background:radial-gradient(#dce3ee .75px,transparent 1px) 0 0/16px 16px,#f3f6fb}
+body{font:14px/1.6 var(--sans);color:var(--ink);margin:0;background:#f5f6f0}
 h1,h2,h3,p,figure{margin:0}
 button,select,a,label{font:inherit;color:inherit;touch-action:manipulation}
 button,.button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;background:transparent;padding:0;cursor:pointer;text-decoration:none}
 button:disabled{cursor:default;opacity:.55}
 button:not(:disabled):hover,a:hover{color:var(--blue)}
-button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #70acfa;outline-offset:3px}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #8ac9ac;outline-offset:3px}
 [hidden]{display:none!important}
 svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 header{height:var(--head);position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:15px;padding:0 clamp(20px,3vw,56px);border-bottom:1px solid var(--line);background:white}
@@ -24,15 +25,15 @@ header{height:var(--head);position:sticky;top:0;z-index:5;display:flex;align-ite
 .grow{flex:1}
 .local{display:flex;align-items:center;gap:5px;color:#40675c;font-size:13px;margin-right:6px}
 .local svg{width:16px}
-.button{font-weight:550;border:1px solid #d5ddeb;height:38px;border-radius:9px;padding:0 15px;white-space:nowrap;background:white}
+.button{font-weight:550;border:1px solid #d5e0da;height:38px;border-radius:9px;padding:0 15px;white-space:nowrap;background:white}
 .primary,.primary:hover{color:white!important;border-color:var(--blue);background:var(--blue)}
-.primary:hover{background:#0b3cae}
+.primary:hover{background:#104736}
 main{display:grid;grid-template-columns:274px minmax(0,1fr) 274px;max-width:1350px;margin:auto;gap:22px;padding:30px 32px 64px;align-items:start}
 aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(--head) - 44px);overflow:auto;scrollbar-width:thin}
 .panel{border:1px solid var(--line);border-radius:15px;background:white;box-shadow:0 3px 10px #18376506;padding:20px}
-.panel section+section{margin-top:20px;padding-top:19px;border-top:1px solid #e5eaf2}
+.panel section+section{margin-top:20px;padding-top:19px;border-top:1px solid #e2eae5}
 .file-info{display:flex;gap:11px;align-items:start}
-.file-icon{flex:none;display:grid;place-items:center;border-radius:8px;color:var(--blue);background:#edf3ff;width:35px;height:40px}
+.file-icon{flex:none;display:grid;place-items:center;border-radius:8px;color:var(--blue);background:#edf5ef;width:35px;height:40px}
 .file-icon svg{height:23px;width:23px}
 #filename{overflow-wrap:anywhere;font-size:14px;font-weight:630;line-height:1.45}
 .muted,.hint{font-size:12px;color:var(--mute);line-height:1.75}
@@ -54,9 +55,9 @@ aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(
 #fields div+div{margin-top:15px}
 .stage{min-width:0;display:flex;flex-direction:column;align-items:center;gap:12px}
 .stage>*{width:min(100%,var(--width))}
-.measure{display:flex;align-items:center;gap:12px;justify-content:space-between;color:#576881;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.measure{display:flex;align-items:center;gap:12px;justify-content:space-between;color:#64756f;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
 .measure .ruler{flex:1;height:5px;background:linear-gradient(#becadd,#becadd) 0 2px/100% 1px no-repeat;border-inline:1px solid #becadd}
-#article{background:white;box-shadow:0 0 0 1px #dbe2ee,0 9px 30px #1e3f7410;display:flex;flex-direction:column;padding:16px 26px;color:#3e3e3e;font:400 15px/1.6 "Noto Sans CJK SC","Helvetica Neue",Helvetica,"Hiragino Sans GB","Microsoft YaHei","Apple Color Emoji","Emoji Symbols Font","Segoe UI Symbol",Arial,sans-serif;letter-spacing:2px;overflow-wrap:break-word;text-align:left;min-height:160px}
+#article{background:white;box-shadow:0 0 0 1px #dce4de,0 9px 30px #1e3f7410;display:flex;flex-direction:column;padding:16px 26px;color:#3e3e3e;font:400 15px/1.6 "Noto Sans CJK SC","Helvetica Neue",Helvetica,"Hiragino Sans GB","Microsoft YaHei","Apple Color Emoji","Emoji Symbols Font","Segoe UI Symbol",Arial,sans-serif;letter-spacing:2px;overflow-wrap:break-word;text-align:left;min-height:160px}
 #article.roomy{line-height:1.8;letter-spacing:1px}
 #article>*{scroll-margin-top:calc(var(--head) + 22px)}
 #article :is(h1,h2,h3,p){font-weight:400;white-space:pre-line}
@@ -78,7 +79,7 @@ aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(
 #outline{border-left:1px solid #d0d9e7;margin:0 0 18px;display:flex;flex-direction:column;padding:0}
 #outline button{margin-left:-1px;padding:7px 6px 7px 15px;text-align:left;justify-content:flex-start;line-height:1.65;border-left:2px solid transparent;font-size:14px;font-weight:610;overflow-wrap:anywhere}
 #outline button.child{font-weight:400;font-size:13px;color:var(--mute);padding-left:21px}
-#outline button:hover,#outline button[aria-current=true]{color:var(--blue);background:linear-gradient(90deg,#e2ecff,transparent);border-left-color:var(--blue)}
+#outline button:hover,#outline button[aria-current=true]{color:var(--blue);background:linear-gradient(90deg,#e2f0e9,transparent);border-left-color:var(--blue)}
 #up{font-size:13px;color:var(--mute)}
 #up svg{width:16px}
 #alerts,.warning{color:#924700;background:#fff6e5;border:1px solid #efddb9;border-radius:9px;padding:10px 12px;font-size:12px;line-height:1.7}
@@ -86,10 +87,10 @@ aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(
 #alerts p+p{margin-top:5px}
 #notice{display:none}
 #history{font-size:12px;color:#924300;letter-spacing:0;font-weight:520}
-#result{position:fixed;z-index:10;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:10px 16px;background:#182846;color:white;box-shadow:0 6px 26px #0b214423;border-radius:9px;text-align:center}
+#result{position:fixed;z-index:10;bottom:24px;left:50%;transform:translateX(-50%);width:max-content;max-width:94%;padding:10px 16px;background:#173f37;color:white;box-shadow:0 6px 26px #0b214423;border-radius:9px;text-align:center}
 #result.error{background:#8a3029}
-#curtain{inset:12px;z-index:11;position:fixed;border:2px dashed #3874ed;background:#eff5fff2;border-radius:20px;display:grid;place-content:center;pointer-events:none;font-size:22px;color:var(--blue);font-weight:600}
-dialog{width:min(94%,440px);max-height:93dvh;background:#f3f6fb;border:1px solid #d9e1ec;padding:22px;border-radius:18px;color:var(--ink);box-shadow:0 20px 75px #13264a33}
+#curtain{inset:12px;z-index:11;position:fixed;border:2px dashed #12614d;background:#eff5fff2;border-radius:20px;display:grid;place-content:center;pointer-events:none;font-size:22px;color:var(--blue);font-weight:600}
+dialog{width:min(94%,440px);max-height:93dvh;background:#f5f6f0;border:1px solid #d9e1ec;padding:22px;border-radius:18px;color:var(--ink);box-shadow:0 20px 75px #13264a33}
 dialog::backdrop{background:#0b193859}
 dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:center}
 #closeCover{width:31px;height:31px;border-radius:50%;background:#e4ebf5}
@@ -126,16 +127,84 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 }
 @media(max-width:490px){header .button svg{display:none}.brand{letter-spacing:0}header .button{padding:0 8px}}
 @media(max-width:399px){header .brand{font-size:0;gap:0}header{gap:5px;padding:0 9px}header .button{padding:0 7px}}
+#viewTabs{background:#e3eae4;width:min(94%,var(--width));margin:0}
+#proofViews{display:grid;grid-template-columns:minmax(0,1fr);align-items:start;gap:20px}
+#proofViews>section{min-width:0}
+.caption{display:none;align-items:center;justify-content:space-between;padding:0 0 8px;font-size:14px;color:var(--ink);font-weight:650}
+.caption span{font-size:12px;color:var(--mute);font-weight:400}
+#design article{background:white;padding:18px 10px 24px;box-shadow:0 0 0 1px #dce4de,0 9px 30px #1e3f7410;overflow-wrap:anywhere}
+#design article>*{scroll-margin-top:calc(var(--head) + 24px)}
+#checks{margin-top:15px}
+.rail #outline{max-height:31vh;overflow:auto;scrollbar-width:thin}
+.rail .panel{padding:16px}
+.both .rail{padding:12px 4px 0 10px}
+#checkCount{color:#98452b}
+#saveLong,#saveDesign{margin-top:10px;font-size:13px;width:100%}
+#flags button{display:flex;align-items:baseline;justify-content:space-between;width:100%;gap:6px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);text-align:left}
+#flags button span{color:var(--mute);text-align:right;white-space:nowrap;font-size:12px}
+#flags button:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#bb542e}
+#flags button span{margin-left:auto}
+#flags button.info:before{background:#6e9688}
+#flags p{font-size:13px}
+#positions{margin-top:12px;font-size:12px}
+#positions>p{color:var(--mute);margin-bottom:4px}
+#positions>div{display:flex;gap:5px}
+#positions button{display:flex;flex:1;flex-direction:column;gap:1px;background:#f1f6f2;border-radius:6px;padding:5px 2px}
+#positions button:hover{background:#e1eee6}
+#positions button span{font-variant-numeric:tabular-nums;font-size:11px;color:#4e6b5f}
+.design-only #positions{display:none}
+#article .located,#design .located{outline:2px solid #c57548;outline-offset:3px;background-color:#fff8ec}
+.both [data-position].paired:not(.located){outline:2px solid #6bafa3;outline-offset:3px}
+.both #design [data-position],.both #article [data-position]{cursor:crosshair}
+.both .caption{height:auto;gap:8px;align-items:baseline;flex-wrap:wrap}
+#article{overflow-wrap:anywhere}
+.design-only #modes,.design-only #spacing,.design-only #modeTip,.design-only #modes~*{display:none}
+.design-only #settings section:has(#modes),.design-only #settings section:has(#spacing){display:none}
+.both main{max-width:1580px;grid-template-columns:249px minmax(0,1fr) 249px;padding-inline:24px;gap:20px}
+.both #proofViews,.both .measure{width:min(100%,calc(2 * var(--width) + 20px))}
+.both #proofViews{grid-template-columns:repeat(2,minmax(0,1fr))}
+.both .caption{display:flex}
+.both #viewTitle{color:var(--blue)}
+@media(max-width:1420px){
+ .both main{grid-template-columns:236px minmax(0,1fr);max-width:1200px}
+ .both .rail{display:none}.both #notice{display:block}.both .panel{padding:15px}
+ .both #jump{display:block;padding:7px;border:1px solid var(--line);border-radius:7px;background:white}
+}
+@media(max-width:1010px){
+ #viewTabs [data-view=both]{display:none}
+}
+@media(max-width:720px){
+ #viewTabs{position:sticky;top:var(--head);z-index:3}
+ #article>*,#design article>*{scroll-margin-top:calc(var(--head) + 60px)}
+}
 @media print{
+ #viewTabs,.caption{display:none!important}
+ #proofViews{display:block;width:100%!important}
+ .both #designView{display:none}
  header,aside,.measure,#jump,#end,#result,#curtain,.warning{display:none!important}
  body{background:white}main{display:block;padding:0}#article{box-shadow:none}
  #article :is(h1,h2,h3){break-after:avoid}figure{break-inside:avoid}
 }
+#tryStyles{margin:17px 0;padding:14px 0;border-top:1px solid var(--line)}
+#tryStyles select{background:#fff;border:1px solid var(--line);border-radius:8px;width:100%;padding:8px 5px;font-size:13px}
+#tryStyles .hint{line-height:1.65}
+#design article{--sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+#design [data-kind]{overflow-wrap:anywhere}
+#design .docx-ref>p{line-height:1.7;letter-spacing:1px;margin-bottom:10px}
+#design .docx-ref :is(h1,h2,h3){margin:18px 0 12px}
+#design .docx-ref img{width:100%}
+#design .docx-ref [data-kind=ornament],#design .docx-ref [data-kind=rule]{margin:16px auto 8px}
+#design .docx-ref [data-kind=caption]{color:#888;text-align:center;font-size:12px}
+#design .docx-ref [data-kind=credit]{color:#888;font-size:12px}
+#design .docx-ref [data-kind=section]>span{margin-right:10px}
+#design .docx-ref [data-kind=quote]{padding-left:12px;border-left:3px solid #9fb4a9}
+#design .docx-ref [data-kind=paragraph] span{font-weight:var(--bold,inherit)}
+#design article[data-reader] [data-kind=rule] img{width:94%;margin:18px auto 12px}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" stroke="none" fill="#154bc7"/><path stroke-width="2.1" d="M8 9h11M8 15h7M8 21h5M18 23l-1.2-3.1L24 12.7l2.3 2.3-7.2 7.2z"/><circle cx="24" cy="7.8" r="2.4" fill="#ffae59" stroke="none"/></svg>校宣智编</div>
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" stroke="none" fill="#12614d"/><path stroke-width="2.1" d="M8 9h11M8 15h7M8 21h5M18 23l-1.2-3.1L24 12.7l2.3 2.3-7.2 7.2z"/><circle cx="24" cy="7.8" r="2.4" fill="#ffae59" stroke="none"/></svg>校宣智编</div>
   <div class="page-title">图文预览</div><div class="grow"></div>
   <span class="local"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6q0 6 8 9 8-3 8-9V6Z"/><path d="m8 12 3 3 5-6"/></svg>仅在本机读取</span>
   <button id="toggle" class="mobile button" aria-controls="settings" aria-expanded="false">设置</button>
@@ -162,6 +231,17 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
           <button aria-pressed="false">360</button><button aria-pressed="false">390</button><button aria-pressed="true">415</button><button aria-pressed="false">430</button>
         </div>
       </section>
+      <div id="tryStyles" hidden>
+        <label class="side-title" for="readerChoice">参考排版<span>仅改变设计栏</span></label>
+        <select id="readerChoice">
+          <option value="">原设计稿</option>
+          <option value="record">班级纪实 · 蓝框分节</option>
+          <option value="field">实践图记 · 编号图注</option>
+          <option value="club">社团招新 · 短句居中</option>
+          <option value="campus">校园简报 · 蓝田常用</option>
+        </select>
+        <p class="hint" id="readerTip"></p>
+      </div>
       <section>
         <h2 class="side-title">基础格式<span>行距 · 字距</span></h2>
         <div class="segment" role="group" aria-label="基础格式" id="spacing">
@@ -176,6 +256,16 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
         <p class="hint" id="modeTip"></p>
       </section>
     </div>
+    <section class="panel" id="checks" hidden>
+      <h2 class="side-title">排版检查<span id="checkCount"></span></h2>
+      <div id="flags"></div>
+      <div id="positions" hidden>
+        <p>距正文顶部 · 导入预估</p><div id="landmarks"></div>
+      </div>
+      <p class="hint" id="checkTip"></p>
+      <button class="button" id="saveLong" type="button">保存预估长图 ↓</button>
+      <button class="button" id="saveDesign" type="button">保存设计长图 ↓</button>
+    </section>
     <section class="panel" id="fields" hidden>
       <h2 class="side-title">分享信息<span>在秀米单独填写</span></h2>
       <div><div class="label">标题<button class="copy" data-copy="shareTitle" aria-label="复制标题">复制</button></div><p id="shareTitle"></p></div>
@@ -184,10 +274,18 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
   </aside>
   <section class="stage" aria-label="手机阅读效果">
     <select class="mobile" id="jump" aria-label="跳到正文指定段落" hidden></select>
+    <div id="viewTabs" class="segment" role="group" aria-label="排版对照" hidden>
+      <button data-view="word" aria-pressed="true">导入预估</button>
+      <button data-view="design" aria-pressed="false">设计稿</button>
+      <button data-view="both" aria-pressed="false">并排对照</button>
+    </div>
     <div class="measure" id="measure" hidden><span id="viewTitle">秀米导入预估</span><span class="ruler"></span><span id="history" hidden>历史试稿 · 活动已结束</span><span id="size"></span></div>
     <div class="warning" id="notice" hidden></div>
     <div id="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><h2>打开一篇图文稿</h2><p>把 .docx 拖到这里，或点击右上角「打开 Word」</p></div>
-    <article id="article" hidden></article>
+    <div id="proofViews" hidden>
+      <section id="designView" hidden><div class="caption">设计稿<span>含配色与强调</span></div><div id="design"></div></section>
+      <section id="wordView"><div class="caption">Word 导入预估<span>正文可编辑</span></div><article id="article" hidden></article></section>
+    </div>
     <div id="end" hidden>正文结束</div>
     <noscript>请用支持 JavaScript 的浏览器打开此本地文件。</noscript>
   </section>
@@ -213,6 +311,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
   <input type="file" id="coverFile" accept="image/png,image/jpeg" hidden>
   <div class="cover-actions"><button class="button" id="chooseCover">选择拼接图</button><a class="button primary" id="saveCover" hidden download>下载双图封面</a></div>
 </dialog>
+<template id="designPayload">{{DESIGN_BODY}}</template>
 <script id="coverPayload" type="application/octet-stream">{{COVER_DATA}}</script>
 <script id="payload" type="application/octet-stream" data-name="{{DOCX_NAME}}">{{DOCX_DATA}}</script>
 <script>
@@ -320,6 +419,7 @@ async function parseDocx(buffer) {
     styles.set(attr(s,'styleId'), {name:value(s,'name'), outline:value(child(s,'pPr'),'outlineLvl'),
       ...formats(child(s,'rPr'))});
   }
+  if (first(body,'hyperlink')) warnings.add('链接只显示文字，请在秀米重新设置跳转。');
   if (first(body,'tbl')) warnings.add('表格按单元格顺序转成普通段落。');
   if (first(body,'txbxContent') || first(body,'pict')) warnings.add('文本框和旧版绘图未还原。');
   if (first(body,'anchor')) warnings.add('浮动图片按所在段落显示。');
@@ -392,6 +492,8 @@ function under(el, limit, names) {
 
 // Keep page changes atomic. If a save is incomplete, leave the last good preview visible.
 let sample = null, active = null, generation = 0, nav = [], watch = null, polling = false;
+let view = 'word', checksPending = false, peers = [];
+const spacious = matchMedia('(min-width: 1011px)');
 let toast, resizeQueued = false, jumpTarget = null;
 const article = $('article');
 function status(text, error=false) {
@@ -405,6 +507,7 @@ function free(urls) { for (const url of urls) URL.revokeObjectURL(url); }
 function go(el) {
   if (!el) return;
   if (el === article.firstElementChild) window.scrollTo(0,0);
+  else if (view === 'design') designPeer(el)?.scrollIntoView({block:'start'});
   else el.scrollIntoView({block:'start'});
   jumpTarget = {el, y:window.scrollY};
   highlight();
@@ -414,7 +517,8 @@ function highlight() {
   const limit = document.querySelector('header').offsetHeight + 38;
   let selected = 0;
   for (let i=0;i<nav.length;i++) {
-    if (nav[i].el.getBoundingClientRect().top <= limit) selected = i;
+    const here = view === 'design' ? designPeer(nav[i].el) : nav[i].el;
+    if (here && here.getBoundingClientRect().top <= limit) selected = i;
   }
   if (jumpTarget && Math.abs(window.scrollY - jumpTarget.y) > 2) jumpTarget = null;
   if (jumpTarget) selected = Math.max(0,nav.findIndex(mark => mark.el === jumpTarget.el));
@@ -423,12 +527,292 @@ function highlight() {
   $('jump').selectedIndex = selected;
 }
 function widthLabel() {
-  const w = Math.round(article.getBoundingClientRect().width);
+  const rail = document.querySelector('.rail');
+  const side = getComputedStyle(rail).display === 'none' ? $('settings') : rail;
+  if ($('checks').parentElement !== side) side.append($('checks'), $('fields'));
+  const panel = view === 'design' ? $('design') : article;
+  const w = Math.round(panel.getBoundingClientRect().width);
   $('size').textContent = w + ' px';
 }
+function designPeer(el) {
+  return el && peers[el.dataset.position];
+}
+let pairTimer;
+function markPair(el) {
+  const i = el?.dataset.position, mate = peers[i], row = article.children[i];
+  if (!mate || !row || view !== 'both') return;
+  clearTimeout(pairTimer);
+  for (const old of document.querySelectorAll('.paired')) old.classList.remove('paired');
+  row.classList.add('paired'); mate.classList.add('paired');
+  pairTimer = setTimeout(() => {row.classList.remove('paired');mate.classList.remove('paired');},2300);
+  const a = row.getBoundingClientRect(), b = mate.getBoundingClientRect();
+  const min = Math.min(a.top,b.top), max = Math.max(a.bottom,b.bottom);
+  const head = document.querySelector('header').offsetHeight;
+  if (min >= head && max <= innerHeight) return;
+  // Keep both paragraphs on screen if possible. Long documents can drift by
+  // more than a screen, in which case the click jumps to the other column.
+  if (max - min < innerHeight-head-20) window.scrollBy(0,(min+max-innerHeight-head)/2);
+  else (el === mate ? row : mate).scrollIntoView({block:'center'});
+}
+$('proofViews').addEventListener('click', e => {
+  if (window.getSelection()?.isCollapsed) markPair(e.target.closest('[data-position]'));
+});
+function designFromWord() {
+  // Only clone the text and local picture nodes already constructed by paint().
+  const root = node('article');
+  root.className = 'docx-ref';
+  let intro = true, lead = true, hero = true, sectionNo = 0;
+  const types = {H1:'title',H2:'section',H3:'subheading',FIGURE:'image'};
+  for (const original of article.children) {
+    const el = original.cloneNode(true);
+    el.removeAttribute('id');
+    const text = el.textContent.trim(), alt = el.querySelector('img')?.alt;
+    let kind = types[el.tagName] || (el.classList.contains('quote') ? 'quote' : 'paragraph');
+    if (alt === '分隔线') kind = 'rule';
+    if (alt === '章节分隔') kind = 'ornament';
+    if (kind === 'image' && hero) {el.dataset.hero = '';hero = false;}
+    if (kind === 'section') {
+      intro = false;
+      const number = /^(\d{1,2})[.、　\s]+/.exec(text);
+      sectionNo++;
+      el.replaceChildren(node('span',number?.[1] || String(sectionNo).padStart(2,'0')),text.slice(number?.[0].length || 0));
+    }
+    if (kind === 'paragraph') {
+      if (/^(文案|图文|排版|摄影|审核|编辑|责任编辑|一审|二审|三审)[丨｜|：:]/.test(text)) kind='credit';
+      else if (/^(时间|地点|报名)[：:　\s]/.test(text)) kind='fact';
+      else if (el.style.textAlign === 'center' && text.length<55 && root.lastElementChild?.dataset.kind === 'image') kind='caption';
+      else if (intro && text.length<=36) el.dataset.short='';
+      if (intro && lead && text.length>26) {el.dataset.lead='';lead=false;}
+    }
+    el.dataset.kind = kind;
+    root.append(el);
+  }
+  return root;
+}
+const readerNotes = {
+  record:'正文 14 px · 2 倍行距 · 2 px 字距。短标题带色块，照片随文字收窄。',
+  field:'正文 14 px · 1.8 倍行距 · 1 px 字距。宽图、左侧编号、居中图注、右侧署名。',
+  club:'正文 16 px · 短导语居中 · 浅紫信息框。参考社团招新归档的阅读节奏。',
+  campus:'正文 15 px · 1.6 倍行距 · 2 px 字距。落款 12 px、左对齐。',
+};
+function styleProof() {
+  const root = $('design').firstElementChild;
+  if (!root) return;
+  const key = $('readerChoice').value || root.dataset.original;
+  if (key) root.dataset.reader=key; else delete root.dataset.reader;
+  $('readerTip').textContent = (readerNotes[key] || '可在此切换参考样式。') + ' 试排不会改写 Word。';
+  $('designView').firstElementChild.firstChild.textContent = $('readerChoice').value ? '参考试排' : '设计稿';
+  $('designView').firstElementChild.lastElementChild.textContent = $('readerChoice').value ? $('readerChoice').selectedOptions[0].text.split(' · ')[0] : '含配色与强调';
+}
+$('readerChoice').onchange = () => {
+  const pos = recordPosition();
+  styleProof();
+  if (view === 'word') setView(spacious.matches ? 'both' : 'design');
+  if (matchMedia('(max-width:720px)').matches) settings(false);
+  restorePosition(pos);
+};
+function bindDesign(enabled, keep) {
+  const lastView = view, lastStyle = $('readerChoice').value;
+  const tpl = $('designPayload').content;
+  const pics = [...article.querySelectorAll('img')];
+  const ready = enabled && !!tpl.querySelector('article') && tpl.querySelectorAll('img').length === pics.length;
+  $('design').replaceChildren();
+  $('viewTabs').hidden = $('tryStyles').hidden = false;
+  $('readerChoice').firstElementChild.textContent = ready ? '原设计稿' : '文档基础排版';
+  $('readerChoice').value = keep ? lastStyle : (ready ? '' : 'campus');
+  if (ready) {
+    const clone = tpl.cloneNode(true);
+    clone.querySelectorAll('img').forEach((el,i) => {el.src = pics[i].src;});
+    $('design').append(clone);
+  } else {
+    $('design').append(designFromWord());
+  }
+  const root = $('design').firstElementChild;
+  root.dataset.original = root.dataset.reader || '';
+  // Solid-line dividers without an embedded PNG have no paragraph in Word.
+  peers = [];
+  for (const block of root.querySelectorAll('[data-kind]')) {
+    if (block.dataset.kind === 'rule' && !block.querySelector('img')) {block.removeAttribute('data-kind');continue;}
+    const i = peers.length;
+    if (article.children[i]) article.children[i].dataset.position = block.dataset.position = i;
+    peers.push(block);
+  }
+  styleProof();
+  setView(keep ? lastView : (enabled && location.hash === '#compare' && spacious.matches ? 'both' : 'word'));
+}
+function setView(next) {
+  view = next === 'both' && !spacious.matches ? 'word' : next;
+  $('designView').hidden = view === 'word';
+  $('wordView').hidden = view === 'design';
+  document.body.classList.toggle('both',view === 'both');
+  document.body.classList.toggle('design-only',view === 'design');
+  for (const b of $('viewTabs').children) b.setAttribute('aria-pressed',String(b.dataset.view === view));
+  showMode(article.classList.contains('emphasis'));
+  widthLabel(); highlight(); queueChecks();
+}
+// Derive checks from the *rendered Word*, so changing the phone width immediately
+// updates the count. These are editing suggestions and never block export.
+function pointTo(el) {
+  if (view === 'design') setView('word');
+  settings(false);
+  for (const old of document.querySelectorAll('.located')) old.classList.remove('located');
+  const mate = designPeer(el);
+  el.classList.add('located');
+  mate?.classList.add('located');
+  el.scrollIntoView({block:'center'});
+  setTimeout(() => {el.classList.remove('located'); mate?.classList.remove('located');},2100);
+}
+function positions(children) {
+  const top = article.getBoundingClientRect().top;
+  const panel = $('landmarks');
+  panel.replaceChildren();
+  for (const label of ['时间','地点','报名']) {
+    const pattern = new RegExp('^(?:活动|参与)?' + label + '(?:方式)?[\\s：:]');
+    const el = children.find(row => row.tagName === 'P' && pattern.test(row.textContent.trim()));
+    if (!el) continue;
+    const offset = Math.round(el.getBoundingClientRect().top - top);
+    const btn = node('button',label);
+    btn.append(node('span',offset+' px'));
+    btn.title = '定位到'+label+'段落';
+    btn.onclick = () => pointTo(el);
+    panel.append(btn);
+  }
+  $('positions').hidden = !panel.children.length;
+}
+function queueChecks() {
+  if (checksPending || article.hidden || view === 'design') return;
+  checksPending = true;
+  requestAnimationFrame(() => {
+    checksPending = false;
+    if (article.hidden || view === 'design') return;
+    const flags = new Map();
+    function flag(name, el, info=false) {
+      if (!flags.has(name)) flags.set(name,{name,items:[],info});
+      flags.get(name).items.push(el);
+    }
+    const children = [...article.children];
+    positions(children);
+    let art = 0, marks = 0;
+    for (const el of children) {
+      const text = el.textContent;
+      if (el.tagName === 'FIGURE') {
+        if (/^(章节分隔|分隔线)$/.test(el.querySelector('img').alt)) marks++;
+        else art++;
+        continue;
+      }
+      if (/待(定|填|补|确认|核实|署名|完善)|请填写|[丨｜|]\s*$|\[姓名\]/.test(text)) flag('核对占位或署名',el);
+      if (el.tagName === 'H3') flag('三级标题可能变正文',el,true);
+      if (/[a-z0-9_:/?#.%=&+~-]{24,}/i.test(text)) flag('长串字符可能换行',el);
+      const lines = Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+      if (el.tagName === 'P' && lines > 6) flag('超过六行的段落',el);
+      if (/^H[12]$/.test(el.tagName) && lines > 2) flag('标题超过两行',el);
+      if (el.scrollWidth > el.clientWidth + 1) flag('超出阅读宽度',el);
+      if (el.querySelector('span[style*="--bold: 650"]') && el.tagName === 'P') flag('加粗可能丢失',el,true);
+    }
+    $('checkCount').textContent = flags.size ? flags.size + ' 类提示' : '未见异常';
+    $('checkTip').textContent = '配图 ' + art + ' 处，分隔图 ' + marks + ' 处。' +
+      (flags.size ? '点击提示逐处核对。' : '请在发布前核对活动事实。');
+    const panel = $('flags');
+    panel.replaceChildren();
+    for (const {name,items,info} of flags.values()) {
+      const button = node('button',name);
+      const count = node('span',items.length+' 处 ↗');
+      if (info) button.className = 'info';
+      button.append(count);
+      let idx = 0;
+      button.onclick = () => {
+        const el = items[idx];
+        pointTo(el);
+        count.textContent = (idx+1) + ' / ' + items.length;
+        idx = (idx+1) % items.length;
+      };
+      panel.append(button);
+    }
+    if (!flags.size) panel.append(node('p','当前宽度下未发现长段或占位。'));
+  });
+}
+
+// Share the current reading estimate, not an image of the controls or a second
+// typesetter. Read grapheme positions from the browser, including Chinese punctuation.
+async function exportLong(design=false) {
+  const btn = design ? $('saveDesign') : $('saveLong');
+  if (btn.disabled || article.hidden) return;
+  btn.disabled = true;
+  try {
+    const surface = design ? $('design').firstElementChild : article;
+    if (design && view === 'word') setView(spacious.matches ? 'both' : 'design');
+    if (!design && view === 'design') setView('word');
+    const currentFile = generation;
+    await Promise.all([...surface.querySelectorAll('img')].map(img => img.decode()));
+    await document.fonts.ready;
+    if (currentFile !== generation || !surface.getClientRects().length) return;
+    for (const old of document.querySelectorAll('.located')) old.classList.remove('located');
+    const box = surface.getBoundingClientRect();
+    if (box.height > 15800 || box.width <= 0 || surface.textContent.length > 18000) {
+      return status('这篇稿子过长，建议直接分享离线预览页。',true);
+    }
+    const scale = Math.min(2,15800/box.height);
+    const canvas = node('canvas');
+    canvas.width = Math.ceil(box.width * scale);
+    canvas.height = Math.ceil(box.height * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(scale,scale);
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0,0,box.width,box.height);
+    const range = document.createRange();
+    const segments = new Intl.Segmenter('zh',{granularity:'grapheme'});
+    function drawElement(el) {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x=rect.left-box.left, y=rect.top-box.top;
+      if (el.tagName === 'IMG') {
+        ctx.drawImage(el,x,y,rect.width,rect.height);
+        return;
+      }
+      const css = getComputedStyle(el);
+      ctx.fillStyle = css.backgroundColor;
+      ctx.fillRect(x,y,rect.width,rect.height);
+      for (const side of ['Top','Right','Bottom','Left']) {
+        const w = parseFloat(css['border'+side+'Width']);
+        if (!w) continue;
+        ctx.fillStyle = css['border'+side+'Color'];
+        const vertical = side === 'Left' || side === 'Right';
+        ctx.fillRect(x+(side === 'Right' ? rect.width-w : 0),y+(side === 'Bottom' ? rect.height-w : 0),
+                     vertical ? w : rect.width,vertical ? rect.height : w);
+      }
+      for (const n of el.childNodes) {
+        if (n.nodeType === Node.ELEMENT_NODE) { drawElement(n);continue; }
+        if (n.nodeType !== Node.TEXT_NODE || !n.data.trim()) continue;
+        ctx.fillStyle = css.color;
+        ctx.font = [css.fontStyle,css.fontWeight,css.fontSize,css.fontFamily].join(' ');
+        ctx.textBaseline = 'middle';
+        for (const {segment,index} of segments.segment(n.data)) {
+          if (!segment.trim()) continue;
+          range.setStart(n,index);range.setEnd(n,index+segment.length);
+          const r=range.getBoundingClientRect();
+          ctx.fillText(segment,r.left-box.left,r.top-box.top+r.height/2);
+        }
+      }
+    }
+    drawElement(surface);
+    const png = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+    if (!png) throw Error();
+    const link = node('a');
+    link.download = (design?'设计试排-':'阅读预估-')+ Math.round(box.width)+'px.png';
+    link.href = URL.createObjectURL(png); link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href),30000);
+    status('已生成'+(design?'设计':'预估')+'长图，导入秀米请使用原 Word。');
+  } catch {
+    status('未能保存长图，请在新版 Edge 或 Chrome 中检查图片后重试。',true);
+  } finally {btn.disabled = false;}
+}
+$('saveLong').onclick = () => exportLong(false);
+$('saveDesign').onclick = () => exportLong(true);
 function showMode(emphasis) {
   article.classList.toggle('emphasis',emphasis);
-  $('viewTitle').textContent = emphasis ? '保留文字强调' : '秀米导入预估';
+  $('viewTitle').textContent = view === 'design' ? '参考排版 · 仅本地试排' :
+    (view === 'both' ? '点选任意段落，两栏对应标出' : (emphasis ? '保留文字强调' : '秀米导入预估'));
+  $('wordView').firstElementChild.firstChild.textContent = emphasis ? 'Word 强调对照' : 'Word 导入预估';
   $('modeTip').textContent = emphasis ?
     '显示 Word 里的文字颜色和加粗，方便对照。秀米可能清除这些格式。' :
     '按秀米样稿估算。三级标题按正文显示，链接只保留文字。定稿后再导入核对。';
@@ -439,19 +823,22 @@ function wireSegments(id, action) {
     const target = e.target.closest('button');
     if (!target) return;
     for (const b of group.children) b.setAttribute('aria-pressed', String(b === target));
-    action(target); widthLabel(); highlight();
+    action(target); widthLabel(); highlight(); queueChecks();
   });
 }
 function recordPosition() {
-  const top = document.querySelector('header').offsetHeight + 22;
-  const items = Array.from(article.children);
+  if (window.scrollY < 50) return null;
+  const top = document.querySelector('header').offsetHeight + (innerWidth <= 720 ? 60 : 22);
+  const items = view === 'design' ? peers : Array.from(article.children);
   const idx = items.findIndex(el => el.getBoundingClientRect().bottom > top);
-  return idx < 0 ? null : {idx, text:items[idx].textContent, y:items[idx].getBoundingClientRect().top};
+  return idx < 0 ? null : {idx, text:article.children[idx]?.textContent, y:items[idx].getBoundingClientRect().top};
 }
 function restorePosition(pos) {
   if (!pos) return;
-  const el = (pos.text && Array.from(article.children).find(x => x.textContent === pos.text))
-    || article.children[Math.min(pos.idx,article.children.length-1)];
+  const same = article.children[Math.min(pos.idx,article.children.length-1)];
+  const row = (!pos.text || same?.textContent === pos.text) ? same :
+    (Array.from(article.children).find(x => x.textContent === pos.text) || same);
+  const el = view === 'design' ? designPeer(row) : row;
   if (el) window.scrollBy(0, el.getBoundingClientRect().top - pos.y);
 }
 function setMeta(id,value) {
@@ -549,6 +936,9 @@ function paint(doc, file, urls, docUrl, keep) {
   article.hidden = $('measure').hidden = $('end').hidden = $('download').hidden = false;
   $('empty').hidden = true;
   $('filename').textContent = file.name;
+  $('proofViews').hidden = $('checks').hidden = false;
+  bindDesign(file === sample, keep);
+  queueChecks();
   $('stats').textContent = doc.chars + ' 字符 · ' + doc.paragraphs + ' 段 · ' + doc.photos + ' 图';
   $('fields').hidden = !doc.title && !doc.summary;
   $('history').hidden = !doc.historical;
@@ -656,6 +1046,12 @@ for (const btn of document.querySelectorAll('[data-copy]')) btn.onclick = async 
     status('文字已选中，请按 ⌘C 或 Ctrl+C 复制');
   }
 };
+wireSegments('viewTabs',b => {
+  const pos = recordPosition();
+  setView(b.dataset.view);
+  restorePosition(pos);
+});
+spacious.addEventListener('change', () => {if (!spacious.matches && view === 'both') setView('word');});
 wireSegments('modes',b => {
   const pos = recordPosition();
   showMode(b === $('modes').lastElementChild);
@@ -689,7 +1085,7 @@ window.addEventListener('scroll',() => {
     requestAnimationFrame(() => {highlight(); resizeQueued=false;});
   }
 },{passive:true});
-window.addEventListener('resize',() => {widthLabel();highlight();});
+window.addEventListener('resize',() => {widthLabel();highlight();queueChecks();});
 window.addEventListener('focus',refreshFile);
 document.addEventListener('visibilitychange',refreshFile);
 setInterval(refreshFile,1700);
@@ -701,7 +1097,7 @@ function from64(text) {
 function init() {
   showMode(false); followUI();
   const payload = $('payload');
-  if (payload.textContent.startsWith('{')) return;
+  if (!payload.textContent || payload.textContent.startsWith('{')) return;
   try {
     const name = utf8.decode(from64(payload.dataset.name));
     const cover = $('coverPayload');

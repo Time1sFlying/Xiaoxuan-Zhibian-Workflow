@@ -161,7 +161,7 @@ def _replay(reuse_from, req, art, insertions):
     plan = read(cache / "版式.json")
     if checksum(plan) != audit["layout"]["hash"]:
         raise ValueError("原稿版式与审核记录不一致")
-    if not insertions and any(k.startswith("inline") for k in plan["assets"]):
+    if insertions is None and any(k.startswith("inline") for k in plan["assets"]):
         raise ValueError("原稿含正文插图，请提供原 insertions 后重排")
     if art is None:
         hero = plan["assets"].get("hero")
@@ -180,7 +180,7 @@ def generate(
     *,
     library=None,
     art=None,
-    insertions=(),
+    insertions=None,
     theme=None,
     provider="本地写稿",
     png=True,
@@ -194,6 +194,7 @@ def generate(
 
     write receives a prompt string and returns a mapping or JSON. art is a file or
     a zero-argument local asset provider. No browser, SDK or credentials are required.
+    On replay, omitting earlier insertions is an error. Pass [] to remove them explicitly.
     """
     if Path(out).exists():
         raise ValueError("导出目录已存在，请用新的版本目录保留旧稿")
@@ -353,6 +354,11 @@ def package(
                 report["asset_notice"] = "推文已保留。主视觉生成失败，可用本地配图重排。"
                 art, posters = None, False
         plan = export_layout(root, facts, copy, source, theme, art, insertions=insertions)
+        ty = plan["typography"]
+        report["manual"].append(
+            f"设计稿正文 {ty['size']} px、行高 {ty['line_height']} 倍、字距 {ty['spacing']} px、"
+            f"尾标 {ty['footer']['size']} px。导入后以秀米实际显示为准。"
+        )
         if "divider" not in plan["assets"]:
             report["warnings"].append("未安装 sharp，已在文档中改用普通分隔线，导入后请检查")
         report["layout"] = {
@@ -373,11 +379,11 @@ def package(
         word_path = root / ("秀米带图稿.docx" if report["layout"]["art"] else "秀米文字稿.docx")
         estimate = root / "Word导入预览.html"
         try:
-            write_preview(word_path, estimate, cover=cover)
+            write_preview(word_path, estimate, cover=cover, plan=plan)
         except (ValueError, OSError):
             if cover is None:
                 raise
-            write_preview(word_path, estimate)
+            write_preview(word_path, estimate, plan=plan)
             report["warnings"].append("拼接封面嵌入失败，Word 预览仅显示正文。")
         (root / "标题摘要.txt").write_text(
             copy["title"] + "\n\n" + copy["summary"] + "\n", encoding="utf8"

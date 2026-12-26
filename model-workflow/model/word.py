@@ -8,6 +8,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.image.image import Image as WordImage
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -53,7 +54,12 @@ def picture(p, data, inches, description):
     p.paragraph_format.space_before = Pt(4)
     p.paragraph_format.space_after = Pt(8)
     p.paragraph_format.line_spacing = 1.0
-    frame = p.add_run().add_picture(BytesIO(data), width=Inches(inches))
+    # Word cannot split a picture over pages. Leave room for a heading and caption.
+    image = WordImage.from_blob(data)
+    width = min(inches, 7.3 * image.px_width / image.px_height)
+    frame = p.add_run().add_picture(
+        BytesIO(data), width=Inches(width), height=Inches(width * image.px_height / image.px_width)
+    )
     frame._inline.docPr.set("descr", description)
 
 
@@ -66,10 +72,13 @@ def document(plan, art, dest, divider_image=None):
     sec.top_margin = sec.bottom_margin = Inches(0.62)
     doc.core_properties.title = plan["title"]
     doc.core_properties.subject = plan["summary"]
+    if any("往期活动" in plain(b) or "历史活动" in plain(b) for b in plan["blocks"]):
+        doc.core_properties.keywords = "历史活动"
     doc.core_properties.author = "校宣智编"
     doc.core_properties.comments = ""
     palette = plan["palette"]
     ink, rust = palette["ink"], palette["accent"]
+    journal = plan.get("layout") in ("journal", "club")
     ty = plan["typography"]
     # Preserve a complete credit block when a short article has many small paragraphs.
     compact = len(plan["blocks"]) > 20
@@ -115,15 +124,28 @@ def document(plan, art, dest, divider_image=None):
         t = b["type"]
         if t == "title":
             p = doc.add_heading(plain(b), level=0)
+            if journal:
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.keep_with_next = True
-        elif t == "image":
+        elif t in ("image", "ornament"):
             p = doc.add_paragraph()
             src = art[b["asset"]] if isinstance(art, dict) else art
-            picture(p, base64.b64decode(src.split(",")[1], validate=True), art_width, b["alt"])
+            width = 4.05 if t == "ornament" else art_width
+            picture(p, base64.b64decode(src.split(",")[1], validate=True), width, b["alt"])
+            if index + 1 < len(blocks) and blocks[index + 1]["type"] == "caption":
+                p.paragraph_format.keep_with_next = True
+                p.paragraph_format.space_after = Pt(3)
+            if t == "ornament":
+                p.paragraph_format.keep_with_next = True
+                p.paragraph_format.space_after = Pt(0)
         elif t in ("section", "subheading"):
             # Mixed-size leading runs are treated as ordinary text by Xiumi's Word importer.
             prefix = f"{b['section']:02}　" if t == "section" else ""
-            doc.add_heading(prefix + plain(b), level=2 if t == "section" else 3)
+            p = doc.add_heading(prefix + plain(b), level=2 if t == "section" else 3)
+            if index and blocks[index - 1]["type"] == "ornament":
+                p.paragraph_format.space_before = Pt(2)
+            if journal and t == "section":
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         elif t == "rule":
             p = doc.add_paragraph()
             if divider_image:
@@ -133,8 +155,15 @@ def document(plan, art, dest, divider_image=None):
             p.paragraph_format.keep_with_next = True
             p.paragraph_format.space_before = Pt(4)
             p.paragraph_format.space_after = Pt(3)
+        elif t == "caption":
+            p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            style_run(p.add_run(plain(b)), "#888888", size=9)
+            p.paragraph_format.space_after = Pt(6)
         elif t == "credit":
             p = doc.add_paragraph()
+            if ty["footer"]["align"] == "right":
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             style_run(p.add_run(plain(b)), ty["footer"]["color"], size=ty["footer"]["size"] * 0.75)
             p.paragraph_format.space_after = Pt(1)
             p.paragraph_format.line_spacing = 1.05
@@ -149,6 +178,12 @@ def document(plan, art, dest, divider_image=None):
             if t == "quote":
                 p.paragraph_format.left_indent = Pt(10)
                 line(p, rust, "left")
+            if t in ("fact", "quote") and plan.get("layout") in ("journal", "brief"):
+                shade = OxmlElement("w:shd")
+                shade.set(qn("w:fill"), palette["paper"][1:])
+                p._p.get_or_add_pPr().append(shade)
+            if journal and index <= 3 and t == "paragraph" and len(plain(b)) <= 70:
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             if t == "bullet":
                 p.add_run("•　")
             for r in b["runs"]:

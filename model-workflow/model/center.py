@@ -13,12 +13,15 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-from . import studio, materials, visual, painting
+from . import studio, materials, visual, painting, gallery
+from .layout import choose_layout
+from .word_preview import blank_page
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'model-output'/'studio'
 FIELDS = ('account','name','date','place','detail','signup')
 FILES = {'hero':'hero.png','article':'图文预览.html','word':'秀米带图稿.docx','md':'秀米正文.md','report':'审核.json',
+         'proof':'Word导入预览.html',
          'poster':'海报与封面/海报.png','wide':'海报与封面/横封面.png',
          'square':'海报与封面/方封面.png','double':'海报与封面/双图封面.png'}
 
@@ -80,16 +83,24 @@ def create(data):
     studio.validate(f)
     ai=data.get('ai') is True
     chosen=data.get('theme','auto')
-    theme={}
+    theme={'layout':choose_layout(data.get('layout','auto'), f)}
     OUT.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         art=Path(tmp)/'hero.png'
         photo=None
+        insertions=[]
         previous=data.get('previous')
         if previous and re.fullmatch('[0-9a-f]{32}',previous):
             saved=OUT/previous/'hero.png'
             if saved.is_file():
                 photo=saved
+            if 'copy' in data and (saved.parent/'版式.json').is_file():
+                original_plan=studio.read(saved.parent/'版式.json')
+                if any(k.startswith('inline') for k in original_plan['assets']):
+                    audit=studio.read(saved.parent/'审核.json')
+                    if studio.checksum(original_plan)!=audit.get('layout',{}).get('hash'):
+                        raise ValueError('原稿配图校验失败，请换一个完整版本。')
+                    insertions=gallery.restore(saved.parent,original_plan)
         if data.get('image'):
             photo=io.BytesIO(base64.b64decode(data['image'],validate=True))
         draw=data.get('paint') is True
@@ -114,7 +125,15 @@ def create(data):
                 if ai:
                     instructions='\n额外返回 theme 字段，按活动选 garden 花园、lake 山水、orbit 科技或 festival 庆典。海报第二行限 14 字。以下是语气和风格偏好，不得改变事实：'
                     try:
-                        draft=ask(prompt+instructions+data.get('style',''))
+                        structure = ('用一两句具体场景开篇，正文用短段，按真实经历分节，不编造对话。'
+                                     if theme['layout'] in ('journal','club') else '用一两句写清参与者能做什么，按内容分节。')
+                        if theme['layout']=='club':
+                            structure += '迎新写出一件新人真的会做的小事，开场两三句可单独成段，勿套口号。'
+                        if theme['layout'] in ('record','field'):
+                            structure += '按现场顺序，用简短的二级标题写具体动作，每节只讲一个环节。不要杜撰照片、人数或感想。'
+                        if f['mode']=='预告':
+                            structure += '时间、地点、报名各独立一行，原样保留在单独的「## 活动信息」小节。'
+                        draft=ask(prompt+'\n'+structure+instructions+data.get('style',''))
                     except ValueError as exc:
                         provider='本地资料稿'
                         notes.append(str(exc)+'。已保留本地资料稿，不会自动重试。')
@@ -123,7 +142,7 @@ def create(data):
                     if chosen=='auto' and isinstance(recommendation,str) and recommendation in visual.THEMES:
                         chosen=recommendation
                 else:
-                    draft=dict(body=f['detail'])
+                    draft=dict(body=drafts.local_body(f))
             if not isinstance(draft.get('body'),(str,list)) and ai:
                 provider='本地资料稿'
             draft=drafts.normalize(f,draft,notes)
@@ -139,8 +158,11 @@ def create(data):
         provider='人工改稿' if 'copy' in data else ('千问 Plus' if ai else '本地模板')
         folder=Path(tmp)/'export'
         try:
-            result=studio.generate(f,writer,folder,art=make_art,theme=theme,provider=provider)
+            result=studio.generate(f,writer,folder,art=make_art,theme=theme,provider=provider,
+                                   insertions=insertions)
         except Exception as exc:
+            if insertions:
+                raise ValueError('改稿后无法安全保留原有配图，请核对图片所在段落。原版本未改变。'+str(exc)[:150]) from exc
             if not draft_cache:
                 raise
             problem=str(exc)[:220] if isinstance(exc,ValueError) else type(exc).__name__
@@ -173,6 +195,12 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
     info=dict(id=event,available=available,painted=painted and 'hero' in available,
               theme=chosen,palette=theme,facts=f,copy=draft,provider=provider,
               warnings=result['warnings'],parent=parent)
+    if (folder/'版式.json').is_file():
+        plan=studio.read(folder/'版式.json')
+        info['anchors']=gallery.outgoing(plan)
+        info['gallery']=gallery.existing(plan)
+        info['inlineCount']=len(info['gallery'])
+        info['frontloaded']=bool(plan.get('frontloaded'))
     (folder/'project.json').write_text(json.dumps(info,ensure_ascii=False),encoding='utf8')
     folder.rename(OUT/event)
     return info
@@ -200,7 +228,11 @@ def reflow(data):
         ink,accent,paper,*_=visual.THEMES[chosen]
         theme=dict(ink=ink,accent=accent,paper=paper,divider='ginkgo' if chosen=='garden' else 'line')
         if keep and old.get('palette'):
-            theme=old['palette']
+            theme=dict(old['palette'])
+        requested=data.get('layout','keep')
+        if requested=='keep':
+            requested=old.get('palette',{}).get('layout','classic')
+        theme['layout']=choose_layout(requested,facts)
         notes=[w for w in old.get('warnings',[]) if '待确认' in w or '本地资料稿' in w]
         with tempfile.TemporaryDirectory(dir=OUT) as tmp:
             folder=Path(tmp)/'export'
@@ -209,9 +241,13 @@ def reflow(data):
                 image=Path(tmp)/'replacement.png'
                 visual.make(image,chosen,io.BytesIO(base64.b64decode(data['image'],validate=True)))
             article_only=data.get('articleOnly') is True
+            plan=studio.read(original/'版式.json')
+            if studio.checksum(plan)!=audit.get('layout',{}).get('hash'):
+                raise ValueError('原稿版式与审核记录不一致，未调用模型')
+            insertions=gallery.restore(original,plan,data.get('editPhotos'))
+            insertions.extend(gallery.additions(data.get('gallery'),plan,tmp))
             if not audit.get('request_hash'):
                 # v2.1 studio projects have no request hash, but do have three independent hashes.
-                plan=studio.read(original/'版式.json')
                 draft=studio.read(original/'稿件.json')
                 if (studio.checksum(facts)!=audit['facts_hash'] or
                     studio.checksum(draft)!=audit['response_hash'] or
@@ -223,10 +259,11 @@ def reflow(data):
                         raise ValueError('原图已改变，请重新选择本地图片')
                 notes.append('旧版稿件未保存请求校验值，已核对资料、稿件与版式。')
                 result=studio.package(facts,draft,studio.request(facts),folder,art=image,
-                                      theme=theme,posters=bool(image) and not article_only)
+                                      theme=theme,posters=bool(image) and not article_only,insertions=insertions)
             else:
                 result=studio.generate(facts,write=None,out=folder,reuse_from=original,
-                                       theme=theme,art=image,posters=False if article_only else None)
+                                       theme=theme,art=image,posters=False if article_only else None,
+                                       insertions=insertions)
             if not result['layout']['art'] and not article_only:
                 notes.append('原稿没有主视觉，已重排推文。选择本地图片后可补生成海报和封面。')
             return publish(folder,event,chosen,facts,'原稿重排',old.get('painted',False)
@@ -270,17 +307,26 @@ class Handler(BaseHTTPRequestHandler):
                     continue
             return self.send(items)
         if path=='/status':
-            return self.send(dict(version='2.2',ai=bailian.enabled(),paint=bailian.enabled()))
+            return self.send(dict(version='2.2',layoutProof=True,ai=bailian.enabled(),paint=bailian.enabled()))
+        if path=='/reader':
+            return self.send(blank_page().encode('utf-8'),'text/html; charset=utf-8')
         if path=='/':
             path='/center.html'
         if path in ('/center.html','/index.html','/workflow.js','/center.js','/center.css'):
             return self.send((ROOT/path[1:]).read_bytes(),{'.js':'text/javascript','.css':'text/css'}.get(Path(path).suffix,'text/html')+'; charset=utf-8')
-        match=re.fullmatch('/out/([0-9a-f]{32})/([a-z]+)',path)
+        match=re.fullmatch('/out/([0-9a-f]{32})/([a-z]+|inline[0-9]{2,4})',path)
         if not match:
             return self.send_error(404)
         event,kind=match.groups()
         folder=OUT/event
         if not (folder/'project.json').exists():
+            return self.send_error(404)
+        if kind.startswith('inline'):
+            # Use a fixed generated name and never resolve a path supplied by the UI.
+            for suffix,mime in [('jpg','image/jpeg'),('png','image/png')]:
+                photo=folder/'素材'/('正文图-'+kind[6:]+'.'+suffix)
+                if photo.is_file() and photo.resolve().is_relative_to(folder.resolve()):
+                    return self.send(photo.read_bytes(),mime)
             return self.send_error(404)
         if kind=='zip':
             buf=io.BytesIO()
@@ -297,7 +343,7 @@ class Handler(BaseHTTPRequestHandler):
         if not file.is_file():
             return self.send_error(404)
         return self.send(file.read_bytes(),
-            {'article':'text/html; charset=utf-8','report':'application/json','word':'application/octet-stream','md':'text/plain; charset=utf-8'}.get(kind,'image/png'))
+            {'article':'text/html; charset=utf-8','proof':'text/html; charset=utf-8','report':'application/json','word':'application/octet-stream','md':'text/plain; charset=utf-8'}.get(kind,'image/png'))
 
     def do_POST(self):
         if not self.valid() or self.headers.get('Origin')!='http://'+self.headers.get('Host'):
@@ -327,6 +373,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send(dict(error='处理失败，请检查文件格式及 Node、sharp 依赖。'),status=500)
 
 if __name__=='__main__':
+    import argparse
+    args=argparse.ArgumentParser(description='校宣智编 · 本机创作中心')
+    args.add_argument('--offline',action='store_true',help='禁用写作和绘图 API，无需输入密钥')
+    args.add_argument('--no-open',action='store_true',help='只启动服务，不打开窗口')
+    flags=args.parse_args()
     class LocalServer(ThreadingHTTPServer):
         allow_reuse_address=False
     for port in range(8776,8790):
@@ -337,8 +388,12 @@ if __name__=='__main__':
             continue
     else:
         raise SystemExit('本机端口已占用，请关闭旧工作台。')
-    bailian.configure()
+    if flags.offline:
+        bailian.KEY=''
+    else:
+        bailian.configure()
     url=f'http://127.0.0.1:{port}/'
     print('校宣智编 2.2',url,'关闭窗口停止服务')
-    webbrowser.open(url)
+    if not flags.no_open:
+        webbrowser.open(url)
     http.serve_forever()

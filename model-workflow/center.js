@@ -79,6 +79,28 @@ function show(){
    $(k).href=root+k
    $(k).hidden=k!=='zip'&&!has(k)
  }
+ $('proofTools').hidden=!current.available?.includes('proof')
+ $('layoutName').textContent=({classic:'基础图文',journal:'社团手记',brief:'活动速览',record:'班级纪实',field:'实践图记',club:'社团招新',campus:'校园简报'})[current.palette?.layout]||'基础图文'
+ $('proof').href=root+'proof#compare'
+ $('saveProof').href=root+'proof'
+ $('gallery').hidden=!current.anchors?.length
+ $('photoCount').textContent=current.inlineCount?'已插入 '+current.inlineCount+' 个图位':''
+ $('after').replaceChildren(new Option('选择一处标题或段落',''),...(current.anchors||[]).map(x=>new Option(x.label,x.id)))
+ $('attached').replaceChildren()
+ for(const item of current.gallery||[]){
+   if(!/^inline[0-9]{2,4}$/.test(item.asset))continue
+   const row=$('photoRow').content.firstElementChild.cloneNode(true)
+   row.dataset.asset=item.asset
+   row.querySelector('img').src=root+item.asset
+   const place=row.querySelector('select'), caption=row.querySelector('[type=text]')
+   place.replaceChildren(...(current.anchors||[]).map(x=>new Option(x.label,x.id)))
+   place.value=item.after
+   caption.value=item.caption
+   row.querySelector('[type=checkbox]').onchange=e=>place.disabled=caption.disabled=e.target.checked
+   $('attached').append(row)
+ }
+ const arrangement=current.palette?.layout==='brief'?(current.frontloaded?'完整活动信息已前置。':'未找到可安全移动的信息小节，已沿用原顺序。'):''
+ $('layoutNote').textContent=arrangement+'下方为设计稿。秀米可能简化底色和加粗。'
  $('article').src=root+'article'
  $('title').textContent=current.copy.title;$('summary').textContent=current.copy.summary
  $('warnings').textContent=[...current.warnings,'请核对时间地点、图片授权和封面裁切。'].join('\n')
@@ -93,14 +115,35 @@ function historyList(){
  show()
 }
 function clearReflow(){
+ $('arranger').open=false
  $('replaceHero').value=''
  $('retheme').value='keep'
+ $('relayout').value='keep'
+ $('gallery').open=false
+ $('photos').value=$('caption').value=''
+ $('pairPhotos').checked=false
  $('articleOnly').checked=false
 }
 $('history').onchange=()=>{clearReflow();show()}
 $('reflow').onclick=()=>run(async()=>{
  const file=$('replaceHero').files[0]
- const request={id:current.id,theme:$('retheme').value,articleOnly:$('articleOnly').checked}
+ const request={id:current.id,theme:$('retheme').value,layout:$('relayout').value,articleOnly:$('articleOnly').checked}
+ if(current.gallery?.length){
+   request.editPhotos=[...$('attached').children].map(row=>({
+     asset:row.dataset.asset,after:row.querySelector('select').value,
+     caption:row.querySelector('[type=text]').value,remove:row.querySelector('[type=checkbox]').checked
+   }))
+ }
+ const photos=[...$('photos').files]
+ if(photos.length){
+   if(!$('after').value)throw Error('请选择照片插入的段落')
+   if(photos.length>6||photos.some(f=>!['image/png','image/jpeg'].includes(f.type))||
+       photos.reduce((sum,f)=>sum+f.size,file?.size||0)>10000000)throw Error('请选择 1–6 张 JPG 或 PNG，所有上传图片合计不超过 10 MB')
+   const payload=await Promise.all(photos.map(f=>new Promise((resolve,reject)=>{
+     const r=new FileReader();r.onerror=()=>reject(Error('无法读取图片'));r.onload=()=>resolve(r.result.split(',')[1]);r.readAsDataURL(f)
+   })))
+   request.gallery={photos:payload,after:$('after').value,pair:$('pairPhotos').checked,caption:$('caption').value.trim()}
+ }else if($('caption').value.trim())throw Error('请为图注选择图片')
  if(file){
    if(file.size>10000000||!['image/png','image/jpeg'].includes(file.type))throw Error('请选择 10 MB 以内 JPG 或 PNG')
    const reader=new FileReader()
@@ -131,7 +174,7 @@ $('create').onsubmit=e=>{
  run(async()=>{
  const facts=Object.fromEntries([...fields,'mode'].map(k=>[k,$(k).value.trim()]))
  facts.confirmed=$('confirm').checked
- const result=await post('/generate',{ai:$('ai').checked,style:$('style').value,theme:$('paint').checked?'auto':theme,image:$('paint').checked?'':image,paint:$('paint').checked,direction:$('direction').value,facts})
+ const result=await post('/generate',{ai:$('ai').checked,layout:$('layout').value,style:$('style').value,theme:$('paint').checked?'auto':theme,image:$('paint').checked?'':image,paint:$('paint').checked,direction:$('direction').value,facts})
  save(result)
  },$('paint').checked?'正在起草、核查并绘制主视觉，请勿重复提交…':'正在起草、核查并排版，请稍候…')
 }
@@ -142,14 +185,14 @@ function save(x){
  try{localStorage.studioHistory=JSON.stringify(store.slice(0,40))}catch{$('warnings').textContent+='\n浏览器空间不足，作品仍保存在本机输出目录。'}
 }
 historyList();route();update()
-if(location.protocol==='file:')message('请双击同目录的 start.bat 启动创作中心。')
+if(location.protocol==='file:')message('请双击同目录的 启动创作中心.command（Mac）或 start.bat（Windows）。')
 else fetch('/status').then(r=>r.json()).then(s=>{
- if(s.version!=='2.2'){
-   message('此窗口仍连接旧后台，请运行新版 start.bat 并使用自动打开的页面。')
+ if(s.version!=='2.2'||!s.layoutProof){
+   message('此窗口仍连接旧后台。请运行新版启动脚本，再使用自动打开的页面。')
    $('submit').disabled=true
    return
  }
- $('version').textContent='v'+s.version
+ $('version').textContent='v'+s.version+' · 试排'
  fetch('/projects').then(r=>r.json()).then(items=>{
    const missing=items.filter(x=>!store.some(y=>y.id===x.id))
    if(missing.length){

@@ -5,3 +5,30 @@ header{background:#fff;border-bottom:1px solid #dde5de}nav,.bar,.head,.line,#tab
 @media(max-width:780px){.grid{display:block}main,nav,section{padding:15px}nav{gap:12px}nav strong{width:100%}h1{font-size:24px}.pair{display:block}}
 
 [hidden]{display:none!important} #warnings{color:#895318} #version{font-size:12px}
+.pair.arrange{grid-template-columns:repeat(3,minmax(0,1fr))}
+#arranger{margin:12px 0;padding:15px 21px;background:white;border:1px solid #dce5dd;border-radius:12px}
+#arranger>summary{font-weight:650;cursor:pointer;color:#125946;font-size:17px}
+#arranger[open]>summary{margin-bottom:10px}
+#arranger>summary small{font-size:13px;font-weight:400;margin-left:8px}
+#arranger>.bar{margin-bottom:0}
+#arranger input[type=file]{display:block;max-width:100%;margin:9px 0}
+#arranger ::file-selector-button{border:1px solid #cedbd2;padding:7px 9px;border-radius:6px;background:#f3f8f4;cursor:pointer;color:#125946}
+#arranger .pair>*{min-width:0}
+@media(max-width:540px){#arranger>summary small{display:block;margin-left:17px}}
+#proofTools{background:#f0f5f0;padding:14px 16px;margin:12px 0;border-radius:10px}
+#proofTools .bar{gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0}
+#proofTools .bar+.bar{margin-top:10px}
+#proofTools small{flex:1 1 170px}
+#proofTools a{font-size:14px}
+#saveProof{border:0;padding:0;background:transparent;text-decoration:underline;text-underline-offset:3px}
+#gallery{margin-top:14px;padding:13px 0;border-block:1px solid #dce4de}
+#gallery summary{color:#12614d;font-weight:600;cursor:pointer}
+#gallery small{font-weight:400}
+#gallery .pair>*{min-width:0}
+#gallery .line{align-self:center}
+.attached{display:grid;grid-template-columns:155px minmax(0,1fr) auto;gap:16px;align-items:center;border-bottom:1px solid #dce5dd;padding:10px 0 16px}
+.attached img{height:136px;object-fit:contain;background:#f5f7f4;margin:0}
+.attached label{margin-top:6px}
+.attached:has(input:checked)>:is(img,div){opacity:.5}
+@media(max-width:660px){.attached{grid-template-columns:88px minmax(0,1fr);gap:6px 12px}.attached img{height:88px}.attached .line{grid-column:1/-1}}
+#proofTools strong{font-size:18px}

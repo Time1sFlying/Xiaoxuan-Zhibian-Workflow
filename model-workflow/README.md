@@ -4,7 +4,9 @@
 
 
 ## 一键创作
-Windows 双击 start.bat，进入 [AI 创作中心与预览中心](创作中心.md)。不填密钥可使用本地模板。独立打开 index.html 仍是离线审稿台。
+按[安装说明](model/接口约定.md)准备好依赖。macOS 双击「启动创作中心.command」进入本地试排，Windows 双击 start.bat，进入 [AI 创作中心与预览中心](创作中心.md)。两个系统均可用 `python3 -m model.center --offline` 强制关闭写作和绘图服务，在 Windows 可将 python3 换成 python。从历史稿另存时可以改版式、移动照片、编辑图注、对照 Word 导入预估。独立打开 index.html 仍是离线审稿台。
+
+只想检查已有 Word 时，用新版 Edge 或 Chrome 打开[离线预览页](model/word_preview.html)，拖入 .docx 即可。单独分享空白工具请运行 `python3 -m model.word_preview --blank 离线试排工具.html`，生成的单文件内含样式且不带稿件。
 
 ## 先做一次长文案测试
 

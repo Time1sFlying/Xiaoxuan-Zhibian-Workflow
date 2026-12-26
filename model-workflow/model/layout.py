@@ -4,6 +4,7 @@ import base64
 import hashlib
 import re
 from html import escape
+from pathlib import Path
 
 from .corpus import dump
 from .poster import load_art
@@ -18,6 +19,88 @@ def tokens(text):
 
 def plain(block):
     return "".join(t["text"] for t in block.get("runs", []))
+
+
+PROFILES = {
+    "record": ("班级纪实", 14, 2, 2, 12, "right", "#BAB4B4"),
+    "field": ("实践图记", 14, 1.8, 1, 11, "right", "#A0A0A0"),
+    "club": ("社团招新", 16, 1.8, 1, 12, "left", "#A0A0A0"),
+    "campus": ("校园简报", 15, 1.6, 2, 12, "left", "#A0A0A0"),
+}
+LAYOUTS = {"classic": "基础图文", "journal": "社团手记", "brief": "活动速览",
+           **{key: values[0] for key, values in PROFILES.items()}}
+READER_CSS = Path(__file__).with_name("reader_styles.css").read_text(encoding="utf8")
+
+
+def choose_layout(value, facts):
+    if value == "auto":
+        if re.search("班会|班级活动|班团", facts["name"]):
+            return "record"
+        if facts["mode"] == "回顾" and re.search("走访|参访|社会实践|调研|研学|采风", facts["name"]):
+            return "field"
+        if re.search("招新|纳新|招募新|社团开放日", facts["name"]):
+            return "club"
+        if facts["mode"] == "通知":
+            return "brief"
+        if facts["mode"] == "回顾" or re.search(
+            r"手作|体验|漫步|夜游|音乐|心理|团辅|团体辅导|摄影|观星|读书|沙龙|放映|桌游|茶会", facts["name"]
+        ):
+            return "journal"
+        return "brief" if facts["mode"] == "预告" else "classic"
+    if not isinstance(value, str) or value not in LAYOUTS:
+        raise ValueError("请选择已有的正文版式")
+    return value
+
+
+def arrange(plan):
+    """Move whole, recognizable sections only. Never summarize or slice user text."""
+    blocks = plan["blocks"]
+    style = plan["layout"]
+    hero = blocks[1] if len(blocks) > 1 and blocks[1]["type"] == "image" else None
+    if style not in ("journal", "brief", "club"):
+        return
+    start = 2 if hero else 1
+    # A historical/closed status must remain visible above registration details.
+    while (start < len(blocks) and blocks[start]["type"] == "paragraph"
+           and re.search("往期|试稿|测试稿|报名已|已截止|已结束|已取消|活动延期", plain(blocks[start]))
+           and len(plain(blocks[start])) <= 48):
+        start += 1
+    at = start
+    if style in ("journal", "club") and hero:
+        for row in blocks[start:start + 2]:
+            if row["type"] not in ("paragraph", "quote") or len(plain(row)) > 70:
+                break
+            at += 1
+    elif style == "brief":
+        # Only a complete date/place group may jump ahead of the lead. Preserve
+        # notes on eligibility / deadlines, and never detach a heading from its body.
+        for i in range(start, len(blocks)):
+            b = blocks[i]
+            if b["type"] != "section" or not re.fullmatch(
+                r"(?:怎么参加|如何报名|时间与地点|关键信息|(?:活动|报名|参与|实用|基本)(?:信息|详情|须知|指南|方式|安排|时间地点|一览|速览))[：:]?",
+                plain(b).strip()
+            ):
+                continue
+            end = i + 1
+            while end < len(blocks) and blocks[end]["type"] not in ("section", "rule", "credit"):
+                end += 1
+            chunk = blocks[i:end]
+            labels = {r["label"] for r in chunk if r["type"] == "fact"}
+            if not {"时间", "地点"} <= labels or sum(len(plain(r)) for r in chunk) > 500:
+                continue
+            blocks[start:end] = chunk + blocks[start:i]
+            at += len(chunk)
+            plan["frontloaded"] = True
+            break
+    if hero and at > 2:
+        blocks.insert(at - 1, blocks.pop(1))
+    section = 0
+    for i, b in enumerate(blocks, 1):
+        if b["type"] == "section":
+            section += 1
+        if "section" in b:
+            b["section"] = section
+        b["id"] = f"b{i:02}"
 
 
 def add_pictures(plan, art, insertions):
@@ -38,13 +121,16 @@ def add_pictures(plan, art, insertions):
             raise ValueError("配图位置不存在或匹配多次，请重新选段落")
         key = f"inline{i:02}"
         pictures[key] = load_art(insertion["path"])
-        slots.setdefault(matches[0], []).append(dict(type="image", asset=key, alt=alt))
+        caption = insertion.get("caption", "").strip()
+        if caption and (re.search(r"[\r\n<>]|\*\*|\]\(", caption) or len(caption)>120):
+            raise ValueError("请使用不超过 120 字的纯文本图注")
+        slots.setdefault(matches[0], []).append((dict(type="image", asset=key, alt=alt), caption))
     if not slots:
         return pictures
     pieces = []
     for idx, block in enumerate(plan["blocks"]):
         pieces.append(block)
-        for b in slots.get(idx, []):
+        for b, caption in slots.get(idx, []):
             url = pictures[b["asset"]]
             mime, encoded = url.split(",", 1)
             ext = "png" if mime.startswith("data:image/png") else "jpg"
@@ -55,6 +141,8 @@ def add_pictures(plan, art, insertions):
                 sha256=hashlib.sha256(binary).hexdigest(),
             )
             pieces.append(b)
+            if caption:
+                pieces.append(dict(type="caption", runs=tokens(caption)))
     for i, block in enumerate(pieces, 1):
         block["id"] = f"b{i:02}"
     plan["blocks"] = pieces
@@ -93,6 +181,7 @@ def build(facts, copy, md, theme=None, art=None):
         demo=bool(facts.get("demo")),
         title=copy["title"],
         summary=copy["summary"],
+        layout=choose_layout(theme.get("layout", "classic"), facts),
         palette=colors,
         typography=dict(
             font="default",
@@ -107,6 +196,13 @@ def build(facts, copy, md, theme=None, art=None):
         assets={},
         blocks=[],
     )
+
+    if plan["layout"] in PROFILES:
+        _, size, leading, tracking, credit, align, color = PROFILES[plan["layout"]]
+        plan["typography"].update(size=size, line_height=leading, spacing=tracking)
+        plan["typography"]["footer"].update(
+            size=credit, align=align, color=color, line_height=leading, spacing=min(2, tracking)
+        )
 
     def add(kind, s="", **kw):
         row = dict(id=f"b{len(plan['blocks']) + 1:02}", type=kind, **kw)
@@ -174,6 +270,7 @@ def build(facts, copy, md, theme=None, art=None):
     for target in [facts["name"], *entries, *facts.get("required", [])]:
         if target not in content:
             raise ValueError("排版后未能逐字保留已确认内容「" + target + "」")
+    arrange(plan)
     return plan
 
 
@@ -193,6 +290,8 @@ def markdown(plan):
             out.append("### **" + plain(b) + "**")
         if t == "paragraph":
             out.append(text)
+        if t == "caption":
+            out.append(plain(b))
         if t == "fact":
             out.append("**" + b["label"] + "**　" + text)
         if t == "quote":
@@ -207,20 +306,28 @@ def markdown(plan):
     return "\n\n".join(out) + "\n"
 
 
-def html_page(plan, art, divider_image=None):
+def html_page(plan, art, divider_image=None, *, skeleton=False):
     """Local, self-contained reference. No script, tracker or external resource dependency."""
     c = plan["palette"]
     ink, rust, paper = c["ink"], c["accent"], c["paper"]
     ty = plan["typography"]
     foot = ty["footer"]
+    journal = plan.get("layout") == "journal"
+    brief = plan.get("layout") == "brief"
+    profile = plan.get("layout")
+    reader_attr = f' data-reader="{profile}"' if profile in PROFILES else ""
+    heading_style = ("text-align:center;font-weight:650;letter-spacing:2px" if journal
+                     else "text-align:left;font-weight:700;letter-spacing:1px")
     base = f"font-size:{ty['size']}px;line-height:{ty['line_height']};letter-spacing:{ty['spacing']}px;text-align:justify;color:#3E3E3E;overflow-wrap:anywhere;"
     parts = []
     mode = {"预告": "活动预告", "回顾": "活动回顾", "通知": "通知"}[plan["mode"]]
     badge = "测试稿，请勿发布" if plan["demo"] else "待审核"
     parts.append(
-        f'<section style="display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:1px;color:{ink};padding:5px 0 9px;border-bottom:2px solid {ink}"><b>{escape(plan["account"])}　/　{mode}</b><span style="color:{rust}">{badge}</span></section>'
+        f'<section data-masthead style="display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;justify-content:space-between;font-size:12px;letter-spacing:1px;color:{ink};padding:5px 0 9px;border-bottom:2px solid {ink}"><b>{escape(plan["account"])}　/　{mode}</b><span style="color:{rust};white-space:nowrap">{badge}</span></section>'
     )
     blocks = plan["blocks"]
+    lead = True
+    before_section = True
     for i, b in enumerate(blocks):
         kind = b["type"]
         text = "".join(
@@ -230,32 +337,55 @@ def html_page(plan, art, divider_image=None):
             for r in b.get("runs", [])
         )
         attr = f'id="{b["id"]}" data-kind="{kind}"'
+        if kind == "image" and b.get("asset") == "hero":
+            attr += " data-hero"
+        if kind == "section":
+            before_section = False
+        if kind == "paragraph" and before_section:
+            if len(plain(b)) <= 36:
+                attr += " data-short"
+            if lead and len(plain(b)) > 26:
+                attr += " data-lead"
+                lead = False
         if kind == "title":
+            title_style = ("text-align:center;font-family:Songti SC,STSong,serif;font-weight:700"
+                           if journal else "text-align:left")
             parts.append(
-                f'<h1 {attr} style="margin:18px 0 14px;color:{ink};font-size:clamp(22px,6vw,27px);text-align:left;line-height:1.42;letter-spacing:1px;text-wrap:balance">{text}</h1>'
+                f'<h1 {attr} style="margin:18px 0 14px;color:{ink};font-size:25px;{title_style};line-height:1.42;letter-spacing:1px;text-wrap:balance">{text}</h1>'
             )
-        elif kind == "image":
-            src = art[b["asset"]] if isinstance(art, dict) else art
+        elif kind in ("image", "ornament"):
+            src = "" if skeleton else (art[b["asset"]] if isinstance(art, dict) else art)
+            margin = "20px 0 4px" if kind == "ornament" else "14px 0 20px"
             parts.append(
-                f'<p {attr} style="margin:12px 0 18px;text-align:center"><img alt="{escape(b["alt"])}" src="{src}" style="max-width:100%;width:100%;height:auto;display:block;margin:0 auto"></p>'
+                f'<p {attr} style="margin:{margin};text-align:center"><img alt="{escape(b["alt"])}" src="{src}" style="max-width:100%;width:100%;height:auto;display:block;margin:0 auto"></p>'
             )
+        elif kind == "caption":
+            parts.append(f'<p {attr} style="text-align:center;margin:-7px 10px 18px;color:#888;font-size:12px;letter-spacing:1px">{text}</p>')
         elif kind == "section":
             n = b["section"]
+            space = 4 if blocks[i - 1]["type"] == "ornament" else 23
+            number = f'<span style="display:inline-block;border-bottom:2px solid {rust};color:{rust};font-size:15px;letter-spacing:1px;margin-right:12px;vertical-align:2px">{n:02}</span>'
+            if journal:
+                number = f'<span style="color:{rust};font:italic 18px Georgia,serif;margin-right:10px">{n:02}.</span>'
+            if brief:
+                number = f'<span style="display:inline-block;background:{ink};color:white;font:600 14px/24px Arial;padding:0 6px;margin-right:10px;vertical-align:2px">{n:02}</span>'
             parts.append(
-                f'<h2 {attr} style="margin:23px 0 12px;line-height:1.5;letter-spacing:1px;color:{ink};font-size:19px;text-align:left"><span style="display:inline-block;border-bottom:2px solid {rust};color:{rust};font-size:15px;letter-spacing:1px;margin-right:12px;vertical-align:2px">{n:02}</span>{text}</h2>'
+                f'<h2 {attr} style="margin:{space}px 0 14px;line-height:1.5;color:{ink};font-size:19px;{heading_style}">{number}{text}</h2>'
             )
         elif kind == "subheading":
             parts.append(
                 f'<h3 {attr} style="margin:14px 0 8px;font-size:16px;line-height:1.6;color:{ink}">{text}</h3>'
             )
         elif kind == "quote":
+            quote_style = (f"text-align:center;font-family:Songti SC,STSong,serif;font-size:17px;line-height:1.85;border-block:1px solid {ink}55"
+                           if journal else f"border-left:3px solid {rust};text-align:left")
             parts.append(
-                f'<blockquote {attr} style="margin:12px 0;padding:8px 12px;border-left:3px solid {rust};background:{paper};color:{ink};text-align:left">{text}</blockquote>'
+                f'<blockquote {attr} style="margin:14px 0;padding:12px 14px;{quote_style};background:{paper};color:{ink}">{text}</blockquote>'
             )
         elif kind == "fact":
             if blocks[i - 1]["type"] != "fact":
                 parts.append(
-                    f'<section style="background:{paper};border-top:2px solid {ink};padding:8px 12px;margin:0 0 15px">'
+                    f'<section data-info style="background:{paper};border-top:2px solid {ink};padding:8px 12px;margin:0 0 15px">'
                 )
             line = f"border-bottom:1px solid {ink}30;" if blocks[i + 1]["type"] == "fact" else ""
             parts.append(
@@ -264,7 +394,7 @@ def html_page(plan, art, divider_image=None):
             if blocks[i + 1]["type"] != "fact":
                 parts.append("</section>")
         elif kind == "rule" and divider_image:
-            data = base64.b64encode(divider_image).decode("ascii")
+            data = "" if skeleton else base64.b64encode(divider_image).decode("ascii")
             parts.append(
                 f'<section {attr} aria-hidden="true" style="margin:20px 0 12px"><img src="data:image/png;base64,{data}" alt="" style="width:100%;display:block;height:auto"></section>'
             )
@@ -278,9 +408,16 @@ def html_page(plan, art, divider_image=None):
             )
         else:
             bullet = "•　" if kind == "bullet" else ""
+            intro = journal and i <= 3 and len(plain(b)) <= 70 and kind == "paragraph"
+            intro_style = "text-align:center;line-height:1.9;letter-spacing:1px;" if intro else ""
             parts.append(
-                f'<p {attr} style="{base}margin:0 0 {ty["paragraph_gap"]}px">{bullet}{text}</p>'
+                f'<p {attr} style="{base}{intro_style}margin:0 0 {ty["paragraph_gap"]}px">{bullet}{text}</p>'
             )
+    if skeleton:
+        # Only the renderer builds this template. No HTML from Word or a saved project
+        # is inserted. Images are bound in order to the DOCX blobs in the offline viewer.
+        body = "\n".join(parts).replace(' src=""', '').replace(' src="data:image/png;base64,"', '')
+        return f'<article{reader_attr} style="{base}">{body}</article>'
     return (
         '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -289,7 +426,7 @@ def html_page(plan, art, divider_image=None):
         '<style>*{box-sizing:border-box}body{margin:0;background:#F2F1EE;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}'
         "article{background:white;max-width:410px;margin:20px auto;padding:18px 10px 24px}@media(max-width:460px){article{max-width:none;margin:0 auto}}"
         "@media print{article{max-width:100%;margin:0}body{background:white}p,section{break-inside:avoid}h1,h2,h3{break-after:avoid}}</style>"
-        f'</head><body><article style="{base}">' + "\n".join(parts) + "</article></body></html>\n"
+        f'<style>{READER_CSS}</style></head><body><article{reader_attr} style="{base}">' + "\n".join(parts) + "</article></body></html>\n"
     )
 
 
@@ -310,17 +447,35 @@ def export(folder, facts, copy, source, theme=None, art_path=None, *, insertions
         for block in plan["blocks"]:
             if block["type"] == "rule":
                 block["asset"] = "divider"
+    if plan["layout"] not in ("classic", "campus") and any(b["type"] == "section" for b in plan["blocks"]):
+        mark = ornament(plan["palette"]["ink"], plan["palette"]["accent"], plan["layout"])
+        if mark:
+            plan["assets"]["chapter"] = dict(
+                sha256=hashlib.sha256(mark).hexdigest(), mime="image/png",
+                bytes=len(mark), path="素材/章节图.png",
+            )
+            pieces = []
+            for b in plan["blocks"]:
+                if b["type"] == "section" and b["section"] <= 8:
+                    pieces.append(dict(type="ornament", asset="chapter", alt="章节分隔"))
+                pieces.append(b)
+            for i, b in enumerate(pieces, 1):
+                b["id"] = f"b{i:02}"
+            plan["blocks"] = pieces
+    images = dict(pictures)
+    if "chapter" in plan["assets"]:
+        images["chapter"] = "data:image/png;base64," + base64.b64encode(mark).decode("ascii")
     for name, asset in plan["assets"].items():
         dest = folder / asset["path"]
         dest.parent.mkdir(exist_ok=True, parents=True)
         dest.write_bytes(
             divider_image
             if name == "divider"
-            else base64.b64decode(pictures[name].split(",")[1], validate=True)
+            else base64.b64decode(images[name].split(",")[1], validate=True)
         )
     dump(folder / "版式.json", plan)
     (folder / "秀米正文.md").write_text(markdown(plan), encoding="utf8")
-    (folder / "图文预览.html").write_text(html_page(plan, pictures, divider_image), encoding="utf8")
+    (folder / "图文预览.html").write_text(html_page(plan, images, divider_image), encoding="utf8")
     word = folder / ("秀米带图稿.docx" if pictures else "秀米文字稿.docx")
-    document(plan, pictures, word, divider_image)
+    document(plan, images, word, divider_image)
     return plan

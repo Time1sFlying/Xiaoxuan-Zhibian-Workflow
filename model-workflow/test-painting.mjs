@@ -1,4 +1,5 @@
-import {chromium} from 'playwright-core'
+import checker from './check-word.cjs'
+const chromium=checker.browserEngine()
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'

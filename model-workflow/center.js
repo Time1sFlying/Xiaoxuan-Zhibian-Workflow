@@ -65,6 +65,7 @@ function buttons(id,items,fn){
 }
 buttons('themes',{auto:'✳  根据活动自动选款',garden:'花园手记',lake:'湖畔暮色',orbit:'星际轨道',festival:'缤纷庆典'},k=>theme=k)
 $('themes').firstChild.click()
+for(const option of $('decoration').options)$('redecorate').append(option.cloneNode(true))
 buttons('tabs',{hero:'主视觉',poster:'海报',wide:'横封面',square:'方封面',double:'拼接封面'},(key,text)=>{
  $('art').src=$('saveArt').href='/out/'+current.id+'/'+key
  $('saveArt').download=text+'.png'
@@ -75,12 +76,17 @@ function show(){
  if(!current)return
  const root='/out/'+current.id+'/'
  const has=k=>!current.available||current.available.includes(k)
- for(const k of ['zip','word','lite','md','report']){
+ for(const k of ['zip','word','other','lite','md','report']){
    $(k).href=root+k
-   $(k).hidden=k==='lite'?!current.available?.includes('lite'):k!=='zip'&&!has(k)
+   $(k).hidden=['lite','other'].includes(k)?!current.available?.includes(k):k!=='zip'&&!has(k)
  }
  $('proofTools').hidden=!current.available?.includes('proof')
- $('layoutName').textContent=({classic:'基础图文',journal:'社团手记',brief:'活动速览',record:'班级纪实',field:'实践图记',club:'社团招新',campus:'校园简报'})[current.palette?.layout]||'基础图文'
+ const style=current.palette?.layout
+ const decor=current.decoration
+ $('word').textContent=decor?(decor.style==='scene'?'插画 Word ↓':'细线 Word ↓'):'Word ↓'
+ $('other').textContent=decor?.style==='scene'?'细线 Word ↓':'插画 Word ↓'
+ $('layoutName').textContent=(({classic:'基础图文',journal:'社团手记',brief:'活动速览',invite:'社团邀约',record:'班级纪实',field:'实践图记',club:'社团招新',campus:'校园简报'})[style]||'基础图文')+
+   (decor?' · '+decor.name+(decor.style==='scene'?'插画':'细线'):'')
  $('proof').href=root+'proof#compare'
  $('saveProof').href=root+'proof'
  $('gallery').hidden=!current.anchors?.length
@@ -99,7 +105,7 @@ function show(){
    row.querySelector('[type=checkbox]').onchange=e=>place.disabled=caption.disabled=e.target.checked
    $('attached').append(row)
  }
- const arrangement=current.palette?.layout==='brief'?(current.frontloaded?'完整活动信息已前置。':'未找到可安全移动的信息小节，已沿用原顺序。'):''
+ const arrangement=['brief','invite'].includes(style)?(current.frontloaded?'完整活动信息已前置。':'未找到可安全移动的信息小节，已沿用原顺序。'):''
  $('layoutNote').textContent=arrangement+'下方为设计稿。'+($('lite').hidden?'秀米可能简化底色和加粗。':'轻量稿用文字分隔，导入后请核对配图。')
  $('article').src=root+'article'
  $('title').textContent=current.copy.title;$('summary').textContent=current.copy.summary
@@ -119,6 +125,7 @@ function clearReflow(){
  $('replaceHero').value=''
  $('retheme').value='keep'
  $('relayout').value='keep'
+ $('redecorate').value='keep'
  $('gallery').open=false
  $('photos').value=$('caption').value=''
  $('pairPhotos').checked=false
@@ -127,7 +134,7 @@ function clearReflow(){
 $('history').onchange=()=>{clearReflow();show()}
 $('reflow').onclick=()=>run(async()=>{
  const file=$('replaceHero').files[0]
- const request={id:current.id,theme:$('retheme').value,layout:$('relayout').value,articleOnly:$('articleOnly').checked}
+ const request={id:current.id,theme:$('retheme').value,layout:$('relayout').value,decoration:$('redecorate').value,articleOnly:$('articleOnly').checked}
  if(current.gallery?.length){
    request.editPhotos=[...$('attached').children].map(row=>({
      asset:row.dataset.asset,after:row.querySelector('select').value,
@@ -174,7 +181,7 @@ $('create').onsubmit=e=>{
  run(async()=>{
  const facts=Object.fromEntries([...fields,'mode'].map(k=>[k,$(k).value.trim()]))
  facts.confirmed=$('confirm').checked
- const result=await post('/generate',{ai:$('ai').checked,layout:$('layout').value,style:$('style').value,theme:$('paint').checked?'auto':theme,image:$('paint').checked?'':image,paint:$('paint').checked,direction:$('direction').value,facts})
+ const result=await post('/generate',{ai:$('ai').checked,layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme:$('paint').checked?'auto':theme,image:$('paint').checked?'':image,paint:$('paint').checked,direction:$('direction').value,facts})
  save(result)
  },$('paint').checked?'正在起草、核查并绘制主视觉，请勿重复提交…':'正在起草、核查并排版，请稍候…')
 }
@@ -187,7 +194,7 @@ function save(x){
 historyList();route();update()
 if(location.protocol==='file:')message('请双击同目录的 启动创作中心.command（Mac）或 start.bat（Windows）。')
 else fetch('/status').then(r=>r.json()).then(s=>{
- if(s.version!=='2.2'||!s.layoutProof){
+ if(s.version!=='2.2'||!s.layoutProof||!s.chapterArt){
    message('此窗口仍连接旧后台。请运行新版启动脚本，再使用自动打开的页面。')
    $('submit').disabled=true
    return

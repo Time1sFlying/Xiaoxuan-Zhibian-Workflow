@@ -1,4 +1,5 @@
-import {chromium} from 'playwright-core'
+import checker from './check-word.cjs'
+const chromium=checker.browserEngine()
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
@@ -149,6 +150,18 @@ try{
  assert.equal(await page.locator('#photoCount').textContent(),'')
  await page.selectOption('#history',{index:1})
  await page.frameLocator('#article').getByText('从湖边到花园').waitFor()
+ if(!await page.locator('#arranger').evaluate(e=>e.open))await page.click('#arranger>summary')
+ await page.selectOption('#relayout','invite')
+ await page.selectOption('#redecorate','slim')
+ await page.check('#articleOnly')
+ await page.click('#reflow')
+ await page.waitForFunction(()=>document.querySelector('#history').options.length===6)
+ assert.match(await page.locator('#layoutName').innerText(),/社团邀约.*纸笔细线/)
+ assert.equal(await page.locator('#other').innerText(),'插画 Word ↓')
+ const other=await page.request.get(await page.locator('#other').evaluate(a=>a.href))
+ assert.match(other.headers()['content-type'],/wordprocessingml.document/)
+ assert.equal((await other.body()).subarray(0,2).toString(),'PK')
+ assert(await page.evaluate(()=>document.documentElement.scrollWidth<=390))
  await page.click('a[href="#create"]')
  await page.setViewportSize({width:390,height:844})
  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=390))

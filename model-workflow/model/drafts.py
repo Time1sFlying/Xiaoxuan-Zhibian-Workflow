@@ -103,9 +103,13 @@ def recover(folder, f, draft, art, theme, notes, provider):
             file.unlink()
     else:
         try:
-            word=next(folder.glob('*.docx'))
-            studio.write_preview(word,folder/'Word导入预览.html',plan=plan)
-        except (StopIteration, ValueError, OSError):
+            word=folder/('秀米带图稿.docx' if 'hero' in plan['assets'] else '秀米文字稿.docx')
+            light=folder/studio.LIGHT_WORD
+            other=folder/studio.OTHER_WORD
+            studio.write_preview(word,folder/'Word导入预览.html',plan=plan,
+                                 light=light if light.is_file() and light.stat().st_size<=studio.MAX_COMPANION_BYTES else None,
+                                 other=other if other.is_file() and plan.get('decoration') else None)
+        except (ValueError, OSError):
             notes.append('预览未生成，已保留原稿。')
     if art:
         try:

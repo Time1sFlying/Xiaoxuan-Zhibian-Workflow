@@ -15,6 +15,7 @@ from docx.shared import Inches, Pt, RGBColor
 from PIL import Image, ImageOps
 
 from .layout import plain
+from . import decoration, word_preview
 from .word_preview import LIGHT_WORD
 
 COMPACT_FROM = 150_000
@@ -48,13 +49,33 @@ def light_document(plan, images, folder):
     document(plan, images, stream, light=True)
     if not has_marks and stream.tell() >= (folder / "秀米带图稿.docx").stat().st_size:
         return
-    target = folder / LIGHT_WORD
+    _atomic_word(folder / LIGHT_WORD, stream)
+
+
+def _atomic_word(target, stream):
     pending = target.with_suffix(".part")
     try:
         pending.write_bytes(stream.getbuffer())
         pending.replace(target)
     finally:
         pending.unlink(missing_ok=True)
+
+
+def alternate_document(plan, pictures, word):
+    """Keep the same body and inline photos. Repaint only the section marks."""
+    limit = word_preview.MAX_COMPANION_BYTES
+    if word.stat().st_size > limit:
+        return "Word 超过 8 MB，未生成分节对照稿。可在创作中心用原稿重排。"
+    selected = plan["decoration"]
+    alternate = dict(selected, style=decoration.ALTERNATE[selected["style"]])
+    marks = decoration.paint(alternate, plan["palette"], ornament)
+    if not marks:
+        return "另一套分节图无法绘制，已保留原稿。"
+    stream = BytesIO()
+    document(plan, decoration.with_marks(pictures, marks), stream, marks["divider"])
+    if stream.tell() > limit:
+        return "分节对照稿超过 8 MB，已保留原稿。可在创作中心单独重排。"
+    _atomic_word(word.parent / word_preview.OTHER_WORD, stream)
 
 
 @lru_cache(maxsize=16)
@@ -109,7 +130,7 @@ def document(plan, art, dest, divider_image=None, *, light=False):
     sec = doc.sections[0]
     sec.page_width = Inches(8.5)
     sec.page_height = Inches(11)
-    sec.left_margin = sec.right_margin = Inches(0.95)
+    sec.left_margin = sec.right_margin = Inches(1.15 if plan.get("decoration") else 0.95)
     sec.top_margin = sec.bottom_margin = Inches(0.62)
     doc.core_properties.title = plan["title"]
     doc.core_properties.subject = plan["summary"]
@@ -119,7 +140,9 @@ def document(plan, art, dest, divider_image=None, *, light=False):
     doc.core_properties.comments = ""
     palette = plan["palette"]
     ink, rust = palette["ink"], palette["accent"]
-    journal = plan.get("layout") in ("journal", "club")
+    decorated = bool(plan.get("decoration"))
+    journal = plan.get("layout") in ("journal", "club", "invite")
+    before_section = True
     ty = plan["typography"]
     # Preserve a complete credit block when a short article has many small paragraphs.
     compact = len(plan["blocks"]) > 20
@@ -158,14 +181,24 @@ def document(plan, art, dest, divider_image=None, *, light=False):
         while stop < len(blocks) and blocks[stop]["type"] in ("fact", "paragraph", "bullet"):
             stop += 1
         group = blocks[start + 1:stop]
-        if (len(group) <= 6 and sum(len(plain(row)) for row in group) <= 320
-                and sum(row["type"] == "fact" for row in group) >= 2):
+        length = sum(len(plain(row)) for row in group)
+        if ((len(group) <= 6 and length <= 320 and sum(row["type"] == "fact" for row in group) >= 2)
+                or (decorated and len(group) <= 4 and length <= 125)):
             keep.update(range(start + 1, stop - 1))
+    # Bind a short lead-in to its illustration and editable caption on the printed page.
+    for i, block in enumerate(blocks[:-1]):
+        if (block["type"] in ("paragraph", "quote") and len(plain(block)) <= 28
+                and blocks[i+1]["type"] == "image" and blocks[i+1].get("asset") != "hero"):
+            keep.add(i)
+        if (decorated and block["type"] == "paragraph" and len(plain(block)) <= 85
+                and blocks[i+1]["type"] == "rule" and i+2 < len(blocks)
+                and blocks[i+2]["type"] == "credit"):
+            keep.add(i)
     for index, b in enumerate(blocks):
         t = b["type"]
         if t == "title":
             p = doc.add_heading(plain(b), level=0)
-            if journal:
+            if journal or decorated:
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.keep_with_next = True
         elif light and t in ("ornament", "rule"):
@@ -190,11 +223,12 @@ def document(plan, art, dest, divider_image=None, *, light=False):
                 p.paragraph_format.space_after = Pt(0)
         elif t in ("section", "subheading"):
             # Mixed-size leading runs are treated as ordinary text by Xiumi's Word importer.
-            prefix = f"{b['section']:02}　" if t == "section" else ""
+            before_section = False
+            prefix = f"{b['section']:02}　" if t == "section" and not decorated else ""
             p = doc.add_heading(prefix + plain(b), level=2 if t == "section" else 3)
             if index and blocks[index - 1]["type"] == "ornament":
                 p.paragraph_format.space_before = Pt(2)
-            if journal and t == "section":
+            if (journal or decorated) and t == "section":
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         elif t == "rule":
             p = doc.add_paragraph()
@@ -232,7 +266,10 @@ def document(plan, art, dest, divider_image=None, *, light=False):
                 shade = OxmlElement("w:shd")
                 shade.set(qn("w:fill"), palette["paper"][1:])
                 p._p.get_or_add_pPr().append(shade)
-            if journal and index <= 3 and t == "paragraph" and len(plain(b)) <= 70:
+            if t == "paragraph" and (
+                (decorated and before_section and len(plain(b)) <= 28) or
+                (not decorated and journal and index <= 3 and len(plain(b)) <= 70)
+            ):
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             if t == "bullet":
                 p.add_run("•　")

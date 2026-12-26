@@ -2,16 +2,19 @@
 
 from argparse import ArgumentParser
 from base64 import b64encode
+from io import BytesIO
+import json
 from pathlib import Path
-from struct import unpack
+from struct import unpack, unpack_from
 from zipfile import BadZipFile, ZipFile
 
 TEMPLATE = Path(__file__).with_suffix(".html")
+OTHER_WORD = "秀米分节对照稿.docx"
 LIGHT_WORD = "秀米轻量稿.docx"
 MAX_BYTES = 50 * 1024 * 1024
 MAX_COMPANION_BYTES = 8 * 1024 * 1024
 SLOTS = ("{{DOCX_NAME}}", "{{DOCX_DATA}}", "{{LIGHT_NAME}}", "{{LIGHT_DATA}}",
-         "{{COVER_DATA}}", "{{DESIGN_BODY}}")
+         "{{OTHER_STYLE}}", "{{OTHER_DATA}}", "{{COVER_DATA}}", "{{DESIGN_BODY}}")
 
 
 def template():
@@ -30,9 +33,9 @@ def blank_page():
     return page
 
 
-def _encode_word(word, limit):
+def _read_word(word, limit):
     if word is None:
-        return "", ""
+        return "", b""
     word = Path(word)
     if word.suffix.lower() != ".docx":
         raise ValueError("输入文件应为 .docx")
@@ -45,18 +48,61 @@ def _encode_word(word, limit):
     except BadZipFile as exc:
         raise ValueError("请使用未加密的 .docx 文件") from exc
     # Neither a filename nor any user-controlled document bytes become markup.
-    return b64encode(word.name.encode()).decode("ascii"), b64encode(word.read_bytes()).decode("ascii")
+    return b64encode(word.name.encode()).decode("ascii"), word.read_bytes()
 
 
-def write_preview(word, dest, *, cover=None, plan=None, light=None):
+def _other_payload(primary, alternate):
+    """Embed only changed bytes. Large identical compressed pictures reference the first File.
+
+    ZIP headers, offsets, metadata and the central directory stay verbatim. No
+    extraction or recompression is needed to download either original DOCX.
+    """
+    if not alternate:
+        return ""
+
+    def spans(data):
+        with ZipFile(BytesIO(data)) as archive:
+            for item in sorted(archive.infolist(), key=lambda i: i.header_offset):
+                offset = item.header_offset
+                if not item.filename.startswith("word/media/") or item.compress_size < 65536:
+                    continue
+                if offset < 0 or offset + 30 > len(data) or data[offset:offset+4] != b"PK\x03\x04":
+                    continue
+                # Local filename and extra fields follow the 30-byte ZIP local header.
+                name, extra = unpack_from("<HH", data, offset + 26)
+                start = offset + 30 + name + extra
+                end = start + item.compress_size
+                if end <= len(data):
+                    yield item.filename, (start, end)
+
+    saved = dict(spans(primary))
+    chunks, cursor = [], 0
+    for name, (start, end) in spans(alternate):
+        if start < cursor or name not in saved:
+            continue
+        left, right = saved[name]
+        if right - left == end - start and primary[left:right] == alternate[start:end]:
+            chunks.extend([b64encode(alternate[cursor:start]).decode("ascii"), [left, right]])
+            cursor = end
+    chunks.append(b64encode(alternate[cursor:]).decode("ascii"))
+    # Only base64 and integer pairs are emitted into the data script.
+    return json.dumps(chunks, separators=(",", ":"))
+
+
+def write_preview(word, dest, *, cover=None, plan=None, light=None, other=None):
     word, dest = Path(word), Path(dest)
     if dest.suffix.lower() != ".html":
         raise ValueError("输出文件应为 .html")
-    if any(src and dest.resolve() == Path(src).resolve() for src in (word, light, cover, TEMPLATE)):
+    if any(src and dest.resolve() == Path(src).resolve() for src in (word, light, other, cover, TEMPLATE)):
         raise ValueError("输出路径不能覆盖原稿或预览模板")
-    name, data = _encode_word(word, MAX_BYTES)
-    light_name, light_data = _encode_word(light, MAX_COMPANION_BYTES)
-    page = template()
+    name, data = _read_word(word, MAX_BYTES)
+    light_name, light_data = _read_word(light, MAX_COMPANION_BYTES)
+    _, other_data = _read_word(other, MAX_COMPANION_BYTES)
+    style = (plan or {}).get("decoration", {}).get("style", "")
+    if other and style not in ("scene", "slim"):
+        raise ValueError("分节对照需要配套的版式")
+    page = template().replace("{{OTHER_STYLE}}", style if style in ("scene", "slim") else "")
+    page = page.replace("{{OTHER_DATA}}", _other_payload(data, other_data))
     cover_data = ""
     if cover:
         cover = Path(cover)
@@ -70,8 +116,8 @@ def write_preview(word, dest, *, cover=None, plan=None, light=None):
             raise ValueError("请使用左横右方的 3.35 比 1 拼接封面")
         cover_data = b64encode(raw).decode("ascii")
     page = page.replace("{{COVER_DATA}}", cover_data)
-    page = page.replace("{{DOCX_NAME}}", name).replace("{{DOCX_DATA}}", data)
-    page = page.replace("{{LIGHT_NAME}}", light_name).replace("{{LIGHT_DATA}}", light_data)
+    page = page.replace("{{DOCX_NAME}}", name).replace("{{DOCX_DATA}}", b64encode(data).decode("ascii"))
+    page = page.replace("{{LIGHT_NAME}}", light_name).replace("{{LIGHT_DATA}}", b64encode(light_data).decode("ascii"))
     design = ""
     if plan is not None:
         from .layout import html_page

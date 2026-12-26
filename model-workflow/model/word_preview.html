@@ -57,21 +57,21 @@ aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(
 .stage>*{width:min(100%,var(--width))}
 .measure{display:flex;align-items:center;gap:12px;justify-content:space-between;color:#64756f;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
 .measure .ruler{flex:1;height:5px;background:linear-gradient(#becadd,#becadd) 0 2px/100% 1px no-repeat;border-inline:1px solid #becadd}
-#article{background:white;box-shadow:0 0 0 1px #dce4de,0 9px 30px #1e3f7410;display:flex;flex-direction:column;padding:16px 26px;color:#3e3e3e;font:400 15px/1.6 "Noto Sans CJK SC","Helvetica Neue",Helvetica,"Hiragino Sans GB","Microsoft YaHei","Apple Color Emoji","Emoji Symbols Font","Segoe UI Symbol",Arial,sans-serif;letter-spacing:2px;overflow-wrap:break-word;text-align:left;min-height:160px}
-#article{padding-inline:calc(16px + var(--edge,10px));font-size:var(--body,15px);line-height:var(--lead,1.6);letter-spacing:var(--track,2px)}
-#article>*{scroll-margin-top:calc(var(--head) + 22px)}
-#article :is(h1,h2,h3,p){font-weight:400;white-space:pre-line}
-#article h1{font-size:27px}
-#article h2{font-size:21px}
+:is(#article,.widthProbe){background:white;box-shadow:0 0 0 1px #dce4de,0 9px 30px #1e3f7410;display:flex;flex-direction:column;padding:16px 26px;color:#3e3e3e;font:400 15px/1.6 "Noto Sans CJK SC","Helvetica Neue",Helvetica,"Hiragino Sans GB","Microsoft YaHei","Apple Color Emoji","Emoji Symbols Font","Segoe UI Symbol",Arial,sans-serif;letter-spacing:2px;overflow-wrap:break-word;text-align:left;min-height:160px}
+:is(#article,.widthProbe){padding-inline:calc(16px + var(--edge,10px));font-size:var(--body,15px);line-height:var(--lead,1.6);letter-spacing:var(--track,2px)}
+:is(#article,.widthProbe)>*{scroll-margin-top:calc(var(--head) + 22px)}
+:is(#article,.widthProbe) :is(h1,h2,h3,p){font-weight:400;white-space:pre-line}
+:is(#article,.widthProbe) h1{font-size:27px}
+:is(#article,.widthProbe) h2{font-size:21px}
 /* The observed Word importer folds Heading 3 into the surrounding body text. */
-#article h3{font-size:inherit}
-#article.emphasis h3{font-size:18px}
+:is(#article,.widthProbe) h3{font-size:inherit}
+:is(#article,.widthProbe).emphasis h3{font-size:18px}
 /* In the editor, paragraph spacing applies inside a text box. A new box
    starts flush against its neighbour. Only the first line of a quote moves. */
-#article .continued{margin-top:var(--paragraph,8px)}
-#article p.quote{text-indent:2em}
-#article figure{padding:10px 0}
-#article img{display:block;height:auto;width:100%}
+:is(#article,.widthProbe) .continued{margin-top:var(--paragraph,8px)}
+:is(#article,.widthProbe) p.quote{text-indent:2em}
+:is(#article,.widthProbe) figure{padding:10px 0}
+:is(#article,.widthProbe) img{display:block;height:auto;width:100%}
 #article.emphasis span{color:var(--color,inherit);font-weight:var(--bold,inherit)}
 #empty{padding:64px 10px;background:#ffffffda;border:1px dashed #a6b9d6;border-radius:15px;text-align:center}
 #empty svg{width:40px;height:40px;color:var(--blue);margin-bottom:10px}
@@ -141,7 +141,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 .rail .panel{padding:16px}
 .both .rail{padding:12px 4px 0 10px}
 #checkCount{color:#98452b}
-#saveLong,#saveDesign{margin-top:10px;font-size:13px;width:100%}
+#scanWidths,#saveLong,#saveDesign{margin-top:10px;font-size:13px;width:100%}
 #flags button{display:flex;align-items:baseline;justify-content:space-between;width:100%;gap:6px;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line);text-align:left}
 #flags button span{color:var(--mute);text-align:right;white-space:nowrap;font-size:12px}
 #flags button:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#bb542e}
@@ -159,7 +159,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 .both [data-position].paired:not(.located){outline:2px solid #6bafa3;outline-offset:3px}
 .both #design [data-position],.both #article [data-position]{cursor:crosshair}
 .both .caption{height:auto;gap:8px;align-items:baseline;flex-wrap:wrap}
-#article{overflow-wrap:anywhere}
+:is(#article,.widthProbe){overflow-wrap:anywhere}
 .design-only #modes,.design-only #spacing,.design-only #modeTip,.design-only #modes~*{display:none}
 .design-only #settings section:has(#modes),.design-only #settings section:has(#spacing){display:none}
 .both main{max-width:1580px;grid-template-columns:249px minmax(0,1fr) 249px;padding-inline:24px;gap:20px}
@@ -204,6 +204,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 #design article[data-reader] [data-kind=rule] img{width:94%;margin:18px auto 12px}
 #paperTools{width:min(94%,var(--width));display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#47685c;font-size:12px}
 #variants{background:#e6ede6;padding:3px;width:139px;margin:0}
+#variants.illustrated{width:100%;margin-bottom:3px}
 #variants button{font-size:12px;min-height:27px;padding:2px 6px;white-space:nowrap}
 #boxToggle,#assetToggle{padding:4px 7px;background:white;border:1px solid #dce4de;border-radius:7px;min-height:31px}
 #boxToggle{margin-left:auto}
@@ -216,15 +217,34 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 #photoNote button{white-space:nowrap;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 #photoNote.warn,#photoNote.warn button{color:#95411f}
 #variantHint{font-size:12px;color:var(--mute);margin-top:10px}
-#article .lost{background:#e4e8eb;color:#535f6c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:min(100%,320px);aspect-ratio:1;margin:auto;font:13px/1.6 var(--sans);letter-spacing:0;text-align:center}
-#article .lost svg{color:#a2abb3;width:48px;height:48px;stroke-width:1.15}
-#article .lost small{font:12px/1.5 var(--sans);color:#636f7a}
+:is(#article,.widthProbe) .lost{background:#e4e8eb;color:#535f6c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:min(100%,320px);aspect-ratio:1;margin:auto;font:13px/1.6 var(--sans);letter-spacing:0;text-align:center}
+:is(#article,.widthProbe) .lost svg{color:#a2abb3;width:48px;height:48px;stroke-width:1.15}
+:is(#article,.widthProbe) .lost small{font:12px/1.5 var(--sans);color:#636f7a}
 @media screen{
  #article.boxes>[data-box]{position:relative;background:#ebf6ef;box-shadow:-3px 0 #54937a}
  #article.boxes>[data-alt]{background:#eef2fa;box-shadow:-3px 0 #7894b8}
  #article.boxes>[data-box]:not(.continued):before{content:attr(data-box);position:absolute;top:4px;right:calc(100% + 5px);color:#34735b;font:10px/15px var(--sans);letter-spacing:0;text-indent:0;text-align:right}
  #article.boxes>.continued:before{content:"";position:absolute;bottom:100%;left:0;right:0;height:var(--paragraph,8px);background:inherit;box-shadow:inherit}
 }
+#scanWidths{background:#e4f0e9;color:#124e40}
+#widthReport{width:min(94%,540px);padding:clamp(12px,3vw,24px);background:white}
+#widthReport h2 button{font-size:22px;width:32px;height:32px}
+#widthReport table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;margin:14px 0}
+#widthReport th,#widthReport td{padding:8px 2px;text-align:center;border-bottom:1px solid var(--line)}
+#widthReport th{font-weight:600}
+#widthReport tbody tr:hover{background:#edf6ef}
+#widthReport button[data-w]{color:var(--blue);font-weight:640;text-decoration:underline;text-underline-offset:3px;padding:3px}
+#widthReport button[data-issue]{color:#95411f}
+#widthReport .hint{line-height:1.7;margin:5px 0}
+#widthReport .excerpt{display:block;font-size:13px;text-align:left;color:#883b19;width:100%;padding:7px 0;overflow-wrap:anywhere}
+#widthIssues .issueRow{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line)}
+.issueRow .try,.trialLine .copy{font:600 13px/1.5 var(--sans);color:var(--blue);flex:none;padding:6px}
+.trialLine{padding:10px;background:#f3f7f3;border-radius:8px;margin-bottom:8px}
+.trialLine textarea{display:block;width:100%;resize:vertical;padding:8px;border:1px solid var(--line);border-radius:5px;color:var(--ink);font:15px/1.6 var(--sans)}
+.trialLine output{display:block;font:13px/1.65 var(--sans);color:#185d48;white-space:pre-line;margin-top:5px}
+.trialLine output.warn{color:#883b19}
+.trialLine footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.widthMeasure{position:fixed;top:0;left:0;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none}
 #imageBox{width:min(94%,565px);padding:22px;background:white}
 #imageBox h2 button{font-size:20px;width:32px;height:32px;border-radius:50%;background:var(--soft)}
 #imageBox .hint{margin-top:5px}
@@ -285,7 +305,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
       <section>
         <h2 class="side-title">阅读宽度<span>像素</span></h2>
         <div class="segment" role="group" aria-label="阅读宽度" id="widths">
-          <button aria-pressed="false">360</button><button aria-pressed="false">390</button><button aria-pressed="true">415</button><button aria-pressed="false">430</button>
+          <button aria-pressed="false">320</button><button aria-pressed="false">360</button><button aria-pressed="false">390</button><button aria-pressed="true">415</button><button aria-pressed="false">430</button>
         </div>
       </section>
       <div id="tryStyles" hidden>
@@ -332,6 +352,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
         <p>距正文顶部 · 导入预估</p><div id="landmarks"></div>
       </div>
       <p class="hint" id="checkTip"></p>
+      <button class="button" id="scanWidths" type="button" aria-haspopup="dialog">检查 5 种宽度</button>
       <button class="button" id="saveLong" type="button">保存预估长图 ↓</button>
       <button class="button" id="saveDesign" type="button">保存设计长图 ↓</button>
     </section>
@@ -350,7 +371,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
     </div>
     <div id="paperTools" hidden>
       <div class="segment" id="variants" role="group" aria-label="切换 Word 版本" hidden>
-        <button id="orig" aria-pressed="true">原稿</button><button id="lite" aria-pressed="false">轻量稿</button>
+        <button id="orig" aria-pressed="true">原稿</button><button id="other" aria-pressed="false" hidden>另一版</button><button id="lite" aria-pressed="false">轻量稿</button>
       </div>
       <button id="boxToggle" aria-pressed="false" title="在导入预估中标出可能合并的文字框"></button>
       <button id="assetToggle" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 5-5 5 5"/></svg>核图与补图</button>
@@ -388,6 +409,16 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
   <input type="file" id="coverFile" accept="image/png,image/jpeg" hidden>
   <div class="cover-actions"><button class="button" id="chooseCover">选择拼接图</button><a class="button primary" id="saveCover" hidden download>下载双图封面</a></div>
 </dialog>
+<dialog id="widthReport" aria-labelledby="reportTitle">
+  <h2 id="reportTitle">多宽度检查<button id="closeReport" aria-label="关闭检查结果">×</button></h2>
+  <p class="hint" id="widthNote"></p>
+  <table>
+    <thead><tr><th>宽度</th><th>全文高</th><th>时间</th><th>报名</th><th>需留意</th></tr></thead>
+    <tbody id="widthRows"></tbody>
+  </table>
+  <p class="hint">单位为像素。时间和报名从正文顶部量起，没有独立段落时显示「—」。点摘录定位，也可试改一句再检查。</p>
+  <div id="widthIssues"></div>
+</dialog>
 <dialog id="imageBox" aria-labelledby="imageHeading">
   <h2 id="imageHeading">核图与补图<button id="closeImages" aria-label="关闭核图窗口">×</button></h2>
   <p class="hint">勾选「缺图」模拟秀米灰框，点图名定位。补图包按图位编号，同一图片只放一份，清单含相邻段落的短摘录。</p>
@@ -400,6 +431,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 </dialog>
 <template id="designPayload">{{DESIGN_BODY}}</template>
 <script id="coverPayload" type="application/octet-stream">{{COVER_DATA}}</script>
+<script id="otherPayload" type="application/octet-stream" data-primary="{{OTHER_STYLE}}">{{OTHER_DATA}}</script>
 <script id="litePayload" type="application/octet-stream" data-name="{{LIGHT_NAME}}">{{LIGHT_DATA}}</script>
 <script id="payload" type="application/octet-stream" data-name="{{DOCX_NAME}}">{{DOCX_DATA}}</script>
 <script>
@@ -579,7 +611,7 @@ function under(el, limit, names) {
 }
 
 // Keep page changes atomic. If a save is incomplete, leave the last good preview visible.
-let sample = null, companion = null, active = null, generation = 0, nav = [], watch = null, polling = false;
+let sample = null, companion = null, other = null, active = null, generation = 0, nav = [], watch = null, polling = false;
 let view = 'word', checksPending = false, peers = [];
 let slots = [], simulation = 'none';
 const spacious = matchMedia('(min-width: 1011px)');
@@ -763,13 +795,16 @@ function pointTo(el) {
   el.scrollIntoView({block:'center'});
   setTimeout(() => {el.classList.remove('located'); mate?.classList.remove('located');},2100);
 }
+function factRow(children,label) {
+  const pattern = new RegExp('^(?:活动|参与)?' + label + '(?:方式)?[\\s：:]');
+  return children.find(row => row.tagName === 'P' && pattern.test(row.textContent.trim()));
+}
 function positions(children) {
   const top = article.getBoundingClientRect().top;
   const panel = $('landmarks');
   panel.replaceChildren();
   for (const label of ['时间','地点','报名']) {
-    const pattern = new RegExp('^(?:活动|参与)?' + label + '(?:方式)?[\\s：:]');
-    const el = children.find(row => row.tagName === 'P' && pattern.test(row.textContent.trim()));
+    const el = factRow(children,label);
     if (!el) continue;
     const offset = Math.round(el.getBoundingClientRect().top - top);
     const btn = node('button',label);
@@ -790,7 +825,7 @@ function positions(children) {
   }
   $('positions').hidden = !panel.children.length;
 }
-// Measure the actual tail of a heading. A two-line heading can still leave a
+// Measure the actual tail of a paragraph or heading. A two-line heading can still leave a
 // single Han character on the last line. Ignore punctuation and whitespace.
 function singleTail(el) {
   const range=document.createRange(), tail=[];
@@ -806,6 +841,118 @@ function singleTail(el) {
   }
   return tail.length===2 && tail[0]-tail[1] > parseFloat(getComputedStyle(el).lineHeight)*0.5;
 }
+function lineChecks(el) {
+  const issues=[];
+  const lines=Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+  const heading=/^H[12]$/.test(el.tagName);
+  if (el.tagName === 'P' && lines > 6) issues.push('超过六行的段落');
+  if (heading && lines > 2) issues.push('标题超过两行');
+  if (lines > 1 && singleTail(el)) issues.push(heading?'标题末行仅一字':'正文末行仅一字');
+  if (el.scrollWidth > el.clientWidth + 1) issues.push('超出阅读宽度');
+  return issues;
+}
+// Resolve wraps with the same fonts, line boxes, placeholders and inline pictures.
+// This off-screen copy never changes the current width, scroll position or file.
+function measureWidths(trial) {
+  const holder=node('div'), probe=article.cloneNode(!trial);
+  if(trial){
+    const line=trial.source.cloneNode(false);
+    line.append(node('span',trial.text));
+    probe.append(line);
+  }
+  holder.className='widthMeasure';holder.inert=true;
+  probe.className='widthProbe';probe.removeAttribute('id');
+  for(const element of probe.querySelectorAll('[id]')) element.removeAttribute('id');
+  holder.append(probe);document.body.append(holder);
+  try {
+    const children=[...probe.children], time=factRow(children,'时间'), signup=factRow(children,'报名');
+    return [...$('widths').children].map(button=>{
+      const w=Number(button.textContent);
+      probe.style.width=w+'px';
+      const rect=probe.getBoundingClientRect(), issues=[];
+      children.forEach((el,i)=>{
+        if(el.tagName==='FIGURE')return;
+        for(const kind of lineChecks(el))issues.push({kind,i});
+      });
+      const y=el=>el?Math.round(el.getBoundingClientRect().top-rect.top):'—';
+      const lines=trial ? Math.round(children[0].getBoundingClientRect().height /
+        parseFloat(getComputedStyle(children[0]).lineHeight)) : undefined;
+      return {w,button,height:Math.round(rect.height),time:y(time),signup:y(signup),issues,lines};
+    });
+  } finally {holder.remove();}
+}
+// Test one tentative edit without modifying the article, its report or the download.
+function tryLine(row, trigger, source) {
+  if (row.nextElementSibling?.classList.contains('trialLine')) {
+    row.nextElementSibling.remove();trigger.textContent='试改';return;
+  }
+  const panel=node('div'), input=node('textarea'), result=node('output'), foot=node('footer');
+  const hint=node('small','仅试排纯文字。复制后请在原稿中修改。'), copy=node('button','复制这句');
+  panel.className='trialLine';trigger.textContent='收起';copy.className='copy';hint.className='hint';
+  input.rows=3;input.setAttribute('aria-label','替换本段试排');input.value=source.textContent;
+  foot.append(hint,copy);panel.append(input,result,foot);row.after(panel);
+  function check() {
+    const text=input.value.trim();
+    copy.textContent='复制这句'; copy.disabled=!text;
+    if(!text){result.textContent='输入一段文字试排。';return;}
+    const sizes=measureWidths({source,text});
+    const warnings=sizes.filter(r=>r.issues.length);
+    result.classList.toggle('warn',!!warnings.length);
+    result.textContent=warnings.length?warnings.map(r=>
+      r.w+' px · '+r.issues.map(i=>i.kind).join('、')).join('\n'):
+      '五档均未发现排版问题。按宽度从小到大，行数为 '+sizes.map(r=>r.lines).join(' / ')+'。';
+  }
+  input.oninput=e=>{if(!e.isComposing)check();};
+  input.oncompositionend=check;
+  copy.onclick=async()=>{
+    try {await navigator.clipboard.writeText(input.value.trim());copy.textContent='已复制';}
+    catch {input.select();copy.textContent='请按 ⌘C 或 Ctrl+C';}
+  };
+  check();input.focus();panel.scrollIntoView({block:'nearest'});
+}
+$('closeReport').onclick=()=>$('widthReport').close();
+$('scanWidths').onclick=()=>{
+  const rows=$('widthRows'), list=$('widthIssues'), grouped=new Map();
+  rows.replaceChildren();list.replaceChildren();
+  $('widthNote').textContent='当前 Word 的导入预估，沿用所选基础格式'+
+    (simulation==='none'?'，图片正常显示。':'，包含当前缺图模拟。')+'检查长标题、长段、末行单字及溢出。';
+  function jump(row,i) {
+    $('widthReport').close();settings(false);setView('word');
+    $('modes').firstElementChild.click();row.button.click();
+    if(i!==undefined)pointTo(article.children[i]);
+    const actual=Math.round(article.getBoundingClientRect().width);
+    if(actual<row.w)status('检查按 '+row.w+' px 计算，当前窗口可显示 '+actual+' px。');
+  }
+  for(const row of measureWidths()){
+    const tr=node('tr'), lead=node('td'), choose=node('button',String(row.w));
+    choose.dataset.w=row.w;choose.onclick=()=>jump(row);lead.append(choose);
+    tr.append(lead,node('td',row.height),node('td',row.time),node('td',row.signup));
+    const cell=node('td');
+    if(row.issues.length){
+      const count=node('button',row.issues.length+' 处');count.dataset.issue='';
+      count.onclick=()=>jump(row,row.issues[0].i);cell.append(count);
+    }else cell.textContent='0';
+    tr.append(cell);rows.append(tr);
+    for(const {kind,i} of row.issues){
+      const key=i+'-'+kind;
+      if(!grouped.has(key))grouped.set(key,{kind,i,rows:[]});
+      grouped.get(key).rows.push(row);
+    }
+  }
+  for(const {kind,i,rows:matches} of grouped.values()){
+    const btn=node('button'), text=article.children[i].textContent.trim();
+    btn.className='excerpt';
+    btn.append(node('b',kind+' · '+matches.map(r=>r.w).join(' / ')+' px'),node('br'),
+      text.length>36?'…'+text.slice(-35):text);
+    const row=node('div'), edit=node('button','试改');
+    row.className='issueRow';edit.className='try';
+    btn.onclick=()=>jump(matches[0],i);
+    edit.onclick=()=>tryLine(row,edit,article.children[i]);
+    row.append(btn,edit);list.append(row);
+  }
+  if(!grouped.size)list.append(node('p','这五种宽度下均未发现上述排版问题。'));
+  $('widthReport').showModal();
+};
 function queueChecks() {
   if (checksPending || article.hidden || view === 'design') return;
   checksPending = true;
@@ -830,11 +977,7 @@ function queueChecks() {
       if (/待(定|填|补|确认|核实|署名|完善)|请填写|[丨｜|]\s*$|\[姓名\]/.test(text)) flag('核对占位或署名',el);
       if (el.tagName === 'H3') flag('三级标题可能变正文',el,true);
       if (/[a-z0-9_:/?#.%=&+~-]{24,}/i.test(text)) flag('长串字符可能换行',el);
-      const lines = Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
-      if (el.tagName === 'P' && lines > 6) flag('超过六行的段落',el);
-      if (/^H[12]$/.test(el.tagName) && lines > 2) flag('标题超过两行',el);
-      if (/^H[12]$/.test(el.tagName) && lines > 1 && singleTail(el)) flag('标题末行仅一字',el);
-      if (el.scrollWidth > el.clientWidth + 1) flag('超出阅读宽度',el);
+      for (const problem of lineChecks(el)) flag(problem,el);
       if (el.querySelector('span[style*="--bold: 650"]') && el.tagName === 'P') flag('加粗可能丢失',el,true);
     }
     $('checkCount').textContent = flags.size ? flags.size + ' 类提示' : '未见异常';
@@ -1179,29 +1322,47 @@ $('quickMissing').onclick=()=>changePictures(simulation==='none'?'all':'none');
 for(const b of $('photoActions').children) b.onclick=()=>changePictures(b.dataset.pick);
 
 const initial = new Set(location.hash.slice(1).split(/[+&,]/));
+function isInternal(file) {return file===sample || file===companion || file===other;}
 function syncVersion(file) {
-  const paired = !!companion && (file===sample || file===companion);
+  const paired = !!(companion || other) && isInternal(file);
   $('variants').hidden = $('variantHint').hidden = !paired;
-  $('orig').setAttribute('aria-pressed',String(file===sample));
-  $('lite').setAttribute('aria-pressed',String(file===companion));
-  $('downloadName').textContent=file===companion?'轻量稿':'原稿';
+  $('variants').classList.toggle('illustrated',!!other);
+  $('other').hidden = !other;
+  $('lite').hidden = !companion;
+  for (const [id,source] of [['orig',sample],['other',other],['lite',companion]]) {
+    $(id).setAttribute('aria-pressed',String(file===source));
+  }
+  const label = file===companion ? '轻量稿' : file===other ? $('other').textContent :
+    file===sample ? $('orig').textContent : '原稿';
+  $('downloadName').textContent=label;
+  $('download').title='下载'+label+' Word';
   $('variantHint').textContent = bytesLabel(file.size) + (file===companion ?
-    ' · 文字分隔可编辑。请核对实际配图。' :
-    ' · 切换到轻量稿可减少分隔图。');
+    ' · 文字分隔可编辑。请核对实际配图。' : other ?
+    ' · 两版文字相同。下载的是当前选中的 Word。' : ' · 切换到轻量稿可减少分隔图。');
 }
-function switchVersion(file) {
-  if (!file || file===active?.file) return;
-  loadFile(file,null,true);
+let requestedVersion = null;
+async function switchVersion(file) {
+  if (!file || file === requestedVersion) return;
+  if (file===active?.file) {
+    if (requestedVersion) generation++;
+    requestedVersion=null;
+    return;
+  }
+  requestedVersion=file;
+  try {await loadFile(file,null,true);}
+  finally {if(requestedVersion===file) requestedVersion=null;}
 }
 $('orig').onclick=()=>switchVersion(sample);
+$('other').onclick=()=>switchVersion(other);
 $('lite').onclick=()=>switchVersion(companion);
 function paint(doc, file, urls, docUrl, keep, sizes) {
   const position = keep ? recordPosition() : null;
-  const internal = file===sample || file===companion;
-  // Retain a manual selection only on a reload of the same watched file.
-  const last = keep ? slots.filter(s=>!internal || !s.mark).map(s=>s.check.checked) : [];
+  const internal = isInternal(file);
+  // The two illustrated versions share all slots. The light version has photos only.
+  const keepSlot = s=>!s.mark || !internal || (file!==companion && active?.file!==companion);
+  const last = keep ? slots.filter(keepSlot).map(s=>s.check.checked) : [];
   const mode = keep ? simulation : internal && initial.has('missing') ? 'all' : 'none';
-  slots = []; $('slots').replaceChildren(); $('imageBox').close();
+  slots = []; $('slots').replaceChildren(); $('imageBox').close(); $('widthReport').close();
   const fragment = document.createDocumentFragment();
   const outline = document.createDocumentFragment(), choices = document.createDocumentFragment();
   nav = []; jumpTarget = null;
@@ -1243,7 +1404,7 @@ function paint(doc, file, urls, docUrl, keep, sizes) {
   syncVersion(file);
   bindDesign(internal, keep);
   textBoxes();
-  if (mode==='custom') slots.filter(s=>!internal || !s.mark).forEach((s,i)=>{s.check.checked=!!last[i];});
+  if (mode==='custom') slots.filter(keepSlot).forEach((s,i)=>{s.check.checked=!!last[i];});
   applyPictures(mode);
   $('stats').textContent = doc.chars + ' 字符 · ' + doc.paragraphs + ' 段 · ' + doc.photos + ' 图';
   $('fields').hidden = !doc.title && !doc.summary;
@@ -1293,13 +1454,13 @@ async function loadFile(file, handle=null, keep=false) {
     watch = handle ? {handle, modified:file.lastModified, bytes:file.size, failures:0} : null;
     followUI();
     if (keep && handle) status('已同步最新保存的 Word');
-    else if (keep) status((file===companion?'已切换到轻量稿':'已切换到原稿')+' · '+bytesLabel(file.size));
+    else if (keep) status('已切换到'+$('downloadName').textContent+' · '+bytesLabel(file.size));
     else if (handle) status('已开始跟随保存');
     else $('result').hidden = true;
     return true;
   } catch (err) {
     free(urls.values()); if (docUrl) URL.revokeObjectURL(docUrl);
-    if (run === generation && !keep) status(err instanceof RangeError || err instanceof TypeError ? readerError().message : err.message,true);
+    if (run === generation && (!keep || !handle)) status(err instanceof RangeError || err instanceof TypeError ? readerError().message : err.message,true);
     return false;
   }
 }
@@ -1439,7 +1600,20 @@ function init() {
       companion=new File([from64(second.textContent)],utf8.decode(from64(second.dataset.name)),{type:sample.type});
     }
     second.remove();
-    loadFile(companion && initial.has('lite') ? companion : sample);
+    const alternate=$('otherPayload');
+    if (alternate.dataset.primary==='scene' || alternate.dataset.primary==='slim') {
+      const scene=alternate.dataset.primary==='scene';
+      $('orig').textContent=scene?'插画分隔':'细线分隔';
+      $('other').textContent=scene?'细线分隔':'插画分隔';
+    }
+    if (alternate.textContent && !alternate.textContent.startsWith('{')) {
+      const parts=JSON.parse(alternate.textContent).map(part=>
+        Array.isArray(part) ? sample.slice(part[0],part[1]) : from64(part));
+      other=new File(parts,'秀米'+$('other').textContent+'稿.docx',{type:sample.type});
+    }
+    alternate.remove();
+    loadFile(companion && initial.has('lite') ? companion :
+      other && initial.has('other') ? other : sample);
   } catch {status('内置稿件无法读取。请拖入原始 Word 文件。',true);}
 }
 init();

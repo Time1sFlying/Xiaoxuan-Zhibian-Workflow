@@ -6,6 +6,7 @@ import re
 from html import escape
 from pathlib import Path
 
+from . import decoration
 from .corpus import dump
 from .poster import load_art
 from .review import check
@@ -27,7 +28,7 @@ PROFILES = {
     "club": ("社团招新", 16, 1.8, 1, 12, "left", "#A0A0A0"),
     "campus": ("校园简报", 15, 1.6, 2, 12, "left", "#A0A0A0"),
 }
-LAYOUTS = {"classic": "基础图文", "journal": "社团手记", "brief": "活动速览",
+LAYOUTS = {"classic": "基础图文", "journal": "社团手记", "brief": "活动速览", "invite": "社团邀约",
            **{key: values[0] for key, values in PROFILES.items()}}
 READER_CSS = Path(__file__).with_name("reader_styles.css").read_text(encoding="utf8")
 
@@ -42,6 +43,10 @@ def choose_layout(value, facts):
             return "club"
         if facts["mode"] == "通知":
             return "brief"
+        if (facts["mode"] == "预告" and facts.get("signup") and
+                not re.search("待确认|待定|待核实|待补充", facts["signup"]) and
+                re.search(r"观星|观月|赏月|夜游|读书会|画展|写生", facts["name"])):
+            return "invite"
         if facts["mode"] == "回顾" or re.search(
             r"手作|体验|漫步|夜游|音乐|心理|团辅|团体辅导|摄影|观星|读书|沙龙|放映|桌游|茶会", facts["name"]
         ):
@@ -52,12 +57,12 @@ def choose_layout(value, facts):
     return value
 
 
-def arrange(plan):
+def arrange(plan, *, signup=False, event_name=None):
     """Move whole, recognizable sections only. Never summarize or slice user text."""
     blocks = plan["blocks"]
     style = plan["layout"]
     hero = blocks[1] if len(blocks) > 1 and blocks[1]["type"] == "image" else None
-    if style not in ("journal", "brief", "club"):
+    if style not in ("journal", "brief", "club", "invite"):
         return
     start = 2 if hero else 1
     # A historical/closed status must remain visible above registration details.
@@ -66,30 +71,55 @@ def arrange(plan):
            and len(plain(blocks[start])) <= 48):
         start += 1
     at = start
-    if style in ("journal", "club") and hero:
+    if style in ("journal", "club", "invite") and hero:
         for row in blocks[start:start + 2]:
             if row["type"] not in ("paragraph", "quote") or len(plain(row)) > 70:
                 break
             at += 1
+    if style == "invite":
+        # Keep the opening and the hero together, ahead of the first section.
+        while start < len(blocks) and blocks[start]["type"] in ("paragraph", "quote"):
+            start += 1
     elif style == "brief":
+        while (start < len(blocks) and blocks[start]["type"] == "paragraph"
+               and re.search("试排|请勿发布", plain(blocks[start]))):
+            start += 1
+        at = start
+    if style == "brief" or (style == "invite" and plan["mode"] == "预告"):
         # Only a complete date/place group may jump ahead of the lead. Preserve
         # notes on eligibility / deadlines, and never detach a heading from its body.
         for i in range(start, len(blocks)):
             b = blocks[i]
-            if b["type"] != "section" or not re.fullmatch(
+            if style == "invite" and b["type"] in ("rule", "credit"):
+                break
+            if b["type"] != "section":
+                continue
+            title = plain(b).strip()
+            if not (style == "invite" and title == event_name) and not re.fullmatch(
                 r"(?:怎么参加|如何报名|时间与地点|关键信息|(?:活动|报名|参与|实用|基本)(?:信息|详情|须知|指南|方式|安排|时间地点|一览|速览))[：:]?",
-                plain(b).strip()
+                title
             ):
                 continue
             end = i + 1
             while end < len(blocks) and blocks[end]["type"] not in ("section", "rule", "credit"):
                 end += 1
             chunk = blocks[i:end]
-            labels = {r["label"] for r in chunk if r["type"] == "fact"}
-            if not {"时间", "地点"} <= labels or sum(len(plain(r)) for r in chunk) > 500:
+            labels = [r["label"] for r in chunk if r["type"] == "fact"]
+            required = {"时间", "地点"}
+            if signup and style == "invite":
+                required.add("报名")
+            if not required.issubset(labels) or sum(len(plain(r)) for r in chunk) > 500:
+                continue
+            if style == "invite" and (len(set(labels)) != len(labels) or
+                                      any(row["type"] == "fact" for row in blocks[start:i] + blocks[end:])):
+                continue
+            if style == "invite" and any(
+                re.search("待确认|待定|待核实|待补充", plain(r)) for r in chunk if r["type"] == "fact"
+            ):
                 continue
             blocks[start:end] = chunk + blocks[start:i]
-            at += len(chunk)
+            if style == "brief":
+                at += len(chunk)
             plan["frontloaded"] = True
             break
     if hero and at > 2:
@@ -270,7 +300,7 @@ def build(facts, copy, md, theme=None, art=None):
     for target in [facts["name"], *entries, *facts.get("required", [])]:
         if target not in content:
             raise ValueError("排版后未能逐字保留已确认内容「" + target + "」")
-    arrange(plan)
+    arrange(plan, signup=bool(facts.get("signup")), event_name=facts["name"])
     return plan
 
 
@@ -312,10 +342,12 @@ def html_page(plan, art, divider_image=None, *, skeleton=False):
     ink, rust, paper = c["ink"], c["accent"], c["paper"]
     ty = plan["typography"]
     foot = ty["footer"]
-    journal = plan.get("layout") == "journal"
+    journal = plan.get("layout") in ("journal", "invite")
     brief = plan.get("layout") == "brief"
     profile = plan.get("layout")
     reader_attr = f' data-reader="{profile}"' if profile in PROFILES else ""
+    if plan.get("decoration"):
+        reader_attr += ' data-illustrated'
     heading_style = ("text-align:center;font-weight:650;letter-spacing:2px" if journal
                      else "text-align:left;font-weight:700;letter-spacing:1px")
     base = f"font-size:{ty['size']}px;line-height:{ty['line_height']};letter-spacing:{ty['spacing']}px;text-align:justify;color:#3E3E3E;overflow-wrap:anywhere;"
@@ -347,6 +379,8 @@ def html_page(plan, art, divider_image=None, *, skeleton=False):
             if lead and len(plain(b)) > 26:
                 attr += " data-lead"
                 lead = False
+        if plan.get("decoration") and before_section and kind == "paragraph" and len(plain(b)) <= 28:
+            attr += ' data-opening'
         if kind == "title":
             title_style = ("text-align:center;font-family:Songti SC,STSong,serif;font-weight:700"
                            if journal else "text-align:left")
@@ -369,6 +403,9 @@ def html_page(plan, art, divider_image=None, *, skeleton=False):
                 number = f'<span style="color:{rust};font:italic 18px Georgia,serif;margin-right:10px">{n:02}.</span>'
             if brief:
                 number = f'<span style="display:inline-block;background:{ink};color:white;font:600 14px/24px Arial;padding:0 6px;margin-right:10px;vertical-align:2px">{n:02}</span>'
+            if plan.get("decoration"):
+                number = ""
+                heading_style = "text-align:center;font-weight:600;letter-spacing:1px"
             parts.append(
                 f'<h2 {attr} style="margin:{space}px 0 14px;line-height:1.5;color:{ink};font-size:19px;{heading_style}">{number}{text}</h2>'
             )
@@ -431,53 +468,31 @@ def html_page(plan, art, divider_image=None, *, skeleton=False):
 
 
 def export(folder, facts, copy, source, theme=None, art_path=None, *, insertions=(), notices=None):
-    from .word import document, light_document, ornament
+    from .word import alternate_document, document, light_document, ornament
 
     art = load_art(art_path) if art_path else None
     plan = build(facts, copy, source, theme, art)
     pictures = add_pictures(plan, art, insertions)
-    divider_image = ornament(plan["palette"]["ink"], plan["palette"]["accent"], plan["divider"])
-    if divider_image:
-        plan["assets"]["divider"] = dict(
-            sha256=hashlib.sha256(divider_image).hexdigest(),
-            mime="image/png",
-            bytes=len(divider_image),
-            path="素材/分隔图.png",
-        )
-        for block in plan["blocks"]:
-            if block["type"] == "rule":
-                block["asset"] = "divider"
-    if plan["layout"] not in ("classic", "campus") and any(b["type"] == "section" for b in plan["blocks"]):
-        mark = ornament(plan["palette"]["ink"], plan["palette"]["accent"], plan["layout"])
-        if mark:
-            plan["assets"]["chapter"] = dict(
-                sha256=hashlib.sha256(mark).hexdigest(), mime="image/png",
-                bytes=len(mark), path="素材/章节图.png",
-            )
-            pieces = []
-            for b in plan["blocks"]:
-                if b["type"] == "section" and b["section"] <= 8:
-                    pieces.append(dict(type="ornament", asset="chapter", alt="章节分隔"))
-                pieces.append(b)
-            for i, b in enumerate(pieces, 1):
-                b["id"] = f"b{i:02}"
-            plan["blocks"] = pieces
-    images = dict(pictures)
-    if "chapter" in plan["assets"]:
-        images["chapter"] = "data:image/png;base64," + base64.b64encode(mark).decode("ascii")
+    marks = decoration.apply((theme or {}).get("decoration", "original"), facts, plan, ornament, notices)
+    images = decoration.with_marks(pictures, marks)
+    divider_image = marks.get("divider")
     for name, asset in plan["assets"].items():
         dest = folder / asset["path"]
         dest.parent.mkdir(exist_ok=True, parents=True)
-        dest.write_bytes(
-            divider_image
-            if name == "divider"
-            else base64.b64decode(images[name].split(",")[1], validate=True)
-        )
+        dest.write_bytes(marks[name] if name in marks else
+                         base64.b64decode(images[name].split(",")[1], validate=True))
     dump(folder / "版式.json", plan)
     (folder / "秀米正文.md").write_text(markdown(plan), encoding="utf8")
     (folder / "图文预览.html").write_text(html_page(plan, images, divider_image), encoding="utf8")
     word = folder / ("秀米带图稿.docx" if pictures else "秀米文字稿.docx")
     document(plan, images, word, divider_image)
+    if plan.get("decoration"):
+        try:
+            issue = alternate_document(plan, pictures, word)
+        except Exception as exc:
+            issue = f"分节对照稿生成失败，已保留原稿（{type(exc).__name__}）"
+        if issue and notices is not None:
+            notices.append(issue)
     try:
         light_document(plan, images, folder)
     except Exception as exc:

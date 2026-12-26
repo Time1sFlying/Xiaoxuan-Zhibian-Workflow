@@ -13,9 +13,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-from . import studio, materials, visual, painting, gallery
+from . import studio, materials, visual, painting, gallery, decoration
 from .layout import choose_layout
-from .word_preview import LIGHT_WORD, blank_page
+from .word_preview import LIGHT_WORD, OTHER_WORD, blank_page
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'model-output'/'studio'
@@ -24,6 +24,9 @@ FILES = {'hero':'hero.png','article':'图文预览.html','word':'秀米带图稿
          'proof':'Word导入预览.html','lite':LIGHT_WORD,
          'poster':'海报与封面/海报.png','wide':'海报与封面/横封面.png',
          'square':'海报与封面/方封面.png','double':'海报与封面/双图封面.png'}
+# The original export list is shared with clients that expect one file per key.
+# The second illustrated Word exists only when a complete theme can be painted.
+DOWNLOADS = {**FILES, 'other':OTHER_WORD}
 
 def ask(prompt):
     payload = dict(model='qwen-plus', enable_thinking=False,
@@ -83,7 +86,8 @@ def create(data):
     studio.validate(f)
     ai=data.get('ai') is True
     chosen=data.get('theme','auto')
-    theme={'layout':choose_layout(data.get('layout','auto'), f)}
+    theme={'layout':choose_layout(data.get('layout','auto'), f),
+           'decoration':decoration.validate(data.get('decoration','auto'))}
     OUT.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
         art=Path(tmp)/'hero.png'
@@ -126,9 +130,11 @@ def create(data):
                     instructions='\n额外返回 theme 字段，按活动选 garden 花园、lake 山水、orbit 科技或 festival 庆典。海报第二行限 14 字。以下是语气和风格偏好，不得改变事实：'
                     try:
                         structure = ('用一两句具体场景开篇，正文用短段，按真实经历分节，不编造对话。'
-                                     if theme['layout'] in ('journal','club') else '用一两句写清参与者能做什么，按内容分节。')
+                                     if theme['layout'] in ('journal','club','invite') else '用一两句写清参与者能做什么，按内容分节。')
                         if theme['layout']=='club':
                             structure += '迎新写出一件新人真的会做的小事，开场两三句可单独成段，勿套口号。'
+                        if theme['layout']=='invite' and f['mode']=='预告':
+                            structure += '先写一两句短导语。活动信息须包含资格、报名截止、天气等已确认限制，再用短问句做小标题回答参加者的顾虑。'
                         if theme['layout'] in ('record','field'):
                             structure += '按现场顺序，用简短的二级标题写具体动作，每节只讲一个环节。不要杜撰照片、人数或感想。'
                         if f['mode']=='预告':
@@ -188,7 +194,7 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
     hero=folder/'素材'/'主视觉.png'
     if hero.is_file():
         shutil.copyfile(hero,folder/'hero.png')
-    available=[k for k,path in FILES.items() if (folder/path).is_file()]
+    available=[k for k,path in DOWNLOADS.items() if (folder/path).is_file()]
     if (folder/'秀米文字稿.docx').is_file():
         available.append('word')
     draft=json.loads((folder/'稿件.json').read_text(encoding='utf8'))
@@ -201,6 +207,7 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
         info['gallery']=gallery.existing(plan)
         info['inlineCount']=len(info['gallery'])
         info['frontloaded']=bool(plan.get('frontloaded'))
+        info['decoration']=plan.get('decoration')
     (folder/'project.json').write_text(json.dumps(info,ensure_ascii=False),encoding='utf8')
     folder.rename(OUT/event)
     return info
@@ -233,6 +240,11 @@ def reflow(data):
         if requested=='keep':
             requested=old.get('palette',{}).get('layout','classic')
         theme['layout']=choose_layout(requested,facts)
+        selected=data.get('decoration','keep')
+        if selected=='keep':
+            default='auto' if data.get('layout') in ('invite','auto') else 'original'
+            selected=old.get('palette',{}).get('decoration',default)
+        theme['decoration']=decoration.validate(selected)
         notes=[w for w in old.get('warnings',[]) if '待确认' in w or '本地资料稿' in w]
         with tempfile.TemporaryDirectory(dir=OUT) as tmp:
             folder=Path(tmp)/'export'
@@ -307,7 +319,7 @@ class Handler(BaseHTTPRequestHandler):
                     continue
             return self.send(items)
         if path=='/status':
-            return self.send(dict(version='2.2',layoutProof=True,ai=bailian.enabled(),paint=bailian.enabled()))
+            return self.send(dict(version='2.2',layoutProof=True,chapterArt=True,ai=bailian.enabled(),paint=bailian.enabled()))
         if path=='/reader':
             return self.send(blank_page().encode('utf-8'),'text/html; charset=utf-8')
         if path=='/':
@@ -335,14 +347,14 @@ class Handler(BaseHTTPRequestHandler):
                     if file.is_file() and file.name not in ('hero.png','project.json'):
                         z.write(file,file.relative_to(folder))
             return self.send(buf.getvalue(),'application/zip')
-        if kind not in FILES:
+        if kind not in DOWNLOADS:
             return self.send_error(404)
-        file=folder/FILES[kind]
+        file=folder/DOWNLOADS[kind]
         if kind=='word' and not file.is_file():
             file=folder/'秀米文字稿.docx'
         if not file.is_file():
             return self.send_error(404)
-        if kind in ('word', 'lite'):
+        if kind in ('word', 'lite', 'other'):
             return self.send(file.read_bytes(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         return self.send(file.read_bytes(),
             {'article':'text/html; charset=utf-8','proof':'text/html; charset=utf-8','report':'application/json','md':'text/plain; charset=utf-8'}.get(kind,'image/png'))

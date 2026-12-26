@@ -33,11 +33,17 @@
 </div>
 <label>正文版式<select id="layout">
 <option value="auto">按活动类型推荐</option><option value="journal">社团手记 · 导语在前</option>
+<option value="invite">社团邀约 · 主图后放活动信息</option>
 <option value="brief">活动速览 · 信息优先</option><option value="classic">基础图文 · 保持原顺序</option>
 <optgroup label="主题版式"><option value="record">班级纪实 · 蓝框分节</option><option value="field">实践图记 · 编号图注</option>
 <option value="club">社团招新 · 短句居中</option><option value="campus">校园简报 · 蓝田常用</option></optgroup>
 </select></label>
-<small>选择版式后仍可重排。速览只前移含时间和地点的完整信息小节。</small>
+<small>邀约和速览只前移完整的活动信息小节，导出后仍能用原稿重排。</small>
+<label>分节样式<select id="decoration">
+<option value="auto">按活动内容推荐</option><option value="scene">插画分隔</option>
+<option value="slim">细线分隔</option><option value="original">沿用版式自带分隔</option>
+</select></label>
+<small>观星用星月，插画和阅读用纸笔。其他主题默认沿用版式自带分隔。选择插画或细线可在 Word 预览中换版。</small>
 <label>写作要求或风格样例<textarea id="style" rows="3" placeholder="例如，开头用一个问题引入，正文简短、自然。"></textarea></label>
 <label class="line"><input type="checkbox" id="ai" disabled>使用 千问 Plus</label>
 <small id="hint"></small>
@@ -57,12 +63,14 @@
 <div class="pair arrange">
 <label>正文版式<select id="relayout">
 <option value="keep">沿用原版式</option><option value="journal">社团手记 · 导语在前</option><option value="brief">活动速览 · 信息优先</option><option value="classic">基础图文 · 保持原顺序</option>
+<option value="invite">社团邀约 · 主图后放活动信息</option>
 <optgroup label="主题版式"><option value="record">班级纪实 · 蓝框分节</option><option value="field">实践图记 · 编号图注</option>
 <option value="club">社团招新 · 短句居中</option><option value="campus">校园简报 · 蓝田常用</option></optgroup>
 </select></label>
 <label>排版配色<select id="retheme">
 <option value="keep">沿用原配色</option><option value="garden">花园手记</option><option value="lake">湖畔暮色</option><option value="orbit">星际轨道</option><option value="festival">缤纷庆典</option>
 </select></label>
+<label>分节样式<select id="redecorate"><option value="keep">沿用原分节样式</option></select></label>
 <label>替换主视觉（可选）<input id="replaceHero" type="file" accept="image/png,image/jpeg"></label></div>
 <details id="gallery">
   <summary>管理活动照片和图注</summary>
@@ -88,7 +96,7 @@
 <button id="reflow" class="primary">重排并另存</button></div>
 </details>
 <div class="bar"><button id="edit">进入审稿台修改</button><a class="primary" id="zip" download="校宣智编交接包.zip">下载全部文件 ↓</a></div>
-<div class="grid"><section><div class="bar"><h2>推文</h2><a id="word" download="秀米带图稿.docx">Word ↓</a><a id="lite" hidden download="秀米轻量稿.docx">轻量 Word ↓</a><a id="md" download="秀米正文.md">Markdown ↓</a></div>
+<div class="grid"><section><div class="bar"><h2>推文</h2><a id="word" download="秀米带图稿.docx">Word ↓</a><a id="other" hidden download="秀米分节对照稿.docx">分节对照 ↓</a><a id="lite" hidden download="秀米轻量稿.docx">轻量 Word ↓</a><a id="md" download="秀米正文.md">Markdown ↓</a></div>
 <h3 id="title"></h3><p id="summary"></p>
 <div id="proofTools" hidden>
   <div class="bar"><strong id="layoutName"></strong><a id="proof" class="primary" target="_blank" rel="noopener">对照 Word 导入预估 ↗</a></div>

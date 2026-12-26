@@ -6,7 +6,8 @@ try { sharp = require(require.resolve('sharp', {paths})) }
 catch (error) { if (error.code === 'MODULE_NOT_FOUND') process.exit(2); throw error }
 const [ink, accent, divider] = process.argv.slice(2)
 if (![ink, accent].every(c => /^#[a-fA-F0-9]{6}$/.test(c))) throw Error('请使用六位颜色值')
-if (!['ginkgo','line','journal','brief','record','field','club'].includes(divider)) throw Error('未知的分隔符')
+const custom = /^(moon|paper)-(scene|slim)-(0|1|2|end)$/.exec(divider)
+if (!custom && !['ginkgo','line','journal','brief','record','field','club','invite'].includes(divider)) throw Error('未知的分隔符')
 const chapter = {
   record: `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="62" viewBox="0 0 1080 62">
     <path d="M50 31H466 M614 31H1030" stroke="#81c6e6" stroke-width="3"/>
@@ -32,7 +33,7 @@ const chapter = {
     <path d="M108 20H936" stroke="${ink}" stroke-width="3" stroke-dasharray="9 7" opacity=".67"/>
     <path d="M970 8L983 20 970 32M999 8L1012 20 999 32M1028 8L1041 20 1028 32" stroke="${ink}" stroke-width="6" fill="none" stroke-linejoin="round"/></svg>`
 }
-const svg = chapter[divider] || '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="66" viewBox="0 0 1080 66">' +
+const svg = custom ? require('./chapter_art.cjs')(...custom.slice(1), ink, accent) : chapter[divider==='invite'?'journal':divider] || '<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="66" viewBox="0 0 1080 66">' +
   '<path d="M0 32 H493 M585 32 H1080" stroke="'+ink+'" stroke-width="2"/>' +
   (divider==='line' ? '<path d="M540 19 L553 32 L540 45 L527 32Z" fill="'+accent+'"/>' :
   '<path d="M540 45 Q509 40 505 18 Q515 7 536 5 L540 12 L546 5 Q563 6 575 18 Q568 40 541 45Z" fill="'+accent+'"/>' +

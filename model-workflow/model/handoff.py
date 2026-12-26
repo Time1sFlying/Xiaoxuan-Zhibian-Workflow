@@ -6,7 +6,8 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .corpus import read
-from .word_preview import LIGHT_WORD
+from .decoration import ALTERNATE, LABELS
+from .word_preview import LIGHT_WORD, OTHER_WORD
 
 CSS = """
 *{box-sizing:border-box}
@@ -106,6 +107,10 @@ def write_index(root, items, poster_dir=None):
         art = any(b["type"] == "image" for b in plan["blocks"])
         word = rel / ("秀米带图稿.docx" if art else "秀米文字稿.docx")
         buttons = link(word, "下载带图 Word" if art else "下载 Word", download=True)
+        if (d / OTHER_WORD).is_file() and plan.get("decoration"):
+            primary = plan["decoration"]["style"]
+            buttons = link(word, "下载" + LABELS[primary] + "版", download=True)
+            buttons += link(rel / OTHER_WORD, "下载" + LABELS[ALTERNATE[primary]] + "版", download=True)
         light = (d / LIGHT_WORD).is_file()
         if light:
             buttons += link(rel / LIGHT_WORD, "下载轻量 Word", download=True)

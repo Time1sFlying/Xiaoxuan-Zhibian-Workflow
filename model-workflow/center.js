@@ -75,9 +75,9 @@ function show(){
  if(!current)return
  const root='/out/'+current.id+'/'
  const has=k=>!current.available||current.available.includes(k)
- for(const k of ['zip','word','md','report']){
+ for(const k of ['zip','word','lite','md','report']){
    $(k).href=root+k
-   $(k).hidden=k!=='zip'&&!has(k)
+   $(k).hidden=k==='lite'?!current.available?.includes('lite'):k!=='zip'&&!has(k)
  }
  $('proofTools').hidden=!current.available?.includes('proof')
  $('layoutName').textContent=({classic:'基础图文',journal:'社团手记',brief:'活动速览',record:'班级纪实',field:'实践图记',club:'社团招新',campus:'校园简报'})[current.palette?.layout]||'基础图文'
@@ -100,7 +100,7 @@ function show(){
    $('attached').append(row)
  }
  const arrangement=current.palette?.layout==='brief'?(current.frontloaded?'完整活动信息已前置。':'未找到可安全移动的信息小节，已沿用原顺序。'):''
- $('layoutNote').textContent=arrangement+'下方为设计稿。秀米可能简化底色和加粗。'
+ $('layoutNote').textContent=arrangement+'下方为设计稿。'+($('lite').hidden?'秀米可能简化底色和加粗。':'轻量稿用文字分隔，导入后请核对配图。')
  $('article').src=root+'article'
  $('title').textContent=current.copy.title;$('summary').textContent=current.copy.summary
  $('warnings').textContent=[...current.warnings,'请核对时间地点、图片授权和封面裁切。'].join('\n')

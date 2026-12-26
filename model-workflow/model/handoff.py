@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from .corpus import read
+from .word_preview import LIGHT_WORD
 
 CSS = """
 *{box-sizing:border-box}
@@ -105,6 +106,9 @@ def write_index(root, items, poster_dir=None):
         art = any(b["type"] == "image" for b in plan["blocks"])
         word = rel / ("秀米带图稿.docx" if art else "秀米文字稿.docx")
         buttons = link(word, "下载带图 Word" if art else "下载 Word", download=True)
+        light = (d / LIGHT_WORD).is_file()
+        if light:
+            buttons += link(rel / LIGHT_WORD, "下载轻量 Word", download=True)
         # A file:// link to .md can open as text in Edge instead of downloading.
         encoded = b64encode((d / "秀米正文.md").read_bytes()).decode("ascii")
         buttons += f'<a href="data:text/markdown;charset=utf-8;base64,{encoded}" download="秀米正文.md">下载 Markdown</a>'
@@ -126,11 +130,7 @@ def write_index(root, items, poster_dir=None):
         preview = rel / "图文预览.html"
         estimate = rel / "Word导入预览.html"
         estimate_link = link(estimate, "看 Word 导入预估") if (root / estimate).is_file() else ""
-        tip = (
-            "Word 可带入插画和分隔图。"
-            if art and "divider" in plan["assets"]
-            else "Word 保留可编辑文字。"
-        )
+        tip = "轻量稿用文字分隔。图片如显示为灰框，可从离线预览页逐张下载补图。" if light else "请核对文字和图位。"
         panels.append(f"""<section class="proof p{i}"><div class="copy">
         <h1>{title}</h1><p class="summary">{summary}</p><div class="actions">{buttons}</div>
         {alert}<p class="hint">秀米新建图文，选「更多 → 导入 Word/Excel/Markdown」。{tip}Markdown 需另配图。导入后填标题、摘要和封面，复核字号与署名。</p>

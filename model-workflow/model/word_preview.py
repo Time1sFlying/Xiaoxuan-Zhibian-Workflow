@@ -7,43 +7,55 @@ from struct import unpack
 from zipfile import BadZipFile, ZipFile
 
 TEMPLATE = Path(__file__).with_suffix(".html")
+LIGHT_WORD = "秀米轻量稿.docx"
 MAX_BYTES = 50 * 1024 * 1024
+MAX_COMPANION_BYTES = 8 * 1024 * 1024
+SLOTS = ("{{DOCX_NAME}}", "{{DOCX_DATA}}", "{{LIGHT_NAME}}", "{{LIGHT_DATA}}",
+         "{{COVER_DATA}}", "{{DESIGN_BODY}}")
 
 
 def template():
     css = TEMPLATE.with_name("reader_styles.css").read_text(encoding="utf-8")
     page = TEMPLATE.read_text(encoding="utf-8").replace('@import url("reader_styles.css");', css)
     page = page.replace("style-src 'unsafe-inline' 'self'", "style-src 'unsafe-inline'")
-    slots = ("{{DOCX_NAME}}", "{{DOCX_DATA}}", "{{COVER_DATA}}", "{{DESIGN_BODY}}")
-    if any(page.count(tag) != 1 for tag in slots):
+    if any(page.count(tag) != 1 for tag in SLOTS):
         raise ValueError("预览模板缺少文件位置")
     return page
 
 
 def blank_page():
     page = template()
-    for tag in ("{{DOCX_NAME}}", "{{DOCX_DATA}}", "{{COVER_DATA}}", "{{DESIGN_BODY}}"):
+    for tag in SLOTS:
         page = page.replace(tag, "")
     return page
 
 
-def write_preview(word, dest, *, cover=None, plan=None):
-    word, dest = Path(word), Path(dest)
-    if word.suffix.lower() != ".docx" or dest.suffix.lower() != ".html":
-        raise ValueError("输入文件应为 .docx，输出文件应为 .html")
-    if dest.resolve() in (word.resolve(), TEMPLATE.resolve()) or (
-        cover and dest.resolve() == Path(cover).resolve()
-    ):
-        raise ValueError("输出路径不能覆盖原稿或预览模板")
-    if word.stat().st_size > MAX_BYTES:
-        raise ValueError("Word 文件超过 50 MB，请先压缩配图")
+def _encode_word(word, limit):
+    if word is None:
+        return "", ""
+    word = Path(word)
+    if word.suffix.lower() != ".docx":
+        raise ValueError("输入文件应为 .docx")
+    if word.stat().st_size > limit:
+        raise ValueError(f"Word 文件超过 {limit // 1024 // 1024} MB，请先压缩配图")
     try:
         with ZipFile(word) as package:
             if "word/document.xml" not in package.namelist():
                 raise ValueError("找不到 Word 正文")
     except BadZipFile as exc:
         raise ValueError("请使用未加密的 .docx 文件") from exc
-    # Base64-encode both fields so no part of an untrusted name becomes HTML.
+    # Neither a filename nor any user-controlled document bytes become markup.
+    return b64encode(word.name.encode()).decode("ascii"), b64encode(word.read_bytes()).decode("ascii")
+
+
+def write_preview(word, dest, *, cover=None, plan=None, light=None):
+    word, dest = Path(word), Path(dest)
+    if dest.suffix.lower() != ".html":
+        raise ValueError("输出文件应为 .html")
+    if any(src and dest.resolve() == Path(src).resolve() for src in (word, light, cover, TEMPLATE)):
+        raise ValueError("输出路径不能覆盖原稿或预览模板")
+    name, data = _encode_word(word, MAX_BYTES)
+    light_name, light_data = _encode_word(light, MAX_COMPANION_BYTES)
     page = template()
     cover_data = ""
     if cover:
@@ -58,8 +70,8 @@ def write_preview(word, dest, *, cover=None, plan=None):
             raise ValueError("请使用左横右方的 3.35 比 1 拼接封面")
         cover_data = b64encode(raw).decode("ascii")
     page = page.replace("{{COVER_DATA}}", cover_data)
-    page = page.replace("{{DOCX_NAME}}", b64encode(word.name.encode()).decode("ascii"))
-    page = page.replace("{{DOCX_DATA}}", b64encode(word.read_bytes()).decode("ascii"))
+    page = page.replace("{{DOCX_NAME}}", name).replace("{{DOCX_DATA}}", data)
+    page = page.replace("{{LIGHT_NAME}}", light_name).replace("{{LIGHT_DATA}}", light_data)
     design = ""
     if plan is not None:
         from .layout import html_page
@@ -76,10 +88,11 @@ def main():
     parser.add_argument("--blank", type=Path, metavar="HTML", help="导出不含任何稿件的离线工具")
     parser.add_argument("dest", type=Path, nargs="?")
     parser.add_argument("--cover", type=Path, help="左横右方的拼接封面 PNG")
+    parser.add_argument("--light", type=Path, help="配对的轻量 Word，可在离线页内切换（最多 8 MB）")
     args = parser.parse_args()
     try:
         if args.blank:
-            if (args.word or args.dest or args.cover or args.blank.suffix.lower() != ".html"
+            if (args.word or args.dest or args.cover or args.light or args.blank.suffix.lower() != ".html"
                     or args.blank.resolve() == TEMPLATE.resolve()):
                 parser.error("请单独提供 --blank 新文件名.html")
             args.blank.parent.mkdir(parents=True, exist_ok=True)
@@ -88,7 +101,8 @@ def main():
             return
         if not args.word:
             parser.error("请提供 .docx 文件或 --blank 输出文件名.html")
-        print(write_preview(args.word, args.dest or args.word.with_suffix(".预览.html"), cover=args.cover))
+        print(write_preview(args.word, args.dest or args.word.with_suffix(".预览.html"),
+                            cover=args.cover, light=args.light))
     except (ValueError, OSError) as exc:
         parser.error(str(exc))
 

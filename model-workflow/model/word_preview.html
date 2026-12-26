@@ -58,16 +58,18 @@ aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(
 .measure{display:flex;align-items:center;gap:12px;justify-content:space-between;color:#64756f;font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}
 .measure .ruler{flex:1;height:5px;background:linear-gradient(#becadd,#becadd) 0 2px/100% 1px no-repeat;border-inline:1px solid #becadd}
 #article{background:white;box-shadow:0 0 0 1px #dce4de,0 9px 30px #1e3f7410;display:flex;flex-direction:column;padding:16px 26px;color:#3e3e3e;font:400 15px/1.6 "Noto Sans CJK SC","Helvetica Neue",Helvetica,"Hiragino Sans GB","Microsoft YaHei","Apple Color Emoji","Emoji Symbols Font","Segoe UI Symbol",Arial,sans-serif;letter-spacing:2px;overflow-wrap:break-word;text-align:left;min-height:160px}
-#article.roomy{line-height:1.8;letter-spacing:1px}
+#article{padding-inline:calc(16px + var(--edge,10px));font-size:var(--body,15px);line-height:var(--lead,1.6);letter-spacing:var(--track,2px)}
 #article>*{scroll-margin-top:calc(var(--head) + 22px)}
 #article :is(h1,h2,h3,p){font-weight:400;white-space:pre-line}
 #article h1{font-size:27px}
 #article h2{font-size:21px}
 /* The observed Word importer folds Heading 3 into the surrounding body text. */
-#article h3{font-size:15px}
+#article h3{font-size:inherit}
 #article.emphasis h3{font-size:18px}
-#article :is(p,h3)+:is(p,h3){margin-top:8px}
-#article p.quote{margin-top:0;padding-left:2em}
+/* In the editor, paragraph spacing applies inside a text box. A new box
+   starts flush against its neighbour. Only the first line of a quote moves. */
+#article .continued{margin-top:var(--paragraph,8px)}
+#article p.quote{text-indent:2em}
 #article figure{padding:10px 0}
 #article img{display:block;height:auto;width:100%}
 #article.emphasis span{color:var(--color,inherit);font-weight:var(--bold,inherit)}
@@ -200,6 +202,60 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 #design .docx-ref [data-kind=quote]{padding-left:12px;border-left:3px solid #9fb4a9}
 #design .docx-ref [data-kind=paragraph] span{font-weight:var(--bold,inherit)}
 #design article[data-reader] [data-kind=rule] img{width:94%;margin:18px auto 12px}
+#paperTools{width:min(94%,var(--width));display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#47685c;font-size:12px}
+#variants{background:#e6ede6;padding:3px;width:139px;margin:0}
+#variants button{font-size:12px;min-height:27px;padding:2px 6px;white-space:nowrap}
+#boxToggle,#assetToggle{padding:4px 7px;background:white;border:1px solid #dce4de;border-radius:7px;min-height:31px}
+#boxToggle{margin-left:auto}
+#boxToggle[aria-pressed=true]{background:#d7ebe1;border-color:#92beac;color:#135443}
+#assetToggle svg{width:15px;height:15px}
+#paperTools [aria-pressed=true]{font-weight:650}
+.design-only :is(#boxToggle,#assetToggle,#photoNote){display:none}
+.design-only #paperTools:has(#variants[hidden]){display:none}
+#photoNote{display:flex;justify-content:space-between;gap:5px;margin-bottom:0;color:#64756f;font-size:12px;line-height:1.55}
+#photoNote button{white-space:nowrap;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+#photoNote.warn,#photoNote.warn button{color:#95411f}
+#variantHint{font-size:12px;color:var(--mute);margin-top:10px}
+#article .lost{background:#e4e8eb;color:#535f6c;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;width:min(100%,320px);aspect-ratio:1;margin:auto;font:13px/1.6 var(--sans);letter-spacing:0;text-align:center}
+#article .lost svg{color:#a2abb3;width:48px;height:48px;stroke-width:1.15}
+#article .lost small{font:12px/1.5 var(--sans);color:#636f7a}
+@media screen{
+ #article.boxes>[data-box]{position:relative;background:#ebf6ef;box-shadow:-3px 0 #54937a}
+ #article.boxes>[data-alt]{background:#eef2fa;box-shadow:-3px 0 #7894b8}
+ #article.boxes>[data-box]:not(.continued):before{content:attr(data-box);position:absolute;top:4px;right:calc(100% + 5px);color:#34735b;font:10px/15px var(--sans);letter-spacing:0;text-indent:0;text-align:right}
+ #article.boxes>.continued:before{content:"";position:absolute;bottom:100%;left:0;right:0;height:var(--paragraph,8px);background:inherit;box-shadow:inherit}
+}
+#imageBox{width:min(94%,565px);padding:22px;background:white}
+#imageBox h2 button{font-size:20px;width:32px;height:32px;border-radius:50%;background:var(--soft)}
+#imageBox .hint{margin-top:5px}
+#photoActions{margin:16px 0 10px}
+#slots{display:grid}
+.slot{display:grid;grid-template-columns:58px minmax(0,1fr) auto;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding:11px 0}
+.slot img{width:58px;height:52px;object-fit:contain;background:#f6f7f3;border-radius:6px}
+.slot .locate{display:block;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:600;text-align:left;font-size:13px}
+.slot span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.slot a{font-size:12px;color:var(--blue);text-underline-offset:3px}
+.slot label{font-size:13px;cursor:pointer;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.slot input{width:16px;height:16px;margin:0;accent-color:var(--blue)}
+.slot:has(:checked) label{color:#974420}
+.imageFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0 0;position:sticky;bottom:-22px;background:white}
+.imageFoot span{font-size:13px}
+.imageFoot{flex-wrap:wrap;gap:6px}
+#packPics{font-size:13px;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+#packError{font-size:13px;color:#963700}
+@media(max-width:490px){.imageFoot span{flex-basis:100%;font-size:12px}}
+#formatEdit summary{font-size:12px;color:var(--blue);cursor:pointer;margin-top:8px}
+.tuning{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:11px;font-size:12px}
+.tuning input{display:block;width:100%;margin-top:4px;padding:5px 3px 5px 7px;font:13px/20px var(--sans);border:1px solid var(--line);border-radius:6px;background:white;color:inherit}
+.tuning button{align-self:end;min-height:32px;color:var(--blue)}
+#formatEdit>button{margin-top:8px;font-size:12px;color:var(--blue)}
+@media(max-width:490px){
+ #paperTools{gap:4px}#photoNote{width:min(94%,var(--width))}
+ #variants{width:118px}#boxToggle,#assetToggle{padding-inline:5px}#assetToggle svg{display:none}
+ #imageBox{padding:15px}.slot{grid-template-columns:42px minmax(0,1fr) auto;gap:8px}.slot img{width:42px;height:46px}
+ .imageFoot{bottom:-15px}
+}
+@media print{#paperTools,#photoNote{display:none}}
 </style>
 </head>
 <body>
@@ -211,7 +267,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
   <input id="picker" type="file" accept=".docx" hidden>
   <button class="button" id="showCover" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 5-5 5 5"/></svg>看封面</button>
   <button class="button" id="choose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18V5h7l2 3h9v4M3 19h16l3-8H6l-3 8Z"/></svg>打开 Word</button>
-  <a class="button primary" id="download" download hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>下载<span class="desktop">原稿</span></span></a>
+  <a class="button primary" id="download" download hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>下载<span class="desktop" id="downloadName">原稿</span></span></a>
 </header>
 <main>
   <aside id="settings" aria-label="预览设置">
@@ -221,6 +277,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
           <div class="file-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h9l5 5v15H5ZM13 2v6h6M8 12h8M8 16h6"/></svg></div>
           <div><h2 id="filename">等待打开 Word</h2><div class="muted" id="stats">支持 .docx 文件</div></div>
         </div>
+        <p id="variantHint" hidden></p>
         <button id="follow" hidden class="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11A8 8 0 0 0 6 6L3 9m0-6v6h6M4 13a8 8 0 0 0 14 5l3-3m0 6v-6h-6"/></svg><span>选择文件并跟随保存</span></button>
         <p class="hint" id="followTip">将 Word 拖到页面即可换稿。文件只在本机处理。</p>
         <button id="restore" hidden>回到内置稿件</button>
@@ -243,10 +300,22 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
         <p class="hint" id="readerTip"></p>
       </div>
       <section>
-        <h2 class="side-title">基础格式<span>行距 · 字距</span></h2>
+        <h2 class="side-title">基础格式<span id="typeSummary">15 px 正文</span></h2>
         <div class="segment" role="group" aria-label="基础格式" id="spacing">
-          <button aria-pressed="true">1.6 倍 · 2 px</button><button aria-pressed="false">1.8 倍 · 1 px</button>
+          <button aria-pressed="true">常用</button><button aria-pressed="false">访客</button><button aria-pressed="false">宽松</button>
         </div>
+        <details id="formatEdit">
+          <summary id="formatSummary">行距、字距和页边距</summary>
+          <div class="tuning">
+            <label>字号<input id="bodySize" type="number" min="10" max="28" value="15"></label>
+            <label>行距倍数<input id="lineHeight" type="number" min="1" max="3" step="0.1" value="1.6"></label>
+            <label>字距<input id="charSpace" type="number" min="0" max="8" step="0.5" value="2"></label>
+            <label>段落间距<input id="paraGap" type="number" min="0" max="40" value="8"></label>
+            <label>页边距<input id="pageEdge" type="number" min="0" max="50" value="10"></label>
+            <button id="resetType" type="button">重置</button>
+          </div>
+          <p class="hint">照秀米正文底部的「基础格式」填写。除行距外，单位为像素。</p>
+        </details>
       </section>
       <section>
         <h2 class="side-title">显示方式</h2>
@@ -279,7 +348,15 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
       <button data-view="design" aria-pressed="false">设计稿</button>
       <button data-view="both" aria-pressed="false">并排对照</button>
     </div>
+    <div id="paperTools" hidden>
+      <div class="segment" id="variants" role="group" aria-label="切换 Word 版本" hidden>
+        <button id="orig" aria-pressed="true">原稿</button><button id="lite" aria-pressed="false">轻量稿</button>
+      </div>
+      <button id="boxToggle" aria-pressed="false" title="在导入预估中标出可能合并的文字框"></button>
+      <button id="assetToggle" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m3 17 5-4 3 2 5-5 5 5"/></svg>核图与补图</button>
+    </div>
     <div class="measure" id="measure" hidden><span id="viewTitle">秀米导入预估</span><span class="ruler"></span><span id="history" hidden>历史试稿 · 活动已结束</span><span id="size"></span></div>
+    <div id="photoNote" hidden><span id="photoStatus" aria-live="polite"></span><button id="quickMissing"></button></div>
     <div class="warning" id="notice" hidden></div>
     <div id="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><h2>打开一篇图文稿</h2><p>把 .docx 拖到这里，或点击右上角「打开 Word」</p></div>
     <div id="proofViews" hidden>
@@ -311,8 +388,19 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
   <input type="file" id="coverFile" accept="image/png,image/jpeg" hidden>
   <div class="cover-actions"><button class="button" id="chooseCover">选择拼接图</button><a class="button primary" id="saveCover" hidden download>下载双图封面</a></div>
 </dialog>
+<dialog id="imageBox" aria-labelledby="imageHeading">
+  <h2 id="imageHeading">核图与补图<button id="closeImages" aria-label="关闭核图窗口">×</button></h2>
+  <p class="hint">勾选「缺图」模拟秀米灰框，点图名定位。补图包按图位编号，同一图片只放一份，清单含相邻段落的短摘录。</p>
+  <div class="segment" id="photoActions" role="group" aria-label="缺图模拟">
+    <button data-pick="none">全部显示</button><button data-pick="marks">仅分隔缺图</button><button data-pick="all">全部缺图</button>
+  </div>
+  <div id="slots"></div>
+  <p id="packError" role="alert" hidden>补图包生成失败，可用每张图片下方的下载链接。</p>
+  <div class="imageFoot"><span id="slotStats" aria-live="polite"></span><button id="packPics">下载补图包 ↓</button><button class="button primary" id="seeImages">查看预估</button></div>
+</dialog>
 <template id="designPayload">{{DESIGN_BODY}}</template>
 <script id="coverPayload" type="application/octet-stream">{{COVER_DATA}}</script>
+<script id="litePayload" type="application/octet-stream" data-name="{{LIGHT_NAME}}">{{LIGHT_DATA}}</script>
 <script id="payload" type="application/octet-stream" data-name="{{DOCX_NAME}}">{{DOCX_DATA}}</script>
 <script>
 'use strict';
@@ -491,8 +579,9 @@ function under(el, limit, names) {
 }
 
 // Keep page changes atomic. If a save is incomplete, leave the last good preview visible.
-let sample = null, active = null, generation = 0, nav = [], watch = null, polling = false;
+let sample = null, companion = null, active = null, generation = 0, nav = [], watch = null, polling = false;
 let view = 'word', checksPending = false, peers = [];
+let slots = [], simulation = 'none';
 const spacious = matchMedia('(min-width: 1011px)');
 let toast, resizeQueued = false, jumpTarget = null;
 const article = $('article');
@@ -615,13 +704,23 @@ function bindDesign(enabled, keep) {
   const lastView = view, lastStyle = $('readerChoice').value;
   const tpl = $('designPayload').content;
   const pics = [...article.querySelectorAll('img')];
-  const ready = enabled && !!tpl.querySelector('article') && tpl.querySelectorAll('img').length === pics.length;
+  const lite = enabled && !$('variants').hidden && $('lite').getAttribute('aria-pressed') === 'true';
+  const clone = enabled && tpl.querySelector('article') ? tpl.cloneNode(true) : null;
+  if (clone && lite) {
+    // Keep section numbers, captions and position mapping for the second file.
+    // No URL or picture from the full size DOCX is reused here.
+    for (const el of clone.querySelectorAll('[data-kind=ornament],[data-kind=rule]')) {
+      el.replaceChildren(el.dataset.kind === 'ornament' ? '·　·　·' : '——');
+      el.classList.add('textMark');
+      el.style.textAlign = 'center';
+    }
+  }
+  const ready = clone && clone.querySelectorAll('img').length === pics.length;
   $('design').replaceChildren();
   $('viewTabs').hidden = $('tryStyles').hidden = false;
   $('readerChoice').firstElementChild.textContent = ready ? '原设计稿' : '文档基础排版';
   $('readerChoice').value = keep ? lastStyle : (ready ? '' : 'campus');
   if (ready) {
-    const clone = tpl.cloneNode(true);
     clone.querySelectorAll('img').forEach((el,i) => {el.src = pics[i].src;});
     $('design').append(clone);
   } else {
@@ -632,13 +731,15 @@ function bindDesign(enabled, keep) {
   // Solid-line dividers without an embedded PNG have no paragraph in Word.
   peers = [];
   for (const block of root.querySelectorAll('[data-kind]')) {
-    if (block.dataset.kind === 'rule' && !block.querySelector('img')) {block.removeAttribute('data-kind');continue;}
+    if (block.dataset.kind === 'rule' && !block.querySelector('img') && !block.classList.contains('textMark')) {
+      block.removeAttribute('data-kind');continue;
+    }
     const i = peers.length;
     if (article.children[i]) article.children[i].dataset.position = block.dataset.position = i;
     peers.push(block);
   }
   styleProof();
-  setView(keep ? lastView : (enabled && location.hash === '#compare' && spacious.matches ? 'both' : 'word'));
+  setView(keep ? lastView : (enabled && initial.has('compare') && spacious.matches ? 'both' : 'word'));
 }
 function setView(next) {
   view = next === 'both' && !spacious.matches ? 'word' : next;
@@ -674,10 +775,36 @@ function positions(children) {
     const btn = node('button',label);
     btn.append(node('span',offset+' px'));
     btn.title = '定位到'+label+'段落';
+    const delta = slots.reduce((value,s) => {
+      if (!s.check.checked || !(s.el.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) return value;
+      return value + s.placeholder.getBoundingClientRect().height - s.el.clientWidth * s.height / s.width;
+    },0);
+    if (Math.round(delta)) {
+      const change = node('span',(delta>0?'+':'') + Math.round(delta) + ' px');
+      change.style.color = '#99471d';
+      btn.title += '，下行表示相对本地图片完整时的变化';
+      btn.append(change);
+    }
     btn.onclick = () => pointTo(el);
     panel.append(btn);
   }
   $('positions').hidden = !panel.children.length;
+}
+// Measure the actual tail of a heading. A two-line heading can still leave a
+// single Han character on the last line. Ignore punctuation and whitespace.
+function singleTail(el) {
+  const range=document.createRange(), tail=[];
+  for (let span=el.lastElementChild; span && tail.length<2; span=span.previousElementSibling) {
+    const text=span.firstChild;
+    if (!text || text.nodeType!==Node.TEXT_NODE) continue;
+    const letters=[...text.data.matchAll(/[\p{Letter}\p{Number}]/gu)];
+    while (letters.length && tail.length<2) {
+      const m=letters.pop();
+      range.setStart(text,m.index);range.setEnd(text,m.index + m[0].length);
+      tail.push(range.getBoundingClientRect().top);
+    }
+  }
+  return tail.length===2 && tail[0]-tail[1] > parseFloat(getComputedStyle(el).lineHeight)*0.5;
 }
 function queueChecks() {
   if (checksPending || article.hidden || view === 'design') return;
@@ -706,12 +833,14 @@ function queueChecks() {
       const lines = Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
       if (el.tagName === 'P' && lines > 6) flag('超过六行的段落',el);
       if (/^H[12]$/.test(el.tagName) && lines > 2) flag('标题超过两行',el);
+      if (/^H[12]$/.test(el.tagName) && lines > 1 && singleTail(el)) flag('标题末行仅一字',el);
       if (el.scrollWidth > el.clientWidth + 1) flag('超出阅读宽度',el);
       if (el.querySelector('span[style*="--bold: 650"]') && el.tagName === 'P') flag('加粗可能丢失',el,true);
     }
     $('checkCount').textContent = flags.size ? flags.size + ' 类提示' : '未见异常';
     $('checkTip').textContent = '配图 ' + art + ' 处，分隔图 ' + marks + ' 处。' +
-      (flags.size ? '点击提示逐处核对。' : '请在发布前核对活动事实。');
+      (slots.some(s=>s.check.checked) ? '橙色数值为缺图引起的位置变化。' :
+       flags.size ? '点击提示逐处核对。' : '请在发布前核对活动事实。');
     const panel = $('flags');
     panel.replaceChildren();
     for (const {name,items,info} of flags.values()) {
@@ -798,7 +927,7 @@ async function exportLong(design=false) {
     const png = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
     if (!png) throw Error();
     const link = node('a');
-    link.download = (design?'设计试排-':'阅读预估-')+ Math.round(box.width)+'px.png';
+    link.download = (design?'设计试排-':slots.some(s=>s.check.checked)?'缺图模拟-':'阅读预估-')+ Math.round(box.width)+'px.png';
     link.href = URL.createObjectURL(png); link.click();
     setTimeout(() => URL.revokeObjectURL(link.href),30000);
     status('已生成'+(design?'设计':'预估')+'长图，导入秀米请使用原 Word。');
@@ -815,7 +944,7 @@ function showMode(emphasis) {
   $('wordView').firstElementChild.firstChild.textContent = emphasis ? 'Word 强调对照' : 'Word 导入预估';
   $('modeTip').textContent = emphasis ?
     '显示 Word 里的文字颜色和加粗，方便对照。秀米可能清除这些格式。' :
-    '按秀米样稿估算。三级标题按正文显示，链接只保留文字。定稿后再导入核对。';
+    '按秀米编辑区估算。三级标题按正文显示，链接只保留文字。上传结果请在秀米核对。';
 }
 function wireSegments(id, action) {
   const group = $(id);
@@ -901,8 +1030,178 @@ function followUI() {
     supported ? '拖入 Word 可换稿。反复修改时，选择本地原稿即可同步预览。' :
     '将 Word 拖到页面即可换稿。若要自动跟随保存，可用新版 Edge 打开。';
 }
-function paint(doc, file, urls, docUrl, keep) {
+// The Word importer joins ordinary paragraphs with the same alignment and
+// indentation. Headings, images and quotations in our fixture start a new box.
+function textBoxes() {
+  let count = 0, last = '';
+  for (const el of article.children) {
+    if (el.tagName === 'FIGURE') { last=''; continue; }
+    const key = /^H[12]$/.test(el.tagName) ? '' :
+      (el.style.textAlign || 'left') + (el.classList.contains('quote') ? '-quote' : '');
+    if (key && key === last) el.classList.add('continued');
+    else count++;
+    last = key;
+    el.dataset.box = count;
+    if (count%2===0) el.dataset.alt = '';
+  }
+  $('boxToggle').textContent = '约 ' + count + ' 个文本框';
+  $('boxToggle').setAttribute('aria-label','标出文本框，预计 '+count+' 个');
+  $('boxToggle').hidden = !count;
+}
+$('boxToggle').onclick = () => {
+  const visible = article.classList.toggle('boxes');
+  $('boxToggle').setAttribute('aria-pressed',String(visible));
+  status(visible?'同色相邻段落预计在同一个文本框内。长图不含分框标记。':'已隐藏文本框标记');
+};
+function bytesLabel(n) {
+  return n >= 1000000 ? (n/1000000).toFixed(2)+' MB' : Math.max(1,Math.round(n/1000))+' KB';
+}
+function pictureSlot(el, b, data, size) {
+  const number = slots.length+1, img = el.querySelector('img');
+  const mark = /^(章节分隔|分隔线)$/.test(b.alt);
+  const check = node('input'); check.type = 'checkbox';
+  const title = number + ' · ' + b.alt;
+  check.setAttribute('aria-label',title+' 模拟缺图');
+  const row = node('div'), info = node('div'), label = node('label');
+  const jump = node('button',title), save = node('a','下载补图 ↓');
+  const ext = data.type.split('/')[1].replace('jpeg','jpg');
+  row.className = 'slot'; jump.className='locate'; jump.title=title;
+  jump.onclick = () => { $('imageBox').close(); pointTo(el); };
+  save.href = img.src;
+  save.download = '图'+String(number).padStart(2,'0')+'-'+(mark?'分隔':'配图')+'.'+ext;
+  info.append(jump,node('span',size.width+' × '+size.height+' · '+ext.toUpperCase()+' · '+bytesLabel(data.size)),save);
+  label.append(check,'缺图');
+  const thumb = img.cloneNode(); thumb.alt='';
+  row.append(thumb,info,label);
+  $('slots').append(row);
+  const placeholder = node('div');
+  placeholder.className='lost';
+  placeholder.append($('assetToggle').firstElementChild.cloneNode(true),
+    node('span','图 '+number+' · 缺图模拟'),node('small',mark?'分隔图未显示':'配图未显示'));
+  check.onchange = () => applyPictures('custom');
+  slots.push({el,img,check,mark,placeholder,data,number,filename:save.download,...size});
+}
+// A small, flat ZIP of the already decoded media. Names are generated locally
+// and never taken from untrusted relationship paths or Word picture captions.
+const utf = new TextEncoder();
+const crcTable = Uint32Array.from({length:256},(_,n)=>{
+  for(let i=0;i<8;i++) n=(n>>>1) ^ (n&1 ? 0xedb88320 : 0);
+  return n;
+});
+async function pictureArchive(files) {
+  const local=[], directory=[];
+  let offset=0,dirSize=0;
+  function header(length) {
+    const v=new DataView(new ArrayBuffer(length));
+    let i=0;
+    const word=n=>{v.setUint16(i,n,true);i+=2;};
+    const dword=n=>{v.setUint32(i,n,true);i+=4;};
+    return {data:v.buffer,word,dword};
+  }
+  for(const [filename,blob] of files) {
+    const name=utf.encode(filename), bytes=new Uint8Array(await blob.arrayBuffer());
+    let crc=0xffffffff;
+    for(const b of bytes) crc=(crc>>>8)^crcTable[(crc^b)&255];
+    const l=header(30),d=header(46);
+    l.dword(0x04034b50);d.dword(0x02014b50);d.word(20);
+    for(const h of [l,d]) {
+      h.word(20);h.word(0x800);h.word(0);h.word(0);h.word(33);
+      h.dword(~crc);h.dword(blob.size);h.dword(blob.size);h.word(name.length);h.word(0);
+    }
+    d.word(0);d.word(0);d.word(0);d.dword(0);d.dword(offset);
+    local.push(l.data,name,blob);directory.push(d.data,name);
+    dirSize+=46+name.length;offset+=30+name.length+blob.size;
+  }
+  const end=header(22);
+  end.dword(0x06054b50);end.word(0);end.word(0);
+  end.word(files.size);end.word(files.size);end.dword(dirSize);end.dword(offset);end.word(0);
+  return new Blob([...local,...directory,end.data],{type:'application/zip'});
+}
+$('packPics').onclick=async()=>{
+  const selected=slots.filter(s=>s.check.checked);
+  const files=new Map(),unique=new Map(),lines=['按 Word 正文顺序补图。相同的图片只收录一次。',''];
+  const run=generation, btn=$('packPics');
+  btn.disabled=true;
+  $('packError').hidden=true;
+  try {
+    for (const s of selected.length ? selected : slots) {
+      if (!unique.has(s.data)) {
+        unique.set(s.data,s.filename);
+        files.set(s.filename,s.data);
+      }
+      let prev=s.el.previousElementSibling;
+      while(prev && prev.tagName==='FIGURE') prev=prev.previousElementSibling;
+      const excerpt=prev?.textContent.trim().replace(/\s+/g,' ').slice(0,32);
+      lines.push('图 '+s.number+'　'+unique.get(s.data)+'　'+(excerpt?'在「'+excerpt+'」段后':'正文开头'));
+    }
+    files.set('图位清单.txt',new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain'}));
+    const zip=await pictureArchive(files);
+    if (run!==generation) return;
+    const a=node('a');a.download='秀米补图包.zip';a.href=URL.createObjectURL(zip);a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  } catch { $('packError').hidden=false; }
+  finally { btn.disabled=false; }
+};
+function applyPictures(mode) {
+  let lost=0;
+  for (const s of slots) {
+    if (mode !== 'custom') s.check.checked = mode === 'all' || (mode === 'marks' && s.mark);
+    s.img.hidden = s.check.checked;
+    if (s.check.checked) {lost++;s.el.append(s.placeholder);}
+    else s.placeholder.remove();
+  }
+  simulation = !lost ? 'none' : lost === slots.length ? 'all' :
+    slots.every(s=>s.check.checked === s.mark) ? 'marks' : 'custom';
+  const n = slots.length;
+  $('photoNote').hidden = $('assetToggle').hidden = !n;
+  $('photoNote').classList.toggle('warn',!!lost);
+  $('photoStatus').textContent = lost ? '模拟缺图 '+lost+' / '+n+' 处 · 灰框最大 320 px' :
+    '本地图 '+n+' 处 · 未核验上传';
+  $('quickMissing').textContent = lost ? '恢复本地图' : '模拟全部缺图';
+  $('slotStats').textContent = '共 '+n+' 处，模拟缺图 '+lost+' 处';
+  $('packPics').textContent = lost ? '打包所选补图 ↓' : '打包全部图片 ↓';
+  $('packPics').title = '包含原图和图位清单。清单含图片前方的短段落摘录。';
+  $('packError').hidden=true;
+  for (const b of $('photoActions').children) {
+    b.hidden = b.dataset.pick === 'marks' && (!slots.some(s=>s.mark) || slots.every(s=>s.mark));
+    b.setAttribute('aria-pressed',String(b.dataset.pick===simulation));
+  }
+  queueChecks();
+}
+function changePictures(mode) {
+  const pos=recordPosition();
+  applyPictures(mode);
+  restorePosition(pos); highlight();
+}
+$('assetToggle').onclick=()=>$('imageBox').showModal();
+$('closeImages').onclick=$('seeImages').onclick=()=>$('imageBox').close();
+$('quickMissing').onclick=()=>changePictures(simulation==='none'?'all':'none');
+for(const b of $('photoActions').children) b.onclick=()=>changePictures(b.dataset.pick);
+
+const initial = new Set(location.hash.slice(1).split(/[+&,]/));
+function syncVersion(file) {
+  const paired = !!companion && (file===sample || file===companion);
+  $('variants').hidden = $('variantHint').hidden = !paired;
+  $('orig').setAttribute('aria-pressed',String(file===sample));
+  $('lite').setAttribute('aria-pressed',String(file===companion));
+  $('downloadName').textContent=file===companion?'轻量稿':'原稿';
+  $('variantHint').textContent = bytesLabel(file.size) + (file===companion ?
+    ' · 文字分隔可编辑。请核对实际配图。' :
+    ' · 切换到轻量稿可减少分隔图。');
+}
+function switchVersion(file) {
+  if (!file || file===active?.file) return;
+  loadFile(file,null,true);
+}
+$('orig').onclick=()=>switchVersion(sample);
+$('lite').onclick=()=>switchVersion(companion);
+function paint(doc, file, urls, docUrl, keep, sizes) {
   const position = keep ? recordPosition() : null;
+  const internal = file===sample || file===companion;
+  // Retain a manual selection only on a reload of the same watched file.
+  const last = keep ? slots.filter(s=>!internal || !s.mark).map(s=>s.check.checked) : [];
+  const mode = keep ? simulation : internal && initial.has('missing') ? 'all' : 'none';
+  slots = []; $('slots').replaceChildren(); $('imageBox').close();
   const fragment = document.createDocumentFragment();
   const outline = document.createDocumentFragment(), choices = document.createDocumentFragment();
   nav = []; jumpTarget = null;
@@ -910,7 +1209,10 @@ function paint(doc, file, urls, docUrl, keep) {
     const el = node(b.tag);
     if (b.tag === 'figure') {
       const img = node('img');
+      const size = sizes.get(b.path);
+      img.width=size.width; img.height=size.height;
       img.alt = b.alt; img.src = urls.get(b.path); el.append(img);
+      pictureSlot(el,b,doc.images.get(b.path),size);
     } else {
       for (const r of b.spans) {
         const span = node('span',r.text);
@@ -937,8 +1239,12 @@ function paint(doc, file, urls, docUrl, keep) {
   $('empty').hidden = true;
   $('filename').textContent = file.name;
   $('proofViews').hidden = $('checks').hidden = false;
-  bindDesign(file === sample, keep);
-  queueChecks();
+  $('paperTools').hidden = false;
+  syncVersion(file);
+  bindDesign(internal, keep);
+  textBoxes();
+  if (mode==='custom') slots.filter(s=>!internal || !s.mark).forEach((s,i)=>{s.check.checked=!!last[i];});
+  applyPictures(mode);
   $('stats').textContent = doc.chars + ' 字符 · ' + doc.paragraphs + ' 段 · ' + doc.photos + ' 图';
   $('fields').hidden = !doc.title && !doc.summary;
   $('history').hidden = !doc.historical;
@@ -948,10 +1254,10 @@ function paint(doc, file, urls, docUrl, keep) {
   $('coverSummary').textContent = doc.summary;
   if (!keep) {
     $('coverBox').close();
-    resetCover(file === sample ? baseCover : null);
+    resetCover(internal ? baseCover : null);
   }
   $('download').download = file.name; $('download').href = docUrl;
-  $('restore').hidden = !sample || file === sample;
+  $('restore').hidden = !sample || internal;
   $('alerts').replaceChildren(...Array.from(doc.warnings,w => node('p',w)));
   $('alerts').hidden = !doc.warnings.size;
   $('notice').textContent = Array.from(doc.warnings).join('');
@@ -963,7 +1269,7 @@ function paint(doc, file, urls, docUrl, keep) {
 }
 async function loadFile(file, handle=null, keep=false) {
   const run = ++generation;
-  const urls = new Map();
+  const urls = new Map(), sizes = new Map();
   let docUrl;
   try {
     if (!/\.docx$/i.test(file.name)) throw new Error('请选择 .docx 文件。旧版 .doc 请先另存为 .docx。');
@@ -977,15 +1283,17 @@ async function loadFile(file, handle=null, keep=false) {
       try { await test.decode(); }
       catch { throw new Error('有配图无法打开，请在 Word 里换成 PNG 或 JPEG 后重试。'); }
       if (test.naturalWidth * test.naturalHeight > 48000000) throw new Error('配图像素过大，请先缩小图片。');
+      sizes.set(path,{width:test.naturalWidth,height:test.naturalHeight});
     }));
     if (run !== generation) {free(urls.values()); return false;}
     docUrl = URL.createObjectURL(new Blob([buffer],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}));
-    paint(doc,file,urls,docUrl,keep);
+    paint(doc,file,urls,docUrl,keep,sizes);
     if (active) free(active.urls);
-    active = {urls:[...urls.values(),docUrl]};
+    active = {file,urls:[...urls.values(),docUrl]};
     watch = handle ? {handle, modified:file.lastModified, bytes:file.size, failures:0} : null;
     followUI();
-    if (keep) status('已同步最新保存的 Word');
+    if (keep && handle) status('已同步最新保存的 Word');
+    else if (keep) status((file===companion?'已切换到轻量稿':'已切换到原稿')+' · '+bytesLabel(file.size));
     else if (handle) status('已开始跟随保存');
     else $('result').hidden = true;
     return true;
@@ -1057,11 +1365,30 @@ wireSegments('modes',b => {
   showMode(b === $('modes').lastElementChild);
   restorePosition(pos);
 });
-wireSegments('spacing',b => {
+const formatFields=['bodySize','lineHeight','charSpace','paraGap','pageEdge'].map($);
+const presets=[[15,1.6,2,8,10],[16,1.6,0,0,0],[15,1.8,1,8,10]];
+function changeFormat(values) {
   const pos = recordPosition();
-  article.classList.toggle('roomy',b === $('spacing').lastElementChild);
-  restorePosition(pos);
-});
+  if (values) formatFields.forEach((field,i)=>field.value=values[i]);
+  if (!formatFields.every(field=>field.value && field.validity.valid)) return;
+  const v=formatFields.map(field=>field.valueAsNumber);
+  ['--body','--lead','--track','--paragraph','--edge'].forEach((key,i)=>{
+    article.style.setProperty(key,v[i]+(i===1?'':'px'));
+  });
+  [...$('spacing').children].forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(presets[i].every((n,j)=>n===v[j])));
+  });
+  $('typeSummary').textContent=v[0]+' px 正文';
+  $('formatSummary').textContent=v[1]+' 倍行距 · 字距 '+v[2]+' · 段距 '+v[3]+' · 边距 '+v[4];
+  restorePosition(pos);highlight();queueChecks();
+}
+wireSegments('spacing',b=>changeFormat(presets[[...$('spacing').children].indexOf(b)]));
+$('resetType').onclick=()=>changeFormat(presets[0]);
+for(const field of formatFields){
+  field.oninput=()=>changeFormat();
+  field.onchange=()=>{if (!field.value || !field.validity.valid) field.reportValidity();};
+  field.required=true;
+}
 wireSegments('widths',b => {
   const pos = recordPosition();
   document.documentElement.style.setProperty('--width', b.textContent + 'px');
@@ -1095,7 +1422,7 @@ function from64(text) {
   return out;
 }
 function init() {
-  showMode(false); followUI();
+  showMode(false); followUI(); changeFormat(presets[0]);
   const payload = $('payload');
   if (!payload.textContent || payload.textContent.startsWith('{')) return;
   try {
@@ -1107,7 +1434,12 @@ function init() {
     cover.remove();
     sample = new File([from64(payload.textContent)],name,{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
     payload.remove();
-    loadFile(sample);
+    const second=$('litePayload');
+    if (second.textContent && !second.textContent.startsWith('{')) {
+      companion=new File([from64(second.textContent)],utf8.decode(from64(second.dataset.name)),{type:sample.type});
+    }
+    second.remove();
+    loadFile(companion && initial.has('lite') ? companion : sample);
   } catch {status('内置稿件无法读取。请拖入原始 Word 文件。',true);}
 }
 init();

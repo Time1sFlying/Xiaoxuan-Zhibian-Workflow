@@ -15,13 +15,13 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from . import studio, materials, visual, painting, gallery
 from .layout import choose_layout
-from .word_preview import blank_page
+from .word_preview import LIGHT_WORD, blank_page
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT/'model-output'/'studio'
 FIELDS = ('account','name','date','place','detail','signup')
 FILES = {'hero':'hero.png','article':'图文预览.html','word':'秀米带图稿.docx','md':'秀米正文.md','report':'审核.json',
-         'proof':'Word导入预览.html',
+         'proof':'Word导入预览.html','lite':LIGHT_WORD,
          'poster':'海报与封面/海报.png','wide':'海报与封面/横封面.png',
          'square':'海报与封面/方封面.png','double':'海报与封面/双图封面.png'}
 
@@ -342,8 +342,10 @@ class Handler(BaseHTTPRequestHandler):
             file=folder/'秀米文字稿.docx'
         if not file.is_file():
             return self.send_error(404)
+        if kind in ('word', 'lite'):
+            return self.send(file.read_bytes(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         return self.send(file.read_bytes(),
-            {'article':'text/html; charset=utf-8','proof':'text/html; charset=utf-8','report':'application/json','word':'application/octet-stream','md':'text/plain; charset=utf-8'}.get(kind,'image/png'))
+            {'article':'text/html; charset=utf-8','proof':'text/html; charset=utf-8','report':'application/json','md':'text/plain; charset=utf-8'}.get(kind,'image/png'))
 
     def do_POST(self):
         if not self.valid() or self.headers.get('Origin')!='http://'+self.headers.get('Host'):

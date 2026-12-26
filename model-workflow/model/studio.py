@@ -13,7 +13,7 @@ from .handoff import write_index
 from .layout import export as export_layout
 from .review import COPY_FIELDS, check, validate
 from .style import advice, rank, retrieve
-from .word_preview import write_preview
+from .word_preview import LIGHT_WORD, MAX_COMPANION_BYTES, write_preview
 
 VERSION = "sqtp.draft.v1"
 ROLES = ("文案", "排版", "摄影", "审核", "责任编辑")
@@ -353,7 +353,8 @@ def package(
                 report["art_error"] = type(error).__name__
                 report["asset_notice"] = "推文已保留。主视觉生成失败，可用本地配图重排。"
                 art, posters = None, False
-        plan = export_layout(root, facts, copy, source, theme, art, insertions=insertions)
+        plan = export_layout(root, facts, copy, source, theme, art,
+                             insertions=insertions, notices=report["warnings"])
         ty = plan["typography"]
         report["manual"].append(
             f"设计稿正文 {ty['size']} px、行高 {ty['line_height']} 倍、字距 {ty['spacing']} px、"
@@ -378,12 +379,18 @@ def package(
             cover = root / "海报与封面/双图封面.png"
         word_path = root / ("秀米带图稿.docx" if report["layout"]["art"] else "秀米文字稿.docx")
         estimate = root / "Word导入预览.html"
+        light = root / LIGHT_WORD
+        if not light.is_file():
+            light = None
+        elif light.stat().st_size > MAX_COMPANION_BYTES:
+            report["manual"].append("轻量稿超过 8 MB，未内嵌第二份 Word。可拖入离线预览页单独查看。")
+            light = None
         try:
-            write_preview(word_path, estimate, cover=cover, plan=plan)
+            write_preview(word_path, estimate, cover=cover, plan=plan, light=light)
         except (ValueError, OSError):
             if cover is None:
                 raise
-            write_preview(word_path, estimate, plan=plan)
+            write_preview(word_path, estimate, plan=plan, light=light)
             report["warnings"].append("拼接封面嵌入失败，Word 预览仅显示正文。")
         (root / "标题摘要.txt").write_text(
             copy["title"] + "\n\n" + copy["summary"] + "\n", encoding="utf8"

@@ -8,6 +8,8 @@
 
 只想检查已有 Word 时，用新版 Edge 或 Chrome 打开[离线预览页](model/word_preview.html)，拖入 .docx 即可。单独分享空白工具请运行 `python3 -m model.word_preview --blank 离线试排工具.html`，生成的单文件内含样式且不带稿件。
 
+导入秀米前，先在预览页比较「原稿」和「轻量稿」。原稿保留装饰图，轻量稿改用可编辑的文字分隔。「核图与补图」可逐张模拟灰框，按需从 Word 取出配图和位置清单。页面只在本地读取材料，图片能否在秀米显示仍需实际核对。详见[试排说明](创作中心.md#秀米导入前怎么检查)。
+
 ## 先做一次长文案测试
 
 在本目录按[安装说明](model/接口约定.md)准备 Python 和 Node.js，然后运行 `python3 -m model.trial`。Windows 可用 `python -m model.trial`。命令会打印预览文件的路径。可加 `--article-only` 单独查看带图推文，或加 `--svg-only` 跳过 PNG 转换。

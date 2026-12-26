@@ -277,10 +277,11 @@ class Layout(unittest.TestCase):
         self.assertFalse(page.xpath("//script"))
         self.assertEqual(page.xpath("//h1/text()"), [self.answer["title"]])
         downloads = page.xpath("//a[@download]/@href")
-        self.assertEqual(len(downloads), 2)
-        self.assertTrue(downloads[1].startswith("data:text/markdown;charset=utf-8;base64,"))
+        self.assertEqual(len(downloads), 3)
+        self.assertEqual([unquote(x) for x in downloads[:2]], ["秀米文字稿.docx", "秀米轻量稿.docx"])
+        self.assertTrue(downloads[2].startswith("data:text/markdown;charset=utf-8;base64,"))
         self.assertEqual(
-            base64.b64decode(downloads[1].split(",")[1]), (out / "秀米正文.md").read_bytes()
+            base64.b64decode(downloads[2].split(",")[1]), (out / "秀米正文.md").read_bytes()
         )
         for uri in page.xpath("//@href|//@src"):
             if uri.startswith("data:"):

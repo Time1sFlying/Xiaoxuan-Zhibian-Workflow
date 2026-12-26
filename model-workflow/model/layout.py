@@ -430,8 +430,8 @@ def html_page(plan, art, divider_image=None, *, skeleton=False):
     )
 
 
-def export(folder, facts, copy, source, theme=None, art_path=None, *, insertions=()):
-    from .word import document, ornament
+def export(folder, facts, copy, source, theme=None, art_path=None, *, insertions=(), notices=None):
+    from .word import document, light_document, ornament
 
     art = load_art(art_path) if art_path else None
     plan = build(facts, copy, source, theme, art)
@@ -478,4 +478,13 @@ def export(folder, facts, copy, source, theme=None, art_path=None, *, insertions
     (folder / "图文预览.html").write_text(html_page(plan, images, divider_image), encoding="utf8")
     word = folder / ("秀米带图稿.docx" if pictures else "秀米文字稿.docx")
     document(plan, images, word, divider_image)
+    try:
+        light_document(plan, images, folder)
+    except Exception as exc:
+        # An optional image conversion must never discard a complete primary export.
+        if notices is None:
+            import warnings
+            warnings.warn(f"轻量 Word 生成失败，已保留原稿（{type(exc).__name__}）", stacklevel=2)
+        else:
+            notices.append(f"轻量 Word 生成失败，已保留原稿（{type(exc).__name__}）")
     return plan

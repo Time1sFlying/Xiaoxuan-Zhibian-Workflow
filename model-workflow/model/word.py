@@ -12,8 +12,49 @@ from docx.image.image import Image as WordImage
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
+from PIL import Image, ImageOps
 
 from .layout import plain
+from .word_preview import LIGHT_WORD
+
+COMPACT_FROM = 150_000
+
+
+def compact_picture(raw):
+    """Size a second Word copy for phones. Never recrop or overwrite an asset."""
+    if len(raw) < COMPACT_FROM:
+        return raw
+    with Image.open(BytesIO(raw)) as image:
+        if image.width * image.height > 48_000_000 or getattr(image, "is_animated", False):
+            return raw
+        oriented = ImageOps.exif_transpose(image)
+        oriented.thumbnail((1080, 1800), Image.Resampling.LANCZOS)
+        out = BytesIO()
+        if "A" in oriented.getbands() or "transparency" in oriented.info:
+            # Do not give transparent illustrations an opaque or black background.
+            oriented.save(out, "PNG", optimize=True)
+        else:
+            oriented.convert("RGB").save(out, "JPEG", quality=88, optimize=True)
+        packed = out.getvalue()
+        return packed if len(packed) < len(raw) else raw
+
+
+def light_document(plan, images, folder):
+    """Write the optional second DOCX only after rendering has succeeded."""
+    has_marks = any(b["type"] in ("rule", "ornament") for b in plan["blocks"])
+    if not has_marks and not any(a["bytes"] >= COMPACT_FROM for a in plan["assets"].values()):
+        return
+    stream = BytesIO()
+    document(plan, images, stream, light=True)
+    if not has_marks and stream.tell() >= (folder / "秀米带图稿.docx").stat().st_size:
+        return
+    target = folder / LIGHT_WORD
+    pending = target.with_suffix(".part")
+    try:
+        pending.write_bytes(stream.getbuffer())
+        pending.replace(target)
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 @lru_cache(maxsize=16)
@@ -63,7 +104,7 @@ def picture(p, data, inches, description):
     frame._inline.docPr.set("descr", description)
 
 
-def document(plan, art, dest, divider_image=None):
+def document(plan, art, dest, divider_image=None, *, light=False):
     doc = Document()
     sec = doc.sections[0]
     sec.page_width = Inches(8.5)
@@ -127,11 +168,20 @@ def document(plan, art, dest, divider_image=None):
             if journal:
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.keep_with_next = True
+        elif light and t in ("ornament", "rule"):
+            # A short, editable separator never turns into a square image placeholder.
+            p = doc.add_paragraph()
+            p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p.paragraph_format.keep_with_next = True
+            p.paragraph_format.space_before = Pt(4)
+            p.paragraph_format.space_after = Pt(2)
+            style_run(p.add_run("·　·　·" if t == "ornament" else "——"), ink, size=10)
         elif t in ("image", "ornament"):
             p = doc.add_paragraph()
             src = art[b["asset"]] if isinstance(art, dict) else art
             width = 4.05 if t == "ornament" else art_width
-            picture(p, base64.b64decode(src.split(",")[1], validate=True), width, b["alt"])
+            raw = base64.b64decode(src.split(",")[1], validate=True)
+            picture(p, compact_picture(raw) if light else raw, width, b["alt"])
             if index + 1 < len(blocks) and blocks[index + 1]["type"] == "caption":
                 p.paragraph_format.keep_with_next = True
                 p.paragraph_format.space_after = Pt(3)

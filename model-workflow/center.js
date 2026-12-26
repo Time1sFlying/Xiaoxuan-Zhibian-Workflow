@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
-const fields=['name','account','date','place','signup','detail']
+const fields=['name','account','date','place','signup','detail','audience','deadline']
+let creditCheck=false
 const store=JSON.parse(localStorage.studioHistory||'[]')
 let theme='auto', image='', current, busy=false
 function message(s){$('message').hidden=!s;$('message').textContent=s}
@@ -17,17 +18,20 @@ async function post(url,data){
 }
 function mode(){
  const on=$('mode').value==='预告'
- $('signupBox').hidden=!on;$('signup').required=false
+ $('signupBox').hidden=$('limitations').hidden=!on;$('signup').required=false
 }
 $('mode').onchange=mode
 function update(){
  const on=$('ai').checked
  $('state').textContent=on?'千问 Plus':'本地模板'
- $('hint').textContent=on?'提取时发送原文，生成时发送确认字段和风格要求。图片在本机处理，API 按量计费。':'仅按字段识别和模板排版。开启千问写作需配置百炼密钥。'
+ $('hint').textContent=on?'提取时发送原文，生成时发送确认字段和风格要求。图片在本机处理，API 按量计费。':'本机按规则提取资料、整理有编号的活动流程和选图，不调用大模型。'
 }
 $('ai').onchange=update
 function fill(data){
  for(const k of fields)$(k).value=data[k]||''
+ creditCheck=data.credit_check===true
+ $('intakeNote').textContent=(data.checks||[]).join('\n')
+ $('intakeNote').hidden=!$('intakeNote').textContent
  $('confirm').checked=false
 }
 $('create').oninput=e=>{if(e.target.id!=='confirm')$('confirm').checked=false}
@@ -63,7 +67,7 @@ function buttons(id,items,fn){
  $(id).append(b)
  }
 }
-buttons('themes',{auto:'✳  根据活动自动选款',garden:'花园手记',lake:'湖畔暮色',orbit:'星际轨道',festival:'缤纷庆典'},k=>theme=k)
+buttons('themes',{auto:'✳  根据活动自动选款',garden:'花园手记',lake:'湖畔暮色',orbit:'星际轨道',festival:'缤纷庆典',desk:'纸上时光'},k=>theme=k)
 $('themes').firstChild.click()
 for(const option of $('decoration').options)$('redecorate').append(option.cloneNode(true))
 buttons('tabs',{hero:'主视觉',poster:'海报',wide:'横封面',square:'方封面',double:'拼接封面'},(key,text)=>{
@@ -109,12 +113,22 @@ function show(){
  $('layoutNote').textContent=arrangement+'下方为设计稿。'+($('lite').hidden?'秀米可能简化底色和加粗。':'轻量稿用文字分隔，导入后请核对配图。')
  $('article').src=root+'article'
  $('title').textContent=current.copy.title;$('summary').textContent=current.copy.summary
+ $('options').textContent=(current.copy.title_options||[]).join('\n')
+ $('variants').hidden=!$('options').textContent
+ $('artText').value=current.artPrompt||''
+ $('artBrief').hidden=!current.artPrompt
+ $('copyArt').textContent='复制画面提示词'
+ $('artBrief').open=$('variants').open=false
  $('warnings').textContent=[...current.warnings,'请核对时间地点、图片授权和封面裁切。'].join('\n')
  const tabs=[...$('tabs').children]
  tabs.forEach((b,i)=>b.hidden=!has(['hero','poster','wide','square','double'][i]))
  const first=has('poster')?tabs[1]:tabs.find(b=>!b.hidden)
  $('art').hidden=$('saveArt').hidden=!first
  if(first)first.click()
+}
+$('copyArt').onclick=async()=>{
+ try{await navigator.clipboard.writeText($('artText').value);$('copyArt').textContent='已复制'}
+ catch{$('artText').select();$('copyArt').textContent='已选中，请手动复制'}
 }
 function historyList(){
  $('history').replaceChildren(...store.map(x=>new Option(x.copy.title+'　·　'+x.provider+(x.painted?' + 千问绘图':'')+'　'+x.time,x.id)))
@@ -181,6 +195,7 @@ $('create').onsubmit=e=>{
  run(async()=>{
  const facts=Object.fromEntries([...fields,'mode'].map(k=>[k,$(k).value.trim()]))
  facts.confirmed=$('confirm').checked
+ facts.credit_check=creditCheck
  const result=await post('/generate',{ai:$('ai').checked,layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme:$('paint').checked?'auto':theme,image:$('paint').checked?'':image,paint:$('paint').checked,direction:$('direction').value,facts})
  save(result)
  },$('paint').checked?'正在起草、核查并绘制主视觉，请勿重复提交…':'正在起草、核查并排版，请稍候…')

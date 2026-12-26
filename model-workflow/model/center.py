@@ -1,5 +1,5 @@
 """Serve only the editor and locally generated deliverables."""
-from . import bailian, drafts
+from . import bailian, drafts, editorial
 import base64
 import io
 import json
@@ -57,9 +57,22 @@ def extract(text, ai):
     vals=result['facts']
     if ai:
         vals=ask('提取原文中的主办方 account、活动名 name、完整时间 date、地点 place、活动内容 detail、报名方式 signup，返回 JSON 字符串字段，缺失或冲突留空。原文：'+text[:40000])
-    return {k:vals.get(k,'') if isinstance(vals.get(k),str) and k not in result['conflicts'] else '' for k in FIELDS}
+    fields={k:vals.get(k,'') if isinstance(vals.get(k),str) and k not in result['conflicts'] else '' for k in FIELDS}
+    # A model should not resolve conflicting eligibility/deadlines or turn staff counts into a quota.
+    fields.update({k:result['facts'].get(k, '') for k in editorial.EXTRA})
+    fields['credit_check']=any('问卷星' in message and '素拓网' in message for message in result['warnings'])
+    fields['checks']=[]
+    if fields['credit_check']:
+        fields['checks'].append(editorial.DUAL)
+    for key,label in editorial.EXTRA.items():
+        if key in result['conflicts']:
+            fields['checks'].append(label+'有多种写法，已留空，请核实。')
+    if editorial.is_past(dict(fields, mode='预告')):
+        fields['checks'].append('资料日期已过。选择预告时会标记为往期试稿。')
+    return fields
 
-def create(data):
+def create(data, *, store=None):
+    store=OUT if store is None else store
     f=data['facts']
     if f.get('confirmed') is not True:
         raise ValueError('请先核对资料')
@@ -67,6 +80,14 @@ def create(data):
     f={k:f.get(k,'') for k in (*FIELDS,'mode')}
     if f['mode']!='预告':
         f.pop('signup')
+    else:
+        for key in editorial.EXTRA:
+            value=drafts.line(data['facts'].get(key, ''))
+            if value:
+                f[key]=value
+                f.setdefault('required',[]).append(value)
+        if data['facts'].get('credit_check') is True:
+            f['credit_check']=True
     f.update(event_id=event,confirmed=True,review_mode="draft",credits=data.get('credits',{}))
     notes=[]
     if not drafts.line(f['name']):
@@ -82,20 +103,22 @@ def create(data):
             notes.append(label+'尚待确认，请在发布前补齐。')
     if not f['account']:
         f['account']='主办单位待确认'
+    if editorial.is_past(f):
+        f.update(past_event=True, demo=True)
     f['credits']={k:drafts.line(v) for k,v in f['credits'].items() if k in studio.ROLES}
     studio.validate(f)
     ai=data.get('ai') is True
     chosen=data.get('theme','auto')
     theme={'layout':choose_layout(data.get('layout','auto'), f),
            'decoration':decoration.validate(data.get('decoration','auto'))}
-    OUT.mkdir(parents=True,exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+    store.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=store) as tmp:
         art=Path(tmp)/'hero.png'
         photo=None
         insertions=[]
         previous=data.get('previous')
         if previous and re.fullmatch('[0-9a-f]{32}',previous):
-            saved=OUT/previous/'hero.png'
+            saved=store/previous/'hero.png'
             if saved.is_file():
                 photo=saved
             if 'copy' in data and (saved.parent/'版式.json').is_file():
@@ -117,7 +140,7 @@ def create(data):
         draft_cache={}
         def make_art():
             source=painting.generate(f,data.get('direction','')) if draw else photo
-            visual.make(art,chosen,source)
+            visual.make(art,chosen,source,scene=editorial.desk_drawing(f))
             if painted:
                 theme.update(painting.palette(art))
             return art
@@ -127,7 +150,7 @@ def create(data):
                 draft=data['copy']
             else:
                 if ai:
-                    instructions='\n额外返回 theme 字段，按活动选 garden 花园、lake 山水、orbit 科技或 festival 庆典。海报第二行限 14 字。以下是语气和风格偏好，不得改变事实：'
+                    instructions='\n额外返回 theme 字段，按活动选 garden 花园、lake 山水、orbit 科技、desk 纸上创作或 festival 庆典。海报第二行限 14 字。以下是语气和风格偏好，不得改变事实：'
                     try:
                         structure = ('用一两句具体场景开篇，正文用短段，按真实经历分节，不编造对话。'
                                      if theme['layout'] in ('journal','club','invite') else '用一两句写清参与者能做什么，按内容分节。')
@@ -139,22 +162,35 @@ def create(data):
                             structure += '按现场顺序，用简短的二级标题写具体动作，每节只讲一个环节。不要杜撰照片、人数或感想。'
                         if f['mode']=='预告':
                             structure += '时间、地点、报名各独立一行，原样保留在单独的「## 活动信息」小节。'
+                            if editorial.workshop(f):
+                                structure += ('从策划案提炼参与者的两三个具体动作，不复述编号和撤场、清点、岗位分工。'
+                                              '用简短问句开头，保留材料中真实的选择权、保密约定和限制，勿虚构成效或承诺学分。'
+                                              '用活动短名作标题，全称只在活动信息出现一次。摘要写完整的一句话。')
+                            if f.get('past_event'):
+                                structure += '仅作往期试稿，不写仍可报名或催促报名。'
                         draft=ask(prompt+'\n'+structure+instructions+data.get('style',''))
                     except ValueError as exc:
                         provider='本地资料稿'
                         notes.append(str(exc)+'。已保留本地资料稿，不会自动重试。')
                         draft={}
                     recommendation=draft.get('theme')
-                    if chosen=='auto' and isinstance(recommendation,str) and recommendation in visual.THEMES:
+                    if chosen=='auto' and not editorial.desk_scene(f) and isinstance(recommendation,str) and recommendation in visual.THEMES:
                         chosen=recommendation
                 else:
-                    draft=dict(body=drafts.local_body(f))
-            if not isinstance(draft.get('body'),(str,list)) and ai:
+                    draft={}
+            if ai and 'copy' not in data and not (isinstance(draft.get('body'),(str,list)) and draft['body']):
                 provider='本地资料稿'
+            if 'copy' not in data and (not ai or provider=='本地资料稿'):
+                if editorial.workshop(f):
+                    draft=editorial.compose(f)
+                    if not ai:
+                        provider='本地策划案改写'
+                else:
+                    draft=dict(body=drafts.local_body(f))
             draft=drafts.normalize(f,draft,notes)
             draft_cache.update(draft)
             if chosen=='auto':
-                chosen=next((k for k,v in [('orbit','科技|智能|学术'),('festival','晚会|音乐|招新'),('lake','阅读|摄影|山水')] if re.search(v,f['name'])),'garden')
+                chosen='desk' if editorial.desk_scene(f) else next((k for k,v in [('orbit','科技|智能|学术'),('festival','晚会|音乐|招新'),('lake','阅读|摄影|山水')] if re.search(v,f['name'])),'garden')
             if chosen not in visual.THEMES:
                 chosen='garden'
             ink,accent,paper,*_=visual.THEMES[chosen]
@@ -175,7 +211,7 @@ def create(data):
             notes.append('已保留草稿，部分输出请核对：'+problem)
             if not art.exists() and not draw and not photo:
                 try:
-                    visual.make(art,chosen)
+                    visual.make(art,chosen,scene=editorial.desk_drawing(f))
                 except Exception:
                     notes.append('本地主视觉绘制失败，已保留文字。')
             if not art.exists():
@@ -184,10 +220,10 @@ def create(data):
             result=drafts.recover(folder,f,draft_cache,art if art.exists() else None,theme,notes,provider)
         if result.get("art_error"):
             painted=False
-        return publish(folder,event,chosen,f,provider,painted,result,notes,theme)
+        return publish(folder,event,chosen,f,provider,painted,result,notes,theme,store=store)
 
 
-def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=None):
+def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=None,*,store=None):
     result['provider']=provider
     result['warnings']=list(dict.fromkeys(notes+result['warnings']))
     (folder/'审核.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
@@ -201,6 +237,8 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
     info=dict(id=event,available=available,painted=painted and 'hero' in available,
               theme=chosen,palette=theme,facts=f,copy=draft,provider=provider,
               warnings=result['warnings'],parent=parent)
+    if editorial.desk_scene(f) and not painted:
+        info['artPrompt']=painting.prompt(f, '')
     if (folder/'版式.json').is_file():
         plan=studio.read(folder/'版式.json')
         info['anchors']=gallery.outgoing(plan)
@@ -209,16 +247,17 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
         info['frontloaded']=bool(plan.get('frontloaded'))
         info['decoration']=plan.get('decoration')
     (folder/'project.json').write_text(json.dumps(info,ensure_ascii=False),encoding='utf8')
-    folder.rename(OUT/event)
+    folder.rename((OUT if store is None else store)/event)
     return info
 
 
-def reflow(data):
+def reflow(data, *, store=None):
     """Only reuse local artifacts. Never dispatch to create(), ask() or painting.generate()."""
     source=data.get('id','')
     if not isinstance(source,str) or not re.fullmatch('[0-9a-f]{32}',source):
         raise ValueError('请选择有效的本地版本')
-    original=OUT/source
+    store=OUT if store is None else store
+    original=store/source
     event=uuid.uuid4().hex
     try:
         old=studio.read(original/'project.json')
@@ -246,7 +285,7 @@ def reflow(data):
             selected=old.get('palette',{}).get('decoration',default)
         theme['decoration']=decoration.validate(selected)
         notes=[w for w in old.get('warnings',[]) if '待确认' in w or '本地资料稿' in w]
-        with tempfile.TemporaryDirectory(dir=OUT) as tmp:
+        with tempfile.TemporaryDirectory(dir=store) as tmp:
             folder=Path(tmp)/'export'
             image=None
             if data.get('image'):
@@ -279,7 +318,7 @@ def reflow(data):
             if not result['layout']['art'] and not article_only:
                 notes.append('原稿没有主视觉，已重排推文。选择本地图片后可补生成海报和封面。')
             return publish(folder,event,chosen,facts,'原稿重排',old.get('painted',False)
-                           and not data.get('image'),result,notes,theme,source)
+                           and not data.get('image'),result,notes,theme,source,store=store)
     except (KeyError,FileNotFoundError,json.JSONDecodeError) as exc:
         raise ValueError('本地稿件或校验文件不完整，请选择其他版本。未调用模型。') from exc
 

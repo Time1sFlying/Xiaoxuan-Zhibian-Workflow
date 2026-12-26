@@ -5,6 +5,8 @@ import hashlib
 import re
 from subprocess import TimeoutExpired
 
+from .editorial import desk_scene
+
 CHOICES = ("auto", "scene", "slim", "original")
 LABELS = {"scene": "插画分隔", "slim": "细线分隔"}
 SUBJECTS = {
@@ -29,6 +31,8 @@ def select(value, facts, plan):
     subject = next((key for field in ("name", "account")
                     for key, (_, pattern) in SUBJECTS.items()
                     if re.search(pattern, facts.get(field, ""))), None)
+    if not subject and desk_scene(facts):
+        subject = "paper"
     if value == "auto":
         if not subject or plan["layout"] in ("campus", "classic") or facts["mode"] == "通知":
             return None

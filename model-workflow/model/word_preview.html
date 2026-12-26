@@ -700,7 +700,7 @@ function designFromWord() {
     }
     if (kind === 'paragraph') {
       if (/^(文案|图文|排版|摄影|审核|编辑|责任编辑|一审|二审|三审)[丨｜|：:]/.test(text)) kind='credit';
-      else if (/^(时间|地点|报名)[：:　\s]/.test(text)) kind='fact';
+      else if (/^(时间|地点|报名|对象|报名截止)[：:　\s]/.test(text)) kind='fact';
       else if (el.style.textAlign === 'center' && text.length<55 && root.lastElementChild?.dataset.kind === 'image') kind='caption';
       else if (intro && text.length<=36) el.dataset.short='';
       if (intro && lead && text.length>26) {el.dataset.lead='';lead=false;}
@@ -803,7 +803,7 @@ function positions(children) {
   const top = article.getBoundingClientRect().top;
   const panel = $('landmarks');
   panel.replaceChildren();
-  for (const label of ['时间','地点','报名']) {
+  for (const label of ['对象','时间','地点','报名截止','报名']) {
     const el = factRow(children,label);
     if (!el) continue;
     const offset = Math.round(el.getBoundingClientRect().top - top);

@@ -6,7 +6,7 @@ import re
 from html import escape
 from pathlib import Path
 
-from . import decoration
+from . import decoration, editorial
 from .corpus import dump
 from .poster import load_art
 from .review import check
@@ -45,7 +45,8 @@ def choose_layout(value, facts):
             return "brief"
         if (facts["mode"] == "预告" and facts.get("signup") and
                 not re.search("待确认|待定|待核实|待补充", facts["signup"]) and
-                re.search(r"观星|观月|赏月|夜游|读书会|画展|写生", facts["name"])):
+                (re.search(r"观星|观月|赏月|夜游|读书会|画展|写生", facts["name"])
+                 or editorial.workshop(facts))):
             return "invite"
         if facts["mode"] == "回顾" or re.search(
             r"手作|体验|漫步|夜游|音乐|心理|团辅|团体辅导|摄影|观星|读书|沙龙|放映|桌游|茶会", facts["name"]
@@ -253,8 +254,9 @@ def build(facts, copy, md, theme=None, art=None):
         add("image", asset="hero", alt=facts["name"] + "主题插画")
     entries = {
         facts[k]: label
-        for k, label in [("date", "时间"), ("place", "地点"), ("signup", "报名")]
-        if facts.get(k) and (k != "signup" or facts["mode"] == "预告")
+        for k, label in [("date", "时间"), ("place", "地点"), ("signup", "报名"), *editorial.EXTRA.items()]
+        if facts.get(k) and (k in ("date", "place") or
+                             (facts["mode"] == "预告" and (k == "signup" or facts[k] in facts.get("required", []))))
     }
     count = 0
     for line in main.split("\n")[1:]:

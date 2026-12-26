@@ -24,6 +24,14 @@ header{background:#fff;border-bottom:1px solid #dde5de}nav,.bar,.head,.line,#tab
 #gallery{margin-top:14px;padding:13px 0;border-block:1px solid #dce4de}
 #gallery summary{color:#12614d;font-weight:600;cursor:pointer}
 #gallery small{font-weight:400}
+#intakeNote{margin-top:12px;background:#fff1d5;color:#7c390d;padding:12px 14px;white-space:pre-line;line-height:1.65;font-size:14px;border-radius:8px}
+#themes button:last-child:nth-child(even){grid-column:1/-1}
+#themes button:last-child:nth-child(even) img{aspect-ratio:4.8;object-position:center 54%}
+#limitations[hidden]{display:none}
+#variants,#artBrief{margin:12px 0}
+#variants>summary,#artBrief>summary{cursor:pointer;color:#16654e}
+#artText{font-size:14px}
+#artBrief small{display:block;margin:10px 0}
 #gallery .pair>*{min-width:0}
 #gallery .line{align-self:center}
 .attached{display:grid;grid-template-columns:155px minmax(0,1fr) auto;gap:16px;align-items:center;border-bottom:1px solid #dce5dd;padding:10px 0 16px}

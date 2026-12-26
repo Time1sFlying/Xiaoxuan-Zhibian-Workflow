@@ -5,6 +5,7 @@ import unicodedata
 from datetime import date
 
 from .style import MODES, key
+from . import editorial
 
 COPY_FIELDS = ("title", "summary", "body", "poster")
 PATTERNS = {
@@ -104,6 +105,10 @@ def check(facts, copy, examples=()):
     validate(facts)
     errors = []
     warnings = []
+    if facts.get("past_event"):
+        warnings.append(editorial.PAST)
+    if facts.get("credit_check"):
+        warnings.append(editorial.DUAL)
     if facts.get("review_mode") == "draft":
         try:
             validate_date(facts)

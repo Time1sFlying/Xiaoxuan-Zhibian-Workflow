@@ -200,6 +200,19 @@ def info_lines(key, title, baseline, text, color, warnings):
 def design(facts, copy, art, theme, warnings=None):
     def fit(key, x, y, value, size, color, maxw, weight=500, tracking=0,
             align="start", minimum=18, *, box=None):
+        if key == "event" and box and value.count("——") == 1:
+            # A plan often has a short headline and an official subtitle.
+            # Keep the em dashes with the subtitle and preserve the exact full name.
+            head, sub = value.split("——")
+            height = box[1] - box[0]
+            if head.strip() and sub.strip():
+                sub = "——" + sub
+                first = min(size, int(height * .56), int((maxw-tracking*(len(head)-1))/width(head)))
+                second = min(int(first*.52), int(maxw/width(sub)))
+                if first >= minimum and second >= 26:
+                    baseline = box[0] + (height-first-second-21)//2 + first
+                    return (label(key,x,baseline,head,first,color,maxw,weight,tracking,align) +
+                            label("event-2",x,baseline+21+second,sub,second,color,maxw,500,0,align))
         try:
             return label(key,x,y,value,size,color,maxw,weight,tracking,align,minimum,box=box)
         except LayoutError:

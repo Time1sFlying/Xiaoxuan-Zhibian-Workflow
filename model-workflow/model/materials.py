@@ -30,6 +30,10 @@ ALIASES = {
     "校内承办方": "organizer",
     "承办方": "organizer",
     "活动人数": "people",
+    "活动对象": "audience",
+    "招募对象": "audience",
+    "参与对象": "audience",
+    "报名对象": "audience",
     "稿件类型": "mode",
     "类型": "mode",
     "报名方式": "signup",
@@ -37,6 +41,7 @@ ALIASES = {
     "人数": "people",
     "嘉宾": "guest",
     "报名截止": "deadline",
+    "报名截止时间": "deadline",
 }
 FIELDS = re.compile(r"^\s*(?:[-*#]+\s*)?(" + "|".join(ALIASES) + r")\s*[：:]\s*(.*)$")
 DATE = re.compile(
@@ -100,6 +105,14 @@ def sections(lines, first_page):
                 and not SECTION.match(title) and len(title + subtitle) < 150):
             yield i, "name", title + subtitle, j
     for i in indices:
+        people = FIELDS.match(lines[i])
+        if people and ALIASES[people[1]] == "people":
+            # The staffing headcount in a plan is not part of the invitation.
+            group = re.search(r"面向([^，。；（）;()\n]{1,45})", people[2])
+            if group:
+                audience = re.sub(r"(?:跨院系)?招募$", "", group[1]).strip()
+                if audience and not re.search(r"工作人员|联系人|负责人|志愿者人数|电话|\d{7}", audience):
+                    yield i, "audience", audience, i
         heading = SECTION.match(lines[i])
         if not heading or heading[1].strip(" ：:") not in ("活动内容", "活动流程"):
             continue

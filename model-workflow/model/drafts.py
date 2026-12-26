@@ -3,7 +3,7 @@ import json
 import re
 from html import escape
 from pathlib import Path
-from . import poster, review, studio
+from . import editorial, poster, review, studio
 
 def line(s):
     if not isinstance(s, str):
@@ -12,6 +12,8 @@ def line(s):
 
 def local_body(f):
     """Keep the supplied facts and avoid inventing a hook when no writer is enabled."""
+    if editorial.workshop(f):
+        return editorial.compose(f)['body']
     body = f['detail'].strip()
     if f['name'] not in body:
         body = '**' + f['name'] + '**\n\n' + body
@@ -29,12 +31,12 @@ def excerpt(body, name):
     paragraphs = []
     for row in body.splitlines():
         text = row.strip().replace('**','')
-        if (not text or text == name or text.startswith(('#', '---'))
-                or re.match(r'^(时间|地点|报名)[：:\s]',text)):
+        if (not text or text == name or text == editorial.ARCHIVE or text.startswith(('#', '---'))
+                or re.match(r'^(时间|地点|报名|对象|报名截止)[：:\s]',text)):
             continue
         paragraphs.append(line(re.sub(r'^[-*>]\s+', '', text)))
     text = ' '.join(paragraphs) or name
-    return text if len(text) <= 85 else text[:84].rstrip('，。；、 ') + '…'
+    return text if len(text) <= 85 else editorial.short_sentence(text, 85) or name
 
 
 def normalize(f, raw, notes):
@@ -62,7 +64,10 @@ def normalize(f, raw, notes):
     body='\n'.join(clean).strip()
     if f['name'] not in body:
         body+='\n\n'+f['name']
-    missing = [(label,f[key]) for key,label in [('date','时间'),('place','地点'),('signup','报名')]
+    if f.get('past_event') and editorial.ARCHIVE not in body:
+        body='**'+editorial.ARCHIVE+'**\n\n'+body
+    missing = [(label,f[key]) for key,label in [('audience','对象'),('date','时间'),('place','地点'),
+                                               ('deadline','报名截止'),('signup','报名')]
                if key in f and f[key] not in body]
     if len(missing) >= 2 and not re.search(r'^## (活动信息|活动安排|报名须知)\s*$',body,re.M):
         body+='\n\n## 活动信息'

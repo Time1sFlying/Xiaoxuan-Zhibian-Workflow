@@ -175,7 +175,7 @@ if(job){
  el('repack').disabled=true
  try{
  const r=await fetch('/generate',{method:'POST',body:JSON.stringify({
-    facts:{...facts(),account:f.account,confirmed:true},copy:copy(),theme:job.theme,layout:job.palette?.layout||'classic',decoration:job.palette?.decoration||'original',previous:job.id,credits:values(roles)
+    facts:{...facts(),account:f.account,audience:f.audience,deadline:f.deadline,credit_check:f.credit_check,confirmed:true},copy:copy(),theme:job.theme,layout:job.palette?.layout||'classic',decoration:job.palette?.decoration||'original',previous:job.id,credits:values(roles)
  })})
  const data=await r.json()
  if(!r.ok)throw Error(data.error)

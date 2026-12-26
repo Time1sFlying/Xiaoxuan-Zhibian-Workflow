@@ -2,7 +2,7 @@
 import colorsys
 import io
 import json
-from . import bailian
+from . import bailian, editorial
 import re
 import urllib.error
 import urllib.parse
@@ -19,6 +19,27 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 open_url = urllib.request.build_opener(NoRedirect()).open
 
 def prompt(facts, direction):
+    scene = editorial.desk_scene(facts)
+    if scene:
+        text = facts["name"] + "\n" + facts.get("detail","")
+        action = {
+            "note": "有人正把一张画纸沿桌面轻轻传给身旁的同学，画面边缘只露出递纸和接纸的手与不同颜色的袖口。",
+            "print": "一双手正从一张版画纸上轻轻揭下一片沾着墨的树叶，留下细密的叶脉纹理，旁边是滚墨筒。",
+            "sketch": "有人手持一支削好的彩铅，正在一张纸上描出最后一笔，画面边缘只露出手和袖口。",
+        }[scene]
+        props = ""
+        if re.search("贴纸|便签|便利贴", text):
+            props += "纸的边缘贴着几枚不同颜色与形状的小贴纸，留有手绘小图案。"
+        if editorial.desk_drawing(facts) == "trail":
+            props += "画纸中央画着一条蜿蜒穿过两片草坡、通向暖色落日的小路，路从纸面悄悄延伸到桌上。"
+        style = direction.strip()[:350] or (
+            "安静、亲密的校园生活绘本，细腻的水粉色块、天然纸张颗粒和彩铅线条，"
+            "柔和的青绿色、杏黄和砖红。午后窗影斜落在桌面，注意细节与留白。"
+        )
+        # Send only a controlled scene description, not names, quotes or the private agenda.
+        return ("创作一张横向 3:2 的校园推文主图。俯视一张有木纹的桌子。" + action + props +
+                "把手与纸的接触点和主要图案集中在画面中央六成范围内，四边自然延展。"
+                "一幅完整插画，无文字、数字、徽标、二维码、边框或拼版，不出现可辨认的人脸。" + style)
     brief = direction.strip()[:350] or '根据活动的具体场景自主选择媒介、色调、光影和构图，突出最有辨识度的物件。'
     return ('为高校校园活动创作一幅完整的横向主视觉插画，画面用于推文、海报及封面。'
             '从内容中提炼一个具体场景和动作，避免通用图标拼贴。主体居中，重要元素在中央六成区域，'

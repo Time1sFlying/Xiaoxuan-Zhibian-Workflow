@@ -1,21 +1,35 @@
 """Local artwork for the original studio's 3:2 hero slot."""
 from PIL import Image, ImageDraw, ImageOps
 from math import sin, cos, pi
+from pathlib import Path
+from subprocess import run
 
 THEMES = {
     'garden': ('#184C39','#C24422','#FFF6DD','#F6BC4B','#88B77D'),
     'orbit': ('#182858','#364DC0','#F1F4FF','#86F0EC','#737CF4'),
     'lake': ('#084658','#A44022','#FDF3DD','#F59A61','#6AAEB9'),
     'festival': ('#492345','#BC2542','#FFF1D5','#FFD461','#EF6C65'),
+    'desk': ('#174C4B','#AB442A','#FFF9E9','#EDAB42','#90BBB0'),
 }
 
-def make(path, name, photo=None):
+def make(path, name, photo=None, *, scene=None):
     ink, accent, paper, sun, light = THEMES[name]
     if photo:
         with Image.open(photo) as src:
             if src.format not in ('JPEG','PNG') or src.width*src.height>32000000:
                 raise ValueError('请选择不超过 3200 万像素的 JPG 或 PNG')
             ImageOps.exif_transpose(src).convert('RGB').save(path)
+        return
+    if name=='desk':
+        process=run(['node',str(Path(__file__).with_name('desk_art.cjs')),scene or 'sketch'],
+                    capture_output=True,timeout=20)
+        if process.returncode==2:
+            data=(Path(__file__).resolve().parents[1]/'themes'/'desk.png').read_bytes()
+        elif process.returncode or not process.stdout.startswith(b'\x89PNG'):
+            raise ValueError('纸上创作插图未完成，请核对 Node 和 sharp。')
+        else:
+            data=process.stdout
+        Path(path).write_bytes(data)
         return
     im=Image.new('RGB',(1500,1000),ink if name=='orbit' else paper)
     d=ImageDraw.Draw(im)

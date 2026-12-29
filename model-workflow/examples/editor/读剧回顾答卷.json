@@ -1,0 +1,24 @@
+{
+  "facts": {
+    "account": "校园剧社",
+    "mode": "回顾",
+    "name": "小剧场读剧",
+    "date": "2026 年 10 月 11 日",
+    "place": "学生活动中心小剧场",
+    "detail": "社员把同一句台词读了两次，第二遍停在一个逗号前。\n同学们在纸上写下了两次朗读中不同的停顿。\n最后，导演把两版录音接在了一起。",
+    "confirmed": true,
+    "demo": true
+  },
+  "style": "突出现场变化，不虚构观众评价。",
+  "reader": "club",
+  "readerQuestion": false,
+  "lineStrategy": "scene",
+  "answers": [
+    {
+      "id": "55007846f864ffbe69d45d2f6d2034ab1a3ea20921a269951d70390d6c990cea",
+      "reply": {
+        "pick": 1
+      }
+    }
+  ]
+}

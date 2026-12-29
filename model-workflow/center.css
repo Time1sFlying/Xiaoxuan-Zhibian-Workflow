@@ -136,3 +136,38 @@ header{background:#fff;border-bottom:1px solid #dde5de}nav,.bar,.head,.line,#tab
 #sourcePairs strong{font-size:15px;font-weight:600;text-wrap:pretty}
 #sourcePairs span{font-size:13px;color:#556a62}
 #sourcePairs button{margin:0;padding:7px 9px;font-size:13px;min-height:36px}
+
+/* The left column matches the width and rhythm of a phone article. */
+#tryCopy{width:100%;margin:16px 0 0;padding:11px 14px;font-weight:600}
+#copyDesk{color:#163c35;border:0;width:min(890px,96vw);max-height:92dvh;max-width:96vw;border-radius:16px;padding:0;overflow:auto;background:#f4f5ef}
+#copyDesk::backdrop{background:#102c26a8}
+.deskHead{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dbe4dc;background:white;padding:13px 24px;position:sticky;top:0;z-index:1}
+.deskHead h2{margin:0}
+.deskPages{display:grid;grid-template-columns:minmax(0,395px) minmax(0,1fr);gap:28px;padding:22px}
+.deskPages article,.deskActions{overflow:auto;max-height:calc(92dvh - 121px);overflow-wrap:anywhere}
+.deskPages article{padding:23px 22px;background:white;line-height:1.83;font:15px/1.83 "PingFang SC","Microsoft YaHei",sans-serif;border-radius:6px}
+#deskHeadline{font-size:21px;letter-spacing:.02em;line-height:1.42;margin:6px 0 21px}
+#deskBody h4{margin:1.1em 0 .5em;font-size:16px}
+#deskBody p{margin:0 0 .94em;color:#313e3b}
+#deskBody b{color:#125946}
+#deskBody blockquote,#deskDecision{border-left:3px solid #488770;padding-left:13px;color:#34564b;margin:1em 0}
+.deskActions{padding:4px 6px 6px 0}
+#deskStatus{font-size:18px;line-height:1.5;font-weight:600}
+#deskReview,#deskDecision,#deskError,.deskActions small{font-size:14px;line-height:1.65}
+#deskDecision{white-space:pre-line}
+#deskReview summary{cursor:pointer;font-weight:600}
+#deskReview ul{padding-left:20px}
+#deskSettings small,.deskActions>small{display:block;color:#526860;margin:10px 0}
+#deskPrompt,#deskReply{font-size:14px;line-height:1.62;background:white}
+#deskError{color:#933c19}
+#copyDesk button:focus-visible,#copyDesk article:focus-visible{outline:2px solid #176a50;outline-offset:-2px}
+#copyDesk[aria-busy] .deskPages{cursor:progress;opacity:.72}
+.deskFoot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:17px;margin-top:18px;border-top:1px solid #ccdacf}
+#deskExport{flex:1}
+@media(max-width:760px){
+  .deskHead{padding:10px 15px}
+  .deskPages{grid-template-columns:minmax(0,1fr);gap:18px;padding:12px}
+  .deskActions{max-height:none;overflow:visible;padding:2px 6px}
+  .deskPages article{max-height:40dvh;padding:16px 15px}
+  #deskHeadline{font-size:19px}
+}

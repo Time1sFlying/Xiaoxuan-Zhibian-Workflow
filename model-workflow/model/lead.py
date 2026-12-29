@@ -114,7 +114,12 @@ def from_source(scene, original):
     count = handoff(scene)
     if not count:
         return dict(original)
-    return dict(original, opening="一张纸的正反两面，我们想留给同一件事。",
+    # Name the subject before the illustration when all creative choices are known.
+    steps, _ = paper_steps(scene)
+    opening = ("最近想不通的那件事，先留在纸的正面。"
+               if len(steps)>1 and steps[0]=="挑一件最近想不通的事。"
+               else "一张纸的正反两面，我们想留给同一件事。")
+    return dict(original, opening=opening,
                 turn=f"翻面之前，先读读{count}位同桌留给你的话。")
 
 

@@ -7,6 +7,11 @@ __pycache__/
 *.pyc
 .venv/
 model-output/
+# Also exclude local symlinks to private inputs and generated previews.
+/model-workflow/private
+/model-workflow/model-output
+*.safetensors
+*.gguf
 
 node_modules/
 .ruff_cache/

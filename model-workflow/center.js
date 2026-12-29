@@ -21,6 +21,7 @@ function mode(){
  const on=$('mode').value==='预告'
  $('signupBox').hidden=$('limitations').hidden=!on;$('signup').required=false
 }
+let apiName="千问 Plus"
 let hasLocalWriter=false,hasWorkshop=false,hasLines=false,hasQuestion=false
 $('mode').onchange=()=>{mode();update()}
 function update(){
@@ -30,7 +31,7 @@ function update(){
  const local=hasLocalWriter&&$('localWriter').checked
  $('questionOption').hidden=$('guidedOption').hidden||!$('guided').checked||$('mode').value!=='预告'
  if($('questionOption').hidden)$('readerQuestion').checked=false
- $('questionHint').textContent='找到能回答顾虑的原段才提问，最多一句。'+(on?'另向千问发送一到两段公开文案，最多增加 1 次计费请求。':local&&hasLines?'最多增加 1 次本机请求。'+(hasQuestion?'本次用提问微调版。':'本次用原模型。'):'按本地规则选问题，不调用模型。')
+ $('questionHint').textContent='找到能回答顾虑的原段才提问，最多一句。'+(on?'另向写作接口发送一到两段公开文案，最多增加 1 次计费请求。':local&&hasLines?'最多增加 1 次本机请求。'+(hasQuestion?'本次用提问微调版。':'本次用原模型。'):'按本地规则选问题，不调用模型。')
  $('workshopOption').hidden=on||!local||!hasWorkshop||$('guidedOption').hidden||!$('guided').checked||$('mode').value!=='预告'
  if($('workshopOption').hidden)$('workshopLora').checked=false
  $('lineOption').hidden=on||!local||!hasLines||$('guidedOption').hidden||!$('guided').checked
@@ -48,10 +49,10 @@ function update(){
    (offline?'按本机规则挑选原句。':'模型只返回编号，也可以都不选。')+'程序从公开材料中取出原句，作为摘要并在正文突出。通知和专用工作坊保留资料稿。':
    offline?'保留活动资料，按参加者的阅读顺序分段。':
    strategy.value==='focus'?'从动作、选择或观察等角度起题。只试改生硬的一句或成对的环节编号，正文也可以不改。':'一次给出标题、海报副句和可改的句子，各项分别核对。'
- $('guidedHint').textContent=on?'推文和海报分开检查。会将文稿节选发给千问，最多增加 3 次计费文字请求，含一次局部返修。':'推文和海报分开检查，导出后回读 Word 与海报。'+(local?'使用本机模型，最多增加 3 次文字请求。':'仅在本机按规则编排，不调用模型。')
- if(scene&&!offline)$('guidedHint').textContent='本机编排，回读 Word 与海报。只在有多句可选时'+(on?'将候选原句发给千问，最多 1 次计费文字请求。':'请求本机模型一次。')+'额外提问另计。'
- $('state').textContent=on?'千问 Plus':local?'本地写作':'本地模板'
- $('hint').textContent=on?'提取时发送原文，生成时发送确认字段和风格要求。API 按量计费。':local?'传纸留言后翻面重写的活动自动启用本机写作。其他有编号步骤的工作坊可选「图文随笔」。短稿可在「分步编排与复核」里选逐句试写。':'本机按规则提取资料、整理有编号的活动流程和选图，不调用写作模型。'
+ $('guidedHint').textContent=on?'推文和海报分开检查。会将文稿节选发给写作接口，最多增加 3 次计费文字请求，含一次局部返修。':'推文和海报分开检查，导出后回读 Word 与海报。'+(local?'使用本机模型，最多增加 3 次文字请求。':'仅在本机按规则编排，不调用模型。')
+ if(scene&&!offline)$('guidedHint').textContent='本机编排，回读 Word 与海报。只在有多句可选时'+(on?'将候选原句发给写作接口，最多 1 次计费文字请求。':'请求本机模型一次。')+'额外提问另计。'
+ $('state').textContent=on?apiName:local?'本地写作':'本地模板'
+ $('hint').textContent=on?'提取时发送原文，生成时发送确认字段和风格要求。服务商可能按量计费。':local?'传纸留言后翻面重写的活动自动启用本机写作。其他有编号步骤的工作坊可选「图文随笔」。短稿可在「分步编排与复核」里选逐句试写。':'本机按规则提取资料、整理有编号的活动流程和选图，不调用写作模型。'
 }
 $('ai').onchange=()=>{$('guided').checked=false;update()}
 $('localWriter').onchange=update
@@ -450,13 +451,17 @@ $('paint').onchange=()=>{
  suggestArt()
  $('confirm').checked=false
 }
-$('create').onsubmit=e=>{
- e.preventDefault()
- run(async()=>{
+function currentFacts(){
  const facts=Object.fromEntries([...fields,'mode'].map(k=>[k,$(k).value.trim()]))
  facts.confirmed=$('confirm').checked
  facts.credit_check=creditCheck
  if(sourceDemo)facts.demo=true
+ return facts
+}
+$('create').onsubmit=e=>{
+ e.preventDefault()
+ run(async()=>{
+ const facts=currentFacts()
  const result=await post('/generate',{...destinations?.payload(false),...voicePanel?.payload(),ai:$('ai').checked,guided:!$('guidedOption').hidden&&$('guided').checked,localWriter:hasLocalWriter&&$('localWriter').checked,readerQuestion:!$('questionOption').hidden&&$('readerQuestion').checked,lineEditing:!$('lineOption').hidden&&$('lineEditing').checked,lineStrategy:$('shortOption').hidden?'joint':$('shortStrategy').value,workshopLora:!$('workshopOption').hidden&&$('workshopLora').checked,layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme:$('paint').checked?'auto':theme,image:$('paint').checked?'':image,paint:$('paint').checked,direction:$('direction').value,facts})
  save(result)
  },$('guided').checked?'正在分别检查推文和海报，导出后将回读成稿，请勿重复提交…':$('paint').checked?'正在起草、核查并绘制主视觉，请勿重复提交…':'正在起草、核查并排版，请稍候…')
@@ -486,6 +491,10 @@ else fetch('/status').then(r=>r.json()).then(s=>{
    .catch(()=>message('未载入定制格式。请用新版启动脚本重开创作中心。'))
  $('guidedOption').hidden=!s.guidance
  if(s.guidance&&s.sampleVoice)voicePanel=installVoice($,post,run)
+ if(s.editor==='sqtp.editor.v1')installCopyDesk($,post,save,()=>({
+   facts:currentFacts(), ...destinations?.payload(false), ...voicePanel?.payload(),
+   layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme
+ }))
  hasLocalWriter=!!s.localWriter
  hasWorkshop=!!s.workshopLora
  hasLines=!!s.lineEditing
@@ -499,7 +508,14 @@ else fetch('/status').then(r=>r.json()).then(s=>{
    }
  }).catch(()=>{})
 
- $('paint').disabled=!s.paint;if(s.paint)$('paintHint').textContent='按活动内容生成配图，自动匹配版面颜色';$('ai').disabled=!s.ai;$('ai').checked=s.ai;update()})
+ $('paint').disabled=!s.paint
+ if(s.paint)$('paintHint').textContent='按活动内容生成配图，自动匹配版面颜色'
+ if(s.textProvider==='compatible')apiName='自定义写作接口'
+ $('apiName').textContent=s.ai?'使用'+apiName:'使用写作接口（未配置）'
+ $('ai').disabled=!s.ai
+ $('ai').checked=false
+ update()
+})
 if(sessionStorage.revised){const item=JSON.parse(sessionStorage.revised);sessionStorage.removeItem('revised');save(item)}
 function installDestinations(catalog){
  const dialog=$('readingDialog'),controls=[]

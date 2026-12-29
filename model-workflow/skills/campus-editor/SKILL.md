@@ -29,12 +29,25 @@ description: 用校宣智编现有流程把学生社团、学院或校园组织�
 
 写作前结合小屏宽度和读者问题定首屏。用图文专刊、社团来信、到场指南、现场图录分别承载主题、对话、行动和纪实。程序负责字号、图前图后行数、间距、署名样式。不要让模型输出 CSS 或空格缩进。手机试读为设计目标，Word 导入预估单独检查。修改格式从原稿重排，无需重写正文或重画主图。
 
+## 用不同写手试同一道题
+
+从 `model-workflow` 运行以下命令，先看[试写约定](../../model/接口约定.md#跨模型试写与导出)。这一流程无需安装模型或配置密钥。
+
+~~~sh
+python3 -m model.editor examples/editor/摄影社试写.json
+python3 -m model.editor examples/editor/摄影社答卷.json --out private/试稿
+~~~
+
+处理新材料时只保留本次已核对的事实、稿型、要求与投稿格式。看到 `needs_answer`，只把检查过的 `task.prompt` 交给写手，按顺序附上任务编号与原答。不要为通过检查改写原答。用户在意能否不发言，就找发言约定。找不到时标记缺项，不借另一条规定替代。先答读者最关心的问题，再安排细节和报名信息，保留限定条件和过期提示。
+
+比较两版时同一套材料和条件只改一项。先不看来源，核对谁做什么、哪些事可以不做、限制和报名入口，再看是否采用及退回原因。用新社团复试后再推广。记录模型、规则和人工分别改过哪里。代理试写和真人评价分开统计，换服务后重跑样例。
+
 ## 使用项目
 
 在本文件上两级的 model-workflow 目录操作。需要输出 Word 和海报时优先用原有创作中心，勾选「分步编排与复核」。需要无人工改稿的预告对照时运行以下命令。用本场策划案替换示例路径，输出目录须为新目录。
 
 ~~~sh
-python3 -m model.plan_test "examples/folio/纸上工作坊.md" --guided --out "private/试跑/编排例一"
+python3 -m model.plan_test "examples/folio/纸上工作坊.md" --guided --rules-only --out "private/试跑/编排例一"
 ~~~
 
 加 `--layout feature --reader yunfeng` 试用云峰 2025–2026 学年专刊，`--layout letter --reader lantian` 试用蓝田来信。也可以把 `--reader` 后的值换成导出的投稿格式 JSON 路径。检查「默认生成/手机试读.html」和「投稿核对.json」。

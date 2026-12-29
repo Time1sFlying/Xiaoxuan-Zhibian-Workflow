@@ -119,24 +119,75 @@ def _context(lines,answer,source):
 
 
 _PASS="画纸会在同桌之间传阅。只留你愿意让他们看的部分就好。"
+_SHARE="大家先约好，不打分，不外传。小组分享时，你可以只听。"
 
 
 def _paper(f,answer):
     # This paraphrase is created by our own workshop outline. Cross-check
     # the outline and the facts before using it as a known reply.
-    if answer!=_PASS:
+    if answer not in (_PASS, _SHARE):
         return False
     from . import story
     source=story.material(f)
     return bool(story.shared_rules(source) and editorial.paper_exchange(f)
-                and re.search("顺时针传递|顺时针传阅",source))
+                and re.search(r"[顺逆]时针传[递阅]",source))
+
+
+def requested_topic(style):
+    """Use an explicit reader concern, never guess one from an unrelated style example."""
+    if not re.search("问|顾虑|关心|回应|能否|要不要|是否",style):
+        return ""
+    choices = {
+        "发言": "发言|开口|只听|旁听|当众讲|轮流分享",
+        "可见范围": "谁能看|谁会看|给谁看|可见范围",
+        "署名": "署名|留名|写名字",
+        "出镜": "合影|合照|出镜|入镜",
+        "使用许可": "授权|展出|播出|公开发布",
+        "准备": "自带|自备|自己带|借用|带什么",
+        "兼报": "兼报|同时报|一起报",
+        "同伴": "单人|一个人|找搭档|组队",
+    }
+    hits = [k for k, pattern in choices.items() if re.search(pattern,style)]
+    return hits[0] if len(hits)==1 else ""
+
+
+def question_first(style):
+    return bool(re.search(r"(?:开头|开场|起笔|第一句|首句).{0,9}(?:问|疑问)|"
+                          r"(?:问句|问题|提问).{0,4}(?:开头|开场|引入|起笔)", style))
+
+
+def intro_position(lines, index, facts, anchor):
+    """Never pull a reply out from under its heading, condition, or picture."""
+    first = 0
+    for i,line in enumerate(lines):
+        if not line.strip() or _plain(line) in (editorial.ARCHIVE, "活动试排，请勿发布。"):
+            first = i+1
+        else:
+            break
+    if first==index:
+        return first
+    previous = [s for s in lines[first:index] if s.strip()]
+    if anchor and anchor in previous:
+        return index
+    # A title and verified time/place rows can precede the first sentence.
+    meta = {facts.get("name")}
+    for field, label in (("date", "时间"), ("place", "地点")):
+        if facts.get(field):
+            meta.add(label+"　"+facts[field])
+    previous = [s for s in previous if _plain(s) not in meta]
+    if (len(previous)>3 or any(re.search(
+            r"^#|^!|^[-•]|^(\*\*)?(时间|地点|报名|对象)|仅限|条件|名额|截止|如果|只要|除非|需要|只有|必须|^若|^如遇",s)
+                               for s in previous)
+            or re.match(r"^(?:这|它|其|他|她|再|而|也|只要|仅|还|此外|其中|同时|之后|获得|通过|对于|有了|可以|允许|不用)",_plain(lines[index]))):
+        return index
+    return first
 
 
 def select(f,body,style="",*,anchor=""):
     from . import reader_turn
     if f["mode"]!="预告":
         return None,"回顾和通知沿用原文。"
-    if (reader_turn.fixed_lead(style) or
+    if (reader_turn.fixed_lead(style) or reader_turn.statements_only(style) or
             re.search("原封|按原|不添|不增加|别加|不要加|禁止|不宜|不想问|少问|严肃|只用陈述|一字不动",style)):
         return None,"本场写作要求优先，未加问句。"
     if (body.count("？")>=(3 if _paper(f,_PASS) and _PASS in body else 1) or re.search(r"(?m)^(?:## |\*\*).{5,28}？(?:\*\*)?\s*$",body)
@@ -144,6 +195,8 @@ def select(f,body,style="",*,anchor=""):
         return None,"文中已有问句，保留现有节奏。"
     source=f["detail"]
     lines=body.split("\n")
+    wanted=requested_topic(style)
+    front=question_first(style)
     possible=[]
     for i,row in enumerate(lines):
         if (not row or row.startswith(("#","!","-","•","**时间","**地点","**报名","**对象"))
@@ -160,16 +213,24 @@ def select(f,body,style="",*,anchor=""):
         if before and re.search(r"[？?]|^#",before[-1]):
             continue
         context=_context(before,answer,source)
+        if answer==_SHARE and _paper(f,answer) and wanted=="发言":
+            # A full turn depends on the actual table size and number of passes.
+            from . import lead, story
+            context=("纸在同桌之间传一圈。小组分享不点名，不用轮流发言。"
+                     if lead.handoff(story.spine(f)) else "小组分享不点名，不用轮流发言。")
         try:
             request=brief(context,answer)
         except ValueError:
             continue
         for priority,(topic,signal,terms,sample) in enumerate(_TOPICS):
-            if re.search(signal,answer):
+            if (not wanted or topic==wanted) and re.search(signal,answer):
                 possible.append((priority,i,dict(topic=topic,line=i,answer=answer,
+                                                 position=intro_position(lines,i,f,anchor) if front else i,
                                                  context=context,request=request,terms=terms,sample=sample)))
                 break
     if not possible:
+        if wanted:
+            return None,"未找到能直接回答「"+wanted+"」的公开原段，不换其他话题。"
         return None,"没有找到能直接回应顾虑的公开原句。保留原稿。"
     return min(possible)[2],""
 
@@ -178,7 +239,7 @@ def select(f,body,style="",*,anchor=""):
 # same model to view that task from a more specific reader's standpoint.
 _ANGLE={
     "可见范围":"只问谁能看到作品。从作者角度来问，直接说我画或写的东西。别用“传阅”“范围”。",
-    "使用许可":"只问作品交出去之后会不会被使用。说清哪件作品和怎么用，不提“本人”“授权”。",
+    "使用许可":"只问这件作品是否会被播出、展出或公开。用答复中的具体动词。现场录制不等于提交作品，不增加交稿动作。",
     "出镜":"只问我能不能不拍。别带“强制”“被迫”。",
     "署名":"只问我能不能不写名字，别问能否入选。",
     "发言":"只问我是否得开口，或是否可以旁听。不必解释理由。",
@@ -189,8 +250,10 @@ _ANGLE={
 
 
 def guided(prompt,topic):
+    from . import guidance
     start,data=prompt.rsplit("\n",1)
-    return "\n".join([start,"就这个角度试写："+_ANGLE[topic]+"材料回答不了就留空。",data])
+    return "\n".join([start,guidance.directions("question"),
+                      "就这个角度试写："+_ANGLE[topic]+"材料回答不了就留空。",data])
 
 
 _ALLOWED=re.compile(r"^[\u4e00-\u9fff，、]{6,19}？$")
@@ -244,6 +307,9 @@ def issue(text,item):
     if item["topic"]=="使用许可" and re.search("署名|匿名|留名|名字|同意入选",text):
         return "署名选择、入选和授权需要分开。"
     clean=text
+    if item["topic"]=="使用许可" and "录音" in answer:
+        # A spoken reference to an audio clip does not imply submitting it.
+        clean=re.sub(r"录的(?:这|那)段(?=会|能|要|也|可以|是不是|一定)", "录音", clean)
     for word,signal in _ANCHORS:
         if re.search(word,text):
             if not re.search(signal,proof):
@@ -259,15 +325,21 @@ def issue(text,item):
     if item["topic"]=="准备" and not re.search("带|备|借|准备|没",text):
         return "回答只交代了要带的东西。"
     if item["topic"]=="可见范围":
+        if "画纸" in answer:
+            clean=clean.replace("画的东西","画")
         if re.search("多少|几[份个张页次]|哪些部分|全部|几轮|写什么|要写|要画",text):
             return "谁能看到作品和必须写多少是不同的问题。"
         if re.search(r"谁|哪些人",text) and not re.search("同桌|组员|同组|组内",answer):
             return "原文没有写清谁能看到。"
         if re.search(r"能不能|不让|不给|不想|可不可以|可以不|只|都能|传出|其他组|还给|留给",text):
             return "已知的是传阅范围，不能推断能否拒绝或限制传阅。"
-    if item["topic"]=="发言" and re.search("分享|发言|讲出来|说出来|开口",text) and not re.search(
-            "发言|分享|开口|说出来",answer):
-        return "答复未明确发言安排。"
+    if item["topic"]=="发言":
+        if re.search("分享|发言|讲出来|说出来|开口|[说讲]两句",text) and not re.search(
+                "发言|分享|开口|说出来",answer):
+            return "答复未明确发言安排。"
+        # “得说两句吗” asks about taking the floor. A literal quota still needs evidence.
+        if re.search("可以只听|自愿发言|不必发言|不要求发言|可以不分享",answer):
+            clean = re.sub(r"(?<=[得要])[说讲]两句(?=吗？$)", "", clean)
     if (item["topic"]=="署名" and not re.search("署名|匿名|留名|签名|名字|姓名",text)):
         return "署名和作品能否公开是两件事。"
     rest=_FUNCTION.sub("",clean)
@@ -339,6 +411,16 @@ def apply(f,draft,*,write=None,provider="",style="",anchor="",blocked=""):
     if any(text in str(draft.get(k,"")) for k in ("title","summary","body","title_options")):
         return keep("其他位置已经问过，保留原文。")
     lines=draft["body"].split("\n")
-    lines[item["line"]:item["line"]]=["**"+text+"**",""]
-    audit.update(adopted=True,question=text,answer=item["answer"],reason="答复来自紧随其后的原段，未改写。")
+    at=item["position"]
+    if at!=item["line"]:
+        answer_line=lines.pop(item["line"])
+        if item["line"]<len(lines) and not lines[item["line"]].strip():
+            lines.pop(item["line"])
+        elif lines and not lines[-1].strip():
+            lines.pop()
+        lines[at:at]=[answer_line,""]
+    lines[at:at]=["**"+text+"**",""]
+    audit["moved"]=at!=item["line"]
+    audit.update(adopted=True,question=text,answer=item["answer"],
+                 reason="问答一起移到开头，保留原答复。" if audit["moved"] else "答复来自紧随其后的原段，未改写。")
     return dict(draft,body="\n".join(lines)),audit

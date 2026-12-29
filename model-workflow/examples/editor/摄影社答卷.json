@@ -1,0 +1,25 @@
+{
+  "facts": {
+    "account": "青禾摄影社",
+    "mode": "预告",
+    "name": "胶片试印",
+    "date": "2030 年 5 月 18 日 14:00—15:30",
+    "place": "文化中心暗房",
+    "signup": "填写社团群里的报名表，以收到确认邮件为准。",
+    "detail": "底片放在相纸上，社员带大家看一张照片怎样显影。\n相机由社团提供，不用自己带。\n你可以从两张试印样片中挑一张，放到灯下看看暗处的纹路。\n合影自愿参加。",
+    "confirmed": true,
+    "demo": true
+  },
+  "style": "开头用一个问题引入，大家最关心的是要不要自己带相机。",
+  "reader": "club",
+  "readerQuestion": true,
+  "lineStrategy": "scene",
+  "answers": [
+    {
+      "id": "3e8df9043491ec50a7b524aec56e540ddd974df65451f1497ba4b2fca1b14448",
+      "reply": {
+        "question": "我得自己带相机去吗？"
+      }
+    }
+  ]
+}

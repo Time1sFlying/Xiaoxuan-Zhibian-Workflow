@@ -26,7 +26,7 @@ def directions(stage):
     except (OSError, UnicodeError):
         return ""  # A standalone renderer may be installed without the optional skill.
     parts = dict(zip(sections[1::2], sections[2::2]))
-    key = {"copy": "写稿", "article": "推文", "poster": "海报"}[stage]
+    key = {"copy": "写稿", "article": "推文", "poster": "海报", "question": "读者提问"}[stage]
     return "\n".join(parts.get(k, "").strip()[:500] for k in ("共用", key)).strip()
 
 

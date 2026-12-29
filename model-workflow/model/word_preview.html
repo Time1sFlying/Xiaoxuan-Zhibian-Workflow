@@ -985,22 +985,28 @@ function compareHeight() {
   if (view!=='both' || !profileType) return;
   // Skip both page headers and outer padding. Use text/image edges in both
   // columns, including any decoration or empty space *between* those edges.
-  function sizes(nodes) {
+  function sizes(nodes, design=false) {
     const rows=[];
-    let images=0, blocks=0;
+    let images=0, blocks=0, first=null, last=null;
     for (const el of nodes) {
       const image=el.querySelector('img:not([hidden])');
       const box=(image || el).getBoundingClientRect();
-      if (!box.height) continue;
-      const prior=rows.at(-1);
-      rows.push({el, image:!!image, box, gap:prior?box.top-prior.box.bottom:0});
+      if (!box.height) {
+        // The mobile masthead already names this event. Keep the corresponding
+        // editable Word row paired without counting an invisible box or its gap.
+        if (design && el.matches('[data-masthead-repeat][hidden][data-reading=subject]'))
+          rows.push({el,image:false,box,gap:0,repeated:true});
+        continue;
+      }
+      rows.push({el, image:!!image, box, gap:last?box.top-last.bottom:0});
+      first=first||box; last=box;
       if (image) images+=box.height; else blocks+=box.height;
     }
-    const span=rows.length ? Math.round(rows.at(-1).box.bottom-rows[0].box.top) : 0;
+    const span=first ? Math.round(last.bottom-first.top) : 0;
     images=Math.round(images); blocks=Math.round(blocks);
     return {span,rows,images,blocks,gaps:span-images-blocks};
   }
-  const target=sizes(peers), estimated=sizes(article.children);
+  const target=sizes(peers,true), estimated=sizes(article.children);
   const designed=target.span, predicted=estimated.span;
   if (!designed || !predicted) return;
   output.hidden=false;
@@ -1016,8 +1022,11 @@ function compareHeight() {
     $('heightParts').append(pair);
   }
   explanation.hidden=false;
+  const compact=el=>el.textContent.replace(/\s/g,'');
   const advice=$('proofAdvice'), comparable=target.rows.length===estimated.rows.length &&
-    target.rows.every((t,i)=>t.el.dataset.position===estimated.rows[i].el.dataset.position);
+    target.rows.every((t,i)=>t.el.hasAttribute('data-position') &&
+      t.el.dataset.position===estimated.rows[i].el.dataset.position &&
+      (!t.repeated || compact(t.el)===compact(estimated.rows[i].el)));
   if (!comparable || slots.some(s=>s.check.checked)) {
     advice.textContent='图片或段落尚未逐一配对。请核实补图情况后再看具体段落。';
     return;
@@ -1026,8 +1035,8 @@ function compareHeight() {
   for(let i=0;i<target.rows.length;i++){
     const t=target.rows[i], w=estimated.rows[i], kind=t.el.dataset.kind;
     const delta=Math.round(w.box.height-t.box.height), gap=Math.round(w.gap-t.gap);
-    const label=labels[kind] || '正文';
-    const short=t.el.textContent.replace(/\s/g,'').slice(0,8);
+    const label=t.repeated?'Word 活动名':labels[kind] || '正文';
+    const short=compact(t.el).slice(0,8);
     if (Math.max(Math.abs(delta),Math.abs(gap))<6) continue;
     const detail=Math.abs(delta)>=Math.abs(gap)?'本块 '+signed(delta):'块前间隔 '+signed(gap);
     diffs.push({amount:Math.max(Math.abs(delta),Math.abs(gap)),idx:i,el:w.el,
@@ -1036,6 +1045,7 @@ function compareHeight() {
   const fig=target.rows.findIndex((t,i)=>t.image && estimated.rows[i].image &&
         Math.abs(t.box.width-estimated.rows[i].box.width)>=2);
   const messages=[];
+  if(target.rows.some(t=>t.repeated))messages.push('手机标题已含活动名，Word 正文保留这一行。');
   if(fig>=0)messages.push('第 '+(fig+1)+' 块图片宽度从 '+Math.round(target.rows[fig].box.width)+' 变为 '+Math.round(estimated.rows[fig].box.width)+' px。请单独核对图宽。');
   if(diffs.length)messages.push('点击定位差异较大的内容。');
   else messages.push('高度接近时，仍需核对颜色、强调与署名。');

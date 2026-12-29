@@ -74,7 +74,7 @@
 </select></label>
 <small id="decorHint">观星用星月，摄影用相机，阅读用纸笔，传画随笔用纸路。可在 Word 预览中切换插画和细线。</small>
 <label>写作要求或风格样例<textarea id="style" rows="3" placeholder="例如，开头用一个问题引入，正文简短、自然。"></textarea></label>
-<label class="line"><input type="checkbox" id="ai" disabled>使用 千问 Plus</label>
+<label class="line"><input type="checkbox" id="ai" disabled><span id="apiName">使用写作接口</span></label>
 <label id="localOption" class="line" hidden><input type="checkbox" id="localWriter" checked><span id="writerName">本机千问</span></label>
 <small id="hint"></small>
 <div id="guidedOption" hidden>
@@ -125,6 +125,7 @@
 </div>
 </section><section>
 <label class="line"><input type="checkbox" id="confirm" required>我已核对现有资料及图片授权，缺项留待确认</label>
+<button type="button" id="tryCopy" hidden>先试文案　↗</button>
 <button class="primary" type="submit" id="submit">一键生成推文、海报和封面　→</button>
 <small>生成后可修改和下载，发布前需人工审核。</small>
 </section></div></div></form>
@@ -223,4 +224,39 @@
 <div class="reader-top"><h2 id="formatTitle">定制投稿格式</h2><button type="button" id="dropReader">取消</button><button type="button" class="primary" id="useReader">应用</button></div>
 <div id="readerPanel"></div>
 </dialog>
-<script src="reader_editor.js"></script><script src="voice.js"></script><script src="source.js"></script><script src="center.js"></script></html>
+<dialog id="copyDesk" aria-labelledby="deskTitle">
+  <div class="deskHead"><h2 id="deskTitle">先试文案</h2><button id="deskClose" type="button">返回修改</button></div>
+  <div class="deskPages">
+    <article tabindex="0" aria-label="手机文字试读">
+      <small id="deskSource"></small><h3 id="deskHeadline"></h3><div id="deskBody"></div>
+    </article>
+    <div class="deskActions">
+      <div id="deskStatus" role="status" aria-live="polite"></div>
+      <div id="deskSettings">
+        <label>让写手做什么<select id="deskStrategy">
+          <option value="scene">从来稿中选一句</option>
+          <option value="focus">试写标题和短句</option>
+          <option value="joint">分步写稿与复核</option>
+        </select></label>
+        <label class="line" id="deskQuestionRow"><input type="checkbox" id="deskQuestion">替读者问一句</label>
+        <small>任务可交给 Codex 或其他模型。复制前请核对公开范围，这里不会自动发送资料。</small>
+        <button type="button" id="deskBegin">获取写作任务</button>
+      </div>
+      <div id="deskTask" hidden>
+        <label><span id="deskTaskLabel"></span><textarea readonly id="deskPrompt" rows="5"></textarea></label>
+        <button type="button" id="deskCopy">复制任务</button>
+        <label>模型答复<textarea id="deskReply" rows="3" spellcheck="false" placeholder="粘贴模型返回的完整 JSON"></textarea></label>
+        <button type="button" class="primary" id="deskNext">核对答复</button>
+      </div>
+      <p id="deskDecision" hidden></p>
+      <details id="deskReview"><summary>发布前核对</summary><ul id="deskNotes"></ul></details>
+      <p id="deskError" role="alert" hidden></p>
+      <div class="deskFoot">
+        <button type="button" id="deskReset" hidden>回到资料稿</button>
+        <button type="button" class="primary" id="deskExport">用这版生成图文</button>
+      </div>
+      <small>试读不生成文件。确认生成后才保存到历史，先用图库配图，可在成品中更换。</small>
+    </div>
+  </div>
+</dialog>
+<script src="reader_editor.js"></script><script src="voice.js"></script><script src="source.js"></script><script src="editor.js"></script><script src="center.js"></script></html>

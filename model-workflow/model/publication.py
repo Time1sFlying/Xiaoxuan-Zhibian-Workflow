@@ -168,6 +168,19 @@ def plain(block):
     return "".join(run["text"] for run in block.get("runs", ()))
 
 
+def hero_boundary(rows, at):
+    """Keep a short, bold reader question with the next paragraph when moving cover art."""
+    if not 0 < at < len(rows):
+        return at
+    prompt, answer = rows[at-1], rows[at]
+    if (prompt["type"] != "paragraph" or not plain(prompt).rstrip().endswith(("？", "?"))
+            or not all(r.get("bold") for r in prompt["runs"])
+            or answer["type"] not in ("paragraph", "quote")):
+        return at
+    # Long replies stay with their question after the cover rather than filling the first screen.
+    return at + 1 if len(plain(answer)) <= 80 else at - 1
+
+
 def prepare(plan, facts, profile):
     """Use the outer title field once. Keep all warnings, facts and signed names editable."""
     p = resolve(profile)
@@ -217,14 +230,15 @@ def prepare(plan, facts, profile):
         # decorative image. Fixed header/footer assets are attached later.
         notice_first(rows)
     if plan["layout"] == "letter":
-        # Only a short, independent greeting may precede the hero. Keep warnings above it.
+        # Move one independent greeting or one intact Q&A ahead of the hero.
         idx = next((i for i,b in enumerate(rows) if b.get("asset") == "hero"), None)
         if idx == 0:
             at = 1
             while at < len(rows) and rows[at].get("reading") == "notice":
                 at += 1
             if at < len(rows) and rows[at].get("reading") == "lead" and len(plain(rows[at])) <= 32:
-                rows.insert(at, rows.pop(0))
+                boundary = hero_boundary(rows, at + 1)
+                rows.insert(boundary - 1, rows.pop(0))
     rows.insert(0,headline)
     for i,b in enumerate(rows, 1):
         b["id"] = f"b{i:02}"

@@ -6,7 +6,7 @@ from unittest import TestCase
 from unittest.mock import patch
 from zipfile import ZipFile
 
-from model import center, editor, reader_question
+from model import center, editor, guided_proof, reader_question
 
 
 ROOT = Path(__file__).resolve().parents[1] / "examples"
@@ -89,15 +89,28 @@ class Editor(TestCase):
     def test_reader_request_keeps_answer_and_notice_together(self):
         source = (ROOT / "folio" / "纸上工作坊.md").read_text(encoding="utf-8")
         facts = dict(center.extract(source, False), confirmed=True, mode="预告", demo=True)
-        job = dict(facts=facts, style="开头用一个问题引入，回应同学在分享时要不要发言的顾虑。", readerQuestion=True)
+        job = dict(facts=facts, style="开头用一个问题引入，回应同学在分享时要不要发言的顾虑。",
+                   readerQuestion=True, layout="letter", reader="yunfeng")
         response = {"question":"小组分享时，我也得说两句吗？"}
-        result = editor.run(answer(job, response))
+        completed = answer(job, response)
+        result = editor.run(completed)
         text = result["copy"]["body"]
         self.assertRegex(text, r"^\*\*(?:往期活动试稿，请勿据此报名|活动试排，请勿发布)。\*\*\n\n"
                                r"\*\*小组分享时，我也得说两句吗？\*\*\n\n大家先约好，不打分，不外传。小组分享时，你可以只听。")
         self.assertEqual(text.count("小组分享时，你可以只听。"), 1)
         self.assertIn("最近想不通", text)
         self.assertIn("贴纸", text)
+        with TemporaryDirectory() as tmp:
+            full = editor.run(completed, export_store=tmp)
+            root = Path(tmp) / full["id"]
+            self.assertEqual(full["guidance"]["issues"], [])
+            for key in ("word", "lite"):
+                issues = guided_proof.word_checks(root / center.DOWNLOADS[key], full["facts"],
+                                                  full["guidance"], "")
+                self.assertEqual(issues, [])
+            rows = json.loads((root / "版式.json").read_text(encoding="utf-8"))["blocks"]
+            self.assertEqual([b.get("reading") for b in rows[1:4]], ["notice", "lead", "lead"])
+            self.assertEqual(rows[4]["asset"], "hero")
 
     def test_no_topic_substitution_and_no_moving_conditions(self):
         result = editor.run(dict(example(), style="开头用一个问题引入，回应是否必须发言的顾虑。"))

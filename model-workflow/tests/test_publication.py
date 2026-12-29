@@ -42,6 +42,24 @@ class PublicationTest(TestCase):
                         art=self.art if art else None,posters=False,**kw)
         return folder,read(folder/"版式.json")
 
+    def test_cover_never_splits_a_reader_question_from_the_reply(self):
+        for style in ("letter", "journal", "club", "invite"):
+            for length in (15, 75, 81):
+                title = dict(type="title", runs=[dict(text="摄影社开放日")])
+                hero = dict(type="image", asset="hero")
+                question = dict(type="paragraph", runs=layout.tokens("**我得自己带相机去吗？**"))
+                reply = dict(type="paragraph", runs=layout.tokens("字" * length))
+                lead = [] if style == "letter" else [dict(type="paragraph", runs=layout.tokens("先来看一张相片。"))]
+                plan = dict(layout=style, mode="预告", blocks=[title, hero, *lead, question, reply])
+                with self.subTest(style=style, length=length):
+                    if style == "letter":
+                        pub.prepare(plan, self.f, "club")
+                    else:
+                        layout.arrange(plan)
+                    rows = plan["blocks"]
+                    self.assertEqual(rows.index(reply), rows.index(question) + 1)
+                    self.assertEqual(rows.index(hero) > rows.index(reply), length <= 80)
+
     def test_short_notice_prioritizes_the_complete_change_over_a_decorative_image(self):
         hero=dict(type="image",asset="hero")
         warning=dict(type="paragraph",runs=[dict(text="试排")])

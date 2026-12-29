@@ -132,6 +132,8 @@ def arrange(plan, *, signup=False, event_name=None):
                 at += len(chunk)
             plan["frontloaded"] = True
             break
+    if hero and style in ("journal", "club", "invite"):
+        at = publication.hero_boundary(blocks, at)
     if hero and at > 2:
         blocks.insert(at - 1, blocks.pop(1))
     section = 0

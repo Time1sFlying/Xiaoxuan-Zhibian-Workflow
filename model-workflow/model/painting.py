@@ -2,7 +2,7 @@
 import colorsys
 import io
 import json
-from . import bailian, editorial
+from . import bailian, editorial, visual
 import re
 import urllib.error
 import urllib.parse
@@ -19,7 +19,21 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 open_url = urllib.request.build_opener(NoRedirect()).open
 
 def prompt(facts, direction):
+    matched=visual.scene_art.match(facts)
+    if matched:
+        return visual.scene_art.brief(matched,direction)
     scene = editorial.desk_scene(facts)
+    if not scene and visual.revisit(facts):
+        style=direction.strip()[:350] or "南方校园的树影和砖墙，青绿、暖灰和砖红，水粉和木版画相结合。"
+        return ("为校园摄影活动创作一张横向 3:2 的示意插画。第一人称，右下角伸来的一只手拿着一张有白边的老照片。"
+                "照片里的旧楼和现在的校园建筑在同一个机位，老照片上的小树在眼前已长大。照片内用黑白，照片外用彩色。"
+                "手指和旧照居中，照片占画面宽度四成，竖裁时四边要留得住。不要文字、标志、二维码、真实人脸或具体校名。"+style)
+    if not scene and visual.film_roll(facts):
+        style=direction.strip()[:350] or "深靛蓝、暖米黄、朱红，水粉色块和丝网印刷的纸纹。"
+        return ("画一幅横向 3:2 的校园摄影社示意插画。俯视倾斜的灯箱，一条弯曲的棕色摄影底片横穿画面。"
+                "底片两边都有细小整齐的方孔。中央立着一只黑色圆筒放大镜，镜片内放大一格抽象色块。"
+                "画面边缘露出红色纸袋，放大镜和齿孔留在画面中间，方便裁正方形。"
+                "不要画出照片的真实内容、人物、地点、文字、数字、水印、校徽和二维码。"+style)
     if scene:
         text = facts["name"] + "\n" + facts.get("detail","")
         action = {

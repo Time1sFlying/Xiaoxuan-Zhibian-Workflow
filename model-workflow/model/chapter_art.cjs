@@ -91,10 +91,60 @@ function paper(index, thin, end, ink, accent) {
   return canvas(78,background+decoration+at(265,37,book,1.22,-10)+at(314,43,pencil,.58,-53))
 }
 
+// A path turning twice through the same hills as the built-in folio illustration.
+function footpath(index, thin, end, ink, accent) {
+  const blue='#254FA1', green='#177F75', golden='#FFBD38', paper='#FFF3D5'
+  const flower = (x,y,scale,angle) => at(x,y,
+    shape('M-2-6C-14-19 7-23 5-8C16-21 21-1 8-1C23 3 10 17 4 6C10 21-10 21-5 6C-18 17-21-2-8-1C-21-8-7-17-2-6Z',golden)+
+    dot(0,0,3.4,accent),scale,angle)
+  if (end) return canvas(42,flower(270,21,.94,9)+flower(240,23,.45,-18)+flower(301,19,.54,25))
+  if (thin) return canvas(40,trail('M123 21C182 20 183 10 237 20M302 23C348 30 361 13 417 19',ink)+
+    flower(270,20,.92,0))
+  const hills = dot(301,24,20,golden)+
+    shape('M106 62Q148 60 189 35C240 3 284 46 326 43Q366 35 402 60C302 68 195 66 106 62Z',blue)+
+    shape('M85 63C166 23 211 70 275 50Q357 17 454 62Q321 74 85 63Z',green)+
+    shape('M201 69C166 50 355 54 267 42Q242 37 260 35Q256 37 270 39C400 57 233 54 244 70Z',paper)+
+    line('M355 64q0-12 6-25M382 64q-4-6-1-16',ink,2.1)+flower(362,39,.65,21)+flower(382,48,.42,-6)
+  return canvas(78,at(270,0,at(-270,0,hills),index===1?.86:1)+sparkle(156,29,6,accent)+sparkle(397,18,5,ink))
+}
+
+// Warm contact prints for photography societies. The frames are abstract
+// drawings, never miniature reproductions of somebody else's photograph.
+function photography(index, thin, end, ink, accent) {
+  const teal='#24645E',blue='#123E50',brick='#B94427',ivory='#FFF4D6',pale='#B3D0C0',honey='#EAA84E'
+  const frame=(x,y,w,h,r,fill,stroke='none',width=1.6)=>
+    '<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>'
+  const view=(x,y,scale,angle)=>at(x,y,
+    frame(-26,-21,52,45,1.3,white,blue,1.8)+frame(-22,-17,44,32,0,pale)+dot(10,-8,5,honey)+
+    shape('M-22 6L-9-8L12 15H-22Z',teal)+shape('M-8 15L7 0L22 11V15Z',brick)+line('M-20 19H-13',blue,1.3),scale,angle)
+  const cam=frame(-31,-16,62,36,4,ivory,blue,2)+shape('M-29-15H29V7H-29Z',teal)+
+    shape('M-12-16L-8-23H9L13-16Z',blue)+frame(-24,-21,9,4,1,brick,blue)+frame(18,-11,8,5,1,white)+
+    dot(0,1,16,blue)+dot(0,1,13,ivory)+dot(0,1,10,teal)+dot(0,1,7,blue)+dot(-3,-3,2.3,white)
+  if(end)return canvas(28,
+    line('M69 14H237M303 14H471',pale,1.7)+line('M251 5H246V11M246 18V23H251M289 5H294V11M294 18V23H289',ink,1.7)+
+    dot(270,14,8,ink)+dot(270,14,5.3,white)+dot(270,14,3.5,accent))
+  if(thin)return canvas(38,line('M60 20H232M308 20H480',pale,1.6)+
+    dot(236,20,2,brick)+dot(304,20,2,brick)+
+    (index===1?view(270,18,.62,-7):index===0?at(270,19,cam,.58):view(262,17,.45,-10)+view(277,19,.51,9)))
+  const frameMarks=line('M150 57V66H166M374 14H390V24M150 24V14H166M374 66H390V57',teal,2)
+  if(index===0)return canvas(78,frameMarks+trail('M158 48Q200 60 221 43M320 39Q350 18 381 28',teal)+
+    view(223,38,.79,-10)+view(315,42,.8,10)+at(270,42,cam,1.2)+sparkle(297,11,6,brick)+dot(206,12,2.2,honey))
+  if(index===1)return canvas(78,frameMarks+
+    shape('M177 61Q211 25 240 43T347 29L369 61Z',pale)+dot(331,23,13,honey)+
+    line('M188 62H352',blue,2)+shape('M225 61V33H310V61Z',brick,blue)+
+    shape('M218 33L268 12L317 33Z',ivory,blue)+line('M232 33H302M223 65H311',blue,2)+
+    shape('M257 61V48A10 10 0 0 1 277 48V61Z',ivory,blue)+
+    frame(234,40,11,17,1,teal,blue)+frame(291,40,11,17,1,teal,blue)+
+    dot(337,42,11,teal)+line('M337 42V61',blue,2.4)+dot(201,43,14,teal)+line('M201 40V61',blue,2.4))
+  return canvas(78,frameMarks+line('M165 23Q263 35 375 23',blue,1.8)+
+    view(218,43,.75,6)+view(270,45,.8,-3)+view(321,42,.75,-7)+
+    [218,270,321].map((x,i)=>frame(x-2,i===1?24:21,4,11,1,honey,blue,1.1)).join(''))
+}
+
 function makeChapterArt(topic, style, stage, ink, accent) {
-  if (!['moon','paper'].includes(topic) || !['scene','slim'].includes(style) ||
+  if (!['moon','paper','trail','film'].includes(topic) || !['scene','slim'].includes(style) ||
       !['0','1','2','end'].includes(stage)) throw new Error('未知章节图案')
-  const paint = topic==='moon' ? night : paper
+  const paint = topic==='moon' ? night : topic==='trail' ? footpath : topic==='film' ? photography : paper
   return paint(Number(stage),style==='slim',stage==='end',ink,accent)
 }
 module.exports=makeChapterArt

@@ -122,6 +122,10 @@ def write_index(root, items, poster_dir=None):
             link(rel / "审核.json", "审核记录"),
             link(rel / "版式.json", "版式数据"),
         ]
+        if (d / "手机试读.html").is_file():
+            buttons = link(rel / "手机试读.html", "手机试读与调格式") + buttons
+            extra += [link(rel / "投稿格式.json", "下载投稿格式", download=True),
+                      link(rel / "投稿核对.json", "投稿核对")]
         if (d / "改动记录.diff").exists():
             extra.append(link(rel / "改动记录.diff", "改稿差异"))
         for asset, info in plan["assets"].items():

@@ -5,12 +5,14 @@ import hashlib
 import re
 from subprocess import TimeoutExpired
 
-from .editorial import desk_scene
+from .editorial import desk_scene, paper_exchange
+from .visual import LIBRARY
 
 CHOICES = ("auto", "scene", "slim", "original")
 LABELS = {"scene": "插画分隔", "slim": "细线分隔"}
 SUBJECTS = {
     "moon": ("星月", r"观星|天文|星空|望远镜|观月|赏月|月面|星轨|月食|日食"),
+    "film": ("相机", r"摄影|老照片|旧照片|相册|影展|胶片|冲印|暗房|相机|摄影展|影像采集|底片"),
     "paper": ("纸笔", r"画展|画社|插画|绘画|写生|速写|美术|美展|手帐|读书|诗社|文学社|征文|绘本|手账"),
 }
 ALTERNATE = {"scene": "slim", "slim": "scene"}
@@ -31,6 +33,11 @@ def select(value, facts, plan):
     subject = next((key for field in ("name", "account")
                     for key, (_, pattern) in SUBJECTS.items()
                     if re.search(pattern, facts.get(field, ""))), None)
+    if plan["layout"] == "story" and paper_exchange(facts):
+        reference = LIBRARY / "folio.png"
+        hero = plan.get("assets",{}).get("hero",{}).get("sha256")
+        if hero and reference.is_file() and hero == hashlib.sha256(reference.read_bytes()).hexdigest():
+            subject = "trail"
     if not subject and desk_scene(facts):
         subject = "paper"
     if value == "auto":
@@ -54,7 +61,8 @@ def select(value, facts, plan):
         if len(info) == 1:
             stages = list(range(count - 1))
             stages.insert(info.pop(), 2)
-    return dict(subject=subject, name=SUBJECTS[subject][0], style=value, stages=stages)
+    name = "纸路" if subject == "trail" else SUBJECTS[subject][0]
+    return dict(subject=subject, name=name, style=value, stages=stages)
 
 
 def paint(selection, palette, draw):

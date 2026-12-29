@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; object-src 'none'">
+<title>{{NAME}} · 浙大活动目录</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#f7f5ef;color:#183938;font:16px/1.7 system-ui,"PingFang SC",sans-serif;max-width:960px;padding:clamp(16px,5vw,55px)}header{padding:8px 0 22px}header b{font-size:12px;letter-spacing:.12em}h1{font:630 clamp(30px,5vw,44px)/1.3 "Songti SC","STSong",serif;letter-spacing:.04em;margin:12px 0}header p{font-size:14px;margin:8px 0;color:#4c6663;max-width:50em}a,summary{color:#1f4b49;font-weight:610;text-decoration:none;cursor:pointer}a:hover,summary:hover{text-decoration:underline}a:focus-visible,summary:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #bd6537;outline-offset:2px}nav{padding:10px 0 15px;position:sticky;top:0;background:#f7f5ef;border-bottom:1px solid #91a69c;z-index:1}nav div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}input,button{font:inherit;line-height:1.5;background:#fff;color:inherit;border:1px solid #b8c7be;border-radius:7px;padding:7px 10px;min-width:0}input{width:100%;max-width:480px}button{cursor:pointer;background:none;font-size:14px}button[aria-pressed=true]{background:#205751;border-color:#205751;color:white}output{font-size:13px;white-space:nowrap;margin-left:auto}nav>div+div{margin-top:9px}article{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;padding:19px 0;border-bottom:1px solid #dedfd5;overflow-wrap:anywhere}article[hidden]{display:none}aside,small{display:block;font-size:13px;color:#536a68}aside{font-variant-numeric:tabular-nums}em{display:block;font-weight:600;font-size:12px;font-style:normal}summary b{font-size:12px;font-weight:500;white-space:nowrap;padding-left:10px;color:#9c4a23}article[data-group="1"] em{color:#9c4a23}details[open] summary{margin-bottom:8px}details p{max-width:38em;color:#283f40;line-height:1.95}small{margin-top:3px}footer{font-size:13px;line-height:2;padding:26px 0}#empty{padding:30px 0}footer a{margin-right:12px;text-decoration:underline}
+select{max-width:100%;min-width:0;border:1px solid #91a69c;border-radius:6px;background:#fff;color:inherit;padding:5px 8px;font:inherit;font-size:14px}select:focus-visible{outline:3px solid #bd6537;outline-offset:2px}
+@media(max-width:620px){article{display:block}aside,em{display:inline-block}aside{margin-bottom:4px}em{margin-left:12px}header{padding-bottom:9px}button{padding:6px 9px;font-size:13px}output{margin-left:0}header p{font-size:13px}nav{padding:8px 0}input{font-size:15px}}
+</style></head><body>
+<header>
+<b>浙江大学　／　{{NAME}}</b>
+<h1>社团活动目录</h1>
+<p>这里有 {{COUNT}} 条栏目记录，去重后有 {{LINKS}} 个微信链接，{{BODIES}} 篇可展开的官网文字。按刊登日期排列，标题取自{{SITE}}。试试搜{{SEARCH}}。</p>
+<p>站内文字可离线展开。微信链接只记录目录指向，点击会访问原站。链接未校验发布账号，也没有计作已读正文。来源栏目会汇集多个社团的稿件。</p>
+</header>
+<nav aria-label="筛选目录"><div><input id="find" type="search" placeholder="搜索标题、日期或官网正文" aria-label="搜索标题、日期或官网正文"><select id="catalog" aria-label="栏目" {{SINGLE}}><option value="">全部栏目</option>{{OPTIONS}}</select><output aria-live="polite"></output></div>
+<div><button data-id="-1" aria-pressed="true">全部</button><button data-id="0" aria-pressed="false">微信链接</button><button data-id="1" aria-pressed="false">站内文字</button><button data-id="2" aria-pressed="false">待核</button></div></nav>
+<main>{{ENTRIES}}</main><p id="empty" hidden>没有匹配记录，试试更短的关键词。</p>
+<footer><a href="./社团活动目录.csv">导出表格</a><a href="./微信原文链接.txt">链接清单</a>{{CHANNELS}}<br>仅供学习和核对。原稿归各作者和发布机构所有，请勿直接发布。</footer>
+<script>
+const input=document.getElementById('find'), items=[...document.querySelectorAll('article')], keys=[...document.querySelectorAll('button')];
+const simplify=s=>s.replace(/\s/g,'').toLowerCase();
+const channel=document.getElementById('catalog');
+let filter='-1';
+const entries=items.map(el=>[el,simplify(el.querySelector('aside').firstChild.textContent+el.querySelector('summary,a').textContent+' '+[...el.querySelectorAll('details p:not(:last-child)')].map(p=>p.textContent).join(' '))]);
+function update(){
+ const q=simplify(input.value);let n=0;
+ for(const [el,title] of entries){
+   el.hidden=(channel.value!==''&&el.dataset.channel!==channel.value)||!(filter==='-1'||el.dataset.group===filter)||!title.includes(q);
+   if(!el.hidden)n++;
+ }
+ document.querySelector('output').textContent='显示 '+n+' / '+items.length+' 条';
+ document.getElementById('empty').hidden=!!n;
+}
+for(const k of keys)k.onclick=()=>{
+ filter=k.dataset.id;
+ for(const b of keys)b.setAttribute('aria-pressed',String(b===k));
+ update();window.scrollTo(0,0)
+};
+channel.addEventListener('change',update);input.addEventListener('input',update);update()
+</script></body></html>

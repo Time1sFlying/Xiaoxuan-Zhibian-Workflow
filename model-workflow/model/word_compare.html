@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>推文对照 · 校宣智编</title>
+<style>
+:root{--navy:#192f54;--teal:#12685f;--rust:#aa431e;--muted:#556475;--rule:#d9dcd7;--cream:#f6f5ef;--column:415px;
+ font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--navy);background:var(--cream)}
+*{box-sizing:border-box}
+html,body{margin:0}body{font-size:14px;line-height:1.6}button,select,a,input{font:inherit;color:inherit;touch-action:manipulation}
+button,select,a{border:none;text-decoration:none;background:transparent;cursor:pointer;padding:0}
+button:hover,a:hover{color:var(--teal)}:focus-visible{outline:3px solid #e69036;outline-offset:4px}
+button:disabled{cursor:default;opacity:.46}
+button,select,label,a{white-space:nowrap}
+[hidden]{display:none!important}
+header{background:#fff;border-bottom:1px solid var(--rule)}
+.top,nav,.versions,footer,.tools,.links,.identity,.caption,#switch,details>div{display:flex;align-items:center}
+.top,nav,.versions,footer{max-width:1120px;margin:auto;padding-left:26px;padding-right:26px;justify-content:space-between}
+.top{min-height:82px;gap:24px}
+.identity{gap:15px;min-width:0}
+.identity svg{width:44px;flex:none}
+.brand{font-size:12px;letter-spacing:.1em;color:var(--muted)}
+h1{font:700 clamp(21px,2.2vw,28px)/1.32 "Songti SC","STSong","SimSun",serif;margin:2px 0;color:var(--navy);overflow-wrap:anywhere}
+.links{gap:22px;flex:none}
+#download{display:flex;align-items:center;gap:9px;border-radius:7px;padding:10px 16px;background:var(--navy);color:white;font-size:14px;font-weight:550}
+#download:hover{background:var(--teal)}
+#help{color:var(--muted);border-bottom:1px solid #bec8cc}
+nav{min-height:62px;gap:8px}
+#modes{display:flex;gap:24px;font-weight:550;color:var(--muted)}
+#modes button{display:block;position:relative;padding:13px 2px 10px}
+#modes button[aria-pressed=true]{color:var(--navy)}
+#modes button[aria-pressed=true]:after{content:"";position:absolute;height:3px;bottom:2px;left:2px;right:2px;border-radius:3px;background:#dc6a35}
+.tools{gap:16px;font-size:13px;color:var(--muted)}
+.tools select,.tools button{background:white;border:1px solid var(--rule);border-radius:6px;padding:6px 10px}
+.tools label{display:flex;align-items:center;gap:5px;cursor:pointer}
+input{accent-color:var(--teal)}
+.versions{align-items:flex-start;justify-content:center;gap:36px}
+article{width:min(var(--column),100%);min-width:0}
+.caption{gap:9px;height:42px}
+.caption strong{font-size:16px}
+.caption small{font-size:12px;color:var(--muted);text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.caption a{margin-left:auto;font-size:12px;color:var(--teal);padding:5px 0 5px 6px}
+.caption:before{content:"";background:#8497ae;width:9px;height:9px;border-radius:50%;flex:none}
+#new .caption:before{background:#df7331}
+.sheet{width:100%;height:calc(100dvh - 245px);min-height:428px;overflow:auto;overscroll-behavior:contain;
+ outline:1px solid #24364c12;background:#fff;box-shadow:0 6px 18px #1b2f4110;scrollbar-width:thin;scrollbar-color:#bac4c9 transparent}
+.sheet img{display:block;width:100%;height:auto}
+.sheet pre{margin:0;padding:28px clamp(17px,2.4vw,37px);font-family:inherit;font-size:15px;line-height:1.95;white-space:pre-wrap;overflow-wrap:anywhere;color:#273449}
+.sheet h3{font-size:13px;letter-spacing:1px;font-weight:500;padding:15px 18px;margin:0;text-align:center}
+.sheet .square{width:70%;margin:0 auto 26px}
+.sheet .safe{margin-bottom:10px}
+footer{gap:22px;justify-content:center;margin:16px auto;color:var(--muted);font-size:12px}
+#notice{color:var(--rust)}
+#switch{display:none}
+dialog{color:var(--navy);width:min(510px,94%);max-height:85dvh;padding:30px;border:0;border-radius:12px;box-shadow:0 20px 100px #0c1b3c30}
+dialog::backdrop{background:#1e304659;backdrop-filter:blur(2px)}
+dialog h2{font:700 24px "Songti SC","SimSun",serif;margin:0 0 20px}
+dialog h3{font-size:15px;border-top:1px solid var(--rule);padding-top:16px;margin:22px 0 10px}
+dialog button{float:right;font-size:14px;color:var(--teal);padding:3px 0 3px 20px}
+dialog p{margin:8px 0;color:#42516a}
+dl{display:grid;grid-template-columns:7em 1fr;gap:7px;margin:10px 0}dt{color:var(--muted)}dd{margin:0}
+@media(min-width:935px){
+ .versions.visual{--column:492px!important}
+ .visual .sheet{height:auto;min-height:0}
+}
+@media(max-width:934px){
+ .top,nav,.versions,footer{padding-left:16px;padding-right:16px}
+ .identity{gap:9px}.identity svg{width:35px}.brand{font-size:10px}.links{gap:12px}
+ nav,.versions{max-width:660px}
+ .versions article:not(.selected){display:none}
+ .caption strong,.caption:before{display:none}.caption{height:32px}
+ #switch{display:flex;gap:0;width:100%;justify-content:center;margin-top:4px}
+ #switch button{color:#465772;background:#e5e9e8;padding:6px 29px;font-size:13px}
+ #switch button:first-child{border-radius:6px 0 0 6px}#switch button:last-child{border-radius:0 6px 6px 0}
+ #switch button[aria-pressed=true]{background:var(--navy);color:#fff}
+ .tools label{display:none}
+ .sheet{min-height:300px;height:calc(100dvh - 279px)}
+ .versions.visual article{width:100%}
+ footer{font-size:11px;gap:9px;margin:12px auto;flex-wrap:wrap}
+}
+@media(max-width:610px){
+ .top{min-height:76px;gap:12px}.links{gap:8px;justify-content:end}
+ #download{font-size:12px;padding:9px 11px}#download svg{display:none}
+ .identity svg{width:26px}.identity .brand{letter-spacing:.04em}h1{font-size:clamp(16px,4.3vw,20px)}
+ #help{position:absolute;bottom:7px;right:13px;font-size:12px}
+ nav{flex-wrap:wrap;min-height:0;justify-content:center;padding:7px 8px 4px;gap:4px 20px}
+ #modes{gap:20px;font-size:13px}#modes button{padding:4px 2px 8px}
+ .tools{gap:9px;font-size:12px}.tools button,.tools select{padding:4px 9px}
+ .versions{padding:0 9px}#switch{margin-top:6px}
+ .sheet{height:calc(100dvh - 294px)}footer{justify-content:start;padding-right:85px;font-size:11px;line-height:1.4;gap:2px}
+ .top{position:relative;padding-bottom:12px}.top .links{padding-bottom:9px}
+ footer span{display:block}
+}
+@media(max-width:370px){.identity svg{display:none}.top{padding:8px 10px 15px}.brand{font-size:10px}#download{padding:8px;font-size:11px}}
+@media print{header,nav,#switch,footer,.caption a{display:none!important}.versions article{display:block!important;width:48%!important}.sheet{height:auto;overflow:visible;box-shadow:none;outline:0}}
+</style>
+<header><div class="top">
+  <div class="identity">
+    <svg viewBox="0 0 54 56" aria-hidden="true"><path d="M14 54Q36 26 13 30T9 6" fill="none" stroke="#11766d" stroke-width="2.5"/><path d="M21 46Q17 30 5 37Q9 48 21 46M22 41Q30 27 42 39Q36 47 22 41" fill="#167768"/><g transform="translate(31 20)rotate(-18)"><path d="M0 5C-17 26-25 2-9 0C-26-14-4-23-2-9C9-27 25-6 10-2C31 6 12 26 4 10Q2 21-4 14Z" fill="#efa62c"/><circle cx="1" cy="1" r="5.4" fill="#b84325"/></g></svg>
+    <div><div class="brand">校宣智编　/　两版对照</div><h1 id="title">推文对照</h1></div>
+  </div>
+  <div class="links"><button id="help">查看试排记录</button>
+    <a id="download" download="秀米带图稿.docx"><svg aria-hidden="true" width="15" height="17" viewBox="0 0 16 18"><path d="M8 1V12M3 8L8 13L13 8M1 16H15" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg>下载本次 Word</a>
+  </div>
+</div></header>
+<nav aria-label="查看内容">
+ <div id="modes"><button data-mode="phone">手机试读</button><button data-mode="copy">文案</button><button data-mode="poster">海报</button><button data-mode="covers">封面</button></div>
+ <div class="tools">
+   <label id="syncLabel"><input id="sync" type="checkbox" checked>联动滚动</label>
+   <select id="widths" aria-label="试读宽度"></select><button id="jump">定位报名</button><button id="home">回到开头</button>
+ </div>
+</nav>
+<div id="switch" aria-label="选择版本"><button>上一版</button><button>本次</button></div>
+<main class="versions">
+ <article id="old"><div class="caption"><strong>上一版</strong><small></small><a download="上版秀米稿.docx">下载原稿 ↓</a></div><div class="sheet" tabindex="0" aria-label="上一版"></div></article>
+ <article id="new" class="selected"><div class="caption"><strong>本次</strong><small></small><a download="本次秀米稿.docx">下载原稿 ↓</a></div><div class="sheet" tabindex="0" aria-label="本次"></div></article>
+</main>
+<footer><span id="explain">从 Word 回读，实际效果以秀米导入为准。</span><span id="notice" hidden>往期试稿，请勿据此报名。</span></footer>
+<dialog id="record"><button id="close">关闭</button><h2>试排记录</h2>
+ <p>两份 Word 由同一台电脑的离线预览工具读取。手机试读采用 15 像素正文，1.6 倍行距和 2 像素字距，尺寸对应排版宽度。</p>
+ <p>海报和封面为缩略图。文案模式只显示 Word 中的文字。下载按钮提供完整的原始文档。</p>
+ <div id="methods"></div>
+</dialog>
+<script id="data" type="application/json">{{VERSIONS}}</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const data=JSON.parse($('data').textContent)
+$('data').remove()
+const articles=[...document.querySelectorAll('.versions article')]
+const lanes=articles.map(x=>x.querySelector('.sheet'))
+const tabs=[...document.querySelectorAll('#modes button')]
+const switches=[...document.querySelectorAll('#switch button')]
+const compact=matchMedia('(max-width:934px)')
+let active=1,mode='phone',hold=0,release
+function element(tag,text){
+  const node=document.createElement(tag)
+  node.textContent=text
+  return node
+}
+function holdEvents(){
+ hold=1
+ clearTimeout(release)
+ release=setTimeout(()=>{hold=0},150)
+}
+function image(src,alt,style=''){
+ const node=document.createElement('img')
+ node.alt=alt;node.className=style;node.src=src
+ return node
+}
+function originalLink(doc){
+ const raw=Uint8Array.from(atob(doc),ch=>ch.charCodeAt(0))
+ return URL.createObjectURL(new Blob([raw],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}))
+}
+function stats(item,id){
+ const panel=$('methods')
+ panel.append(element('h3',(id?'本次':'上一版')+'　'+(item.provider||'导入的 Word')))
+ if(item.parts?.length){
+   const groups=new Map()
+   for(const [key,val] of item.parts){
+     if(!groups.has(val))groups.set(val,[])
+     groups.get(val).push(key)
+   }
+   for(const [name,list] of groups)panel.append(element('p',list.join('、')+'　'+name))
+ }
+ if(item.artSource)panel.append(element('p','主视觉　'+item.artSource))
+ for(const note of item.notes||[])panel.append(element('p',note))
+ const positions=Object.values(item.screens).find(s=>s.width===415)
+ if(positions){
+   const landmarks=[['时间',positions.time],['报名',positions.signup]].filter(([,y])=>y!=null)
+   if(landmarks.length)panel.append(element('p','415 px 试读　'+landmarks.map(([k,y])=>k+'在 '+y+' px').join('，')))
+ }
+ const rows=element('dl','')
+ const summary=Object.values(item.screens).map(s=>[s.width+' px',s.issues.length?s.issues.map(x=>'第 '+x.block+' 段'+x.kind).join('，'):'未检出单字末行、过长段落或越界'])
+ for(const [width,message] of summary)rows.append(element('dt',width),element('dd',message))
+ panel.append(rows)
+}
+function select(index){
+ active=index
+ articles.forEach((a,i)=>{
+   a.classList.toggle('selected',i===index)
+   switches[i].setAttribute('aria-pressed',String(i===index))
+ })
+}
+function display(next){
+ mode=next
+ holdEvents()
+ const width=$('widths').value
+ const page=mode==='phone', visual=mode==='poster'||mode==='covers'
+ document.documentElement.style.setProperty('--column',(page?width:478)+'px')
+ document.querySelector('.versions').classList.toggle('visual',visual)
+ tabs.forEach(t=>t.setAttribute('aria-pressed',String(t.dataset.mode===mode)))
+ $('widths').hidden=!page
+ $('syncLabel').hidden=visual
+ $('jump').hidden=!page||!data.every(d=>d.screens[width].signup!=null)
+ $('home').hidden=visual
+ $('explain').textContent=page?'两份 Word 的导入预估，实际效果以秀米为准。':visual?'图片仅供预览，完整尺寸保存在原导出目录。':'只展示 Word 里的正文、标题和署名。'
+ lanes.forEach((lane,i)=>{
+   const d=data[i],s=d.screens[width]
+   lane.replaceChildren()
+   if(page){
+     const pic=image(s.src,d.text)
+     pic.width=s.width;pic.height=s.height
+     lane.append(pic)
+   }else if(mode==='copy'){
+     lane.append(element('pre',d.text))
+   }else if(mode==='poster'){
+     lane.append(image(d.pictures.poster,'海报'))
+   }else {
+     for(const [key,title] of [['wide','横封面'],['safe','秀米居中裁切封面'],['square','方封面']]){
+       if(d.pictures[key])lane.append(element('h3',title),image(d.pictures[key],title,key))
+     }
+   }
+   lane.scrollTop=0
+ })
+ select(active)
+}
+function move(target,ratio){
+ const pane=lanes[target]
+ pane.scrollTop=ratio*Math.max(0,pane.scrollHeight-pane.clientHeight)
+}
+let suppress=[null,null]
+function link(i){
+ const here=lanes[i],there=lanes[1-i]
+ if(suppress[i]!==null&&Math.abs(here.scrollTop-suppress[i])<1){suppress[i]=null;return}
+ if(hold||compact.matches||!$('sync').checked)return
+ const scale=Math.max(1,here.scrollHeight-here.clientHeight)
+ move(1-i,here.scrollTop/scale)
+ suppress[1-i]=there.scrollTop
+}
+function align(toSignup){
+ holdEvents()
+ const id=$('widths').value
+ const offsets=lanes.map((lane,i)=>{
+   const scale=lane.clientWidth/data[i].screens[id].width
+   return data[i].screens[id].signup*scale
+ })
+ // Keep the same baseline on both sides when a short ending limits scrolling.
+ const baseline=Math.min(...offsets,Math.max(94,...lanes.map((lane,i)=>
+    offsets[i]-Math.max(0,lane.scrollHeight-lane.clientHeight))))
+ lanes.forEach((lane,i)=>{
+   const row=data[i].screens[id]
+   const width=lane.clientWidth||lanes[active].clientWidth
+   if(!toSignup)lane.scrollTop=0
+   else lane.scrollTop=Math.max(0,row.signup*width/row.width-(compact.matches?94:baseline))
+ })
+}
+$('title').textContent=data[1].title
+document.title=data[1].title+' · 两版对照'
+$('notice').hidden=!data.some(d=>d.historical)
+for(const width of Object.keys(data[1].screens)){
+ const el=element('option',width+' px');el.value=width;el.selected=width==='415';$('widths').append(el)
+}
+tabs.find(t=>t.dataset.mode==='poster').hidden=!data.every(d=>d.pictures.poster)
+tabs.find(t=>t.dataset.mode==='covers').hidden=!data.every(d=>d.pictures.wide)
+articles.forEach((a,i)=>{
+ const item=data[i],linkEl=a.querySelector('a')
+ a.querySelector('small').textContent=item.provider||'Word 原稿'
+ linkEl.href=originalLink(item.doc)
+ if(i===1)$('download').href=linkEl.href
+ delete item.doc
+ stats(item,i)
+ lanes[i].addEventListener('scroll',()=>link(i),{passive:true})
+ switches[i].onclick=()=>{
+   const lane=lanes[active]
+   const ratio=lane.scrollTop/Math.max(1,lane.scrollHeight-lane.clientHeight)
+   holdEvents();select(i)
+   if($('sync').checked)move(i,ratio)
+ }
+})
+tabs.forEach(t=>t.onclick=()=>display(t.dataset.mode))
+$('widths').onchange=()=>display(mode)
+$('jump').onclick=()=>align(true)
+$('home').onclick=()=>align(false)
+$('sync').onchange=()=>link(1)
+$('help').onclick=()=>$('record').showModal()
+$('close').onclick=()=>$('record').close()
+display(mode)
+</script>
+</html>

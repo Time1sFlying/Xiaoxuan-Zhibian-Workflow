@@ -30,14 +30,14 @@ function expand(inputs) {
   return Array.from(files)
 }
 
-async function inspectWord(context, file) {
+async function inspectWord(context, file, afterRead) {
   const page = await context.newPage()
   try {
     page.setDefaultTimeout(20000)
     await page.goto(reader)
     await page.locator('#picker').setInputFiles(file)
     await page.waitForSelector('#article:not([hidden]),#result.error', {state:'attached'})
-    return await page.evaluate(async () => {
+    const result = await page.evaluate(async () => {
       if (document.querySelector('#article').hidden) throw Error(document.querySelector('#result').textContent)
       await document.fonts.ready
       const rows = [...document.querySelector('#article').children]
@@ -49,6 +49,8 @@ async function inspectWord(context, file) {
         }))
       }
     })
+    if (afterRead) await afterRead(page, result)
+    return result
   } finally {
     await page.close()
   }

@@ -1,0 +1,4 @@
+interface:
+  display_name: "校宣智编 · 活动图文策划"
+  short_description: "从活动事实和读者顾虑出发，统筹公众号推文、配图、排版与海报"
+  default_prompt: "用 $campus-editor 根据这份策划案规划推文和海报，给出首屏、图文编排、海报构图与发布前检查。"

@@ -53,8 +53,19 @@ class ResilientDrafts(TestCase):
             self.assertNotIn('poster',x['available'])
 
     def test_incomplete(self):
-        with patch.object(center,'ask',side_effect=ValueError('模拟连接失败')) as ask:
+        with patch.object(center,'ask',side_effect=ValueError('不得发起请求')) as ask:
             x=center.create(dict(ai=True,facts=dict(name='艺术交流',mode='通知',confirmed=True)))
+            self.assertEqual(x['provider'],'本地资料稿')
+            self.assertIn('待确认',x['copy']['body'])
+            self.assertTrue(any('通知事项' in v for v in x['warnings']))
+            self.assertIn('poster',x['available'])
+            ask.assert_not_called()
+
+    def test_incomplete_with_a_real_notice_still_falls_back_on_connection_failure(self):
+        with patch.object(center,'ask',side_effect=ValueError('模拟连接失败')) as ask:
+            x=center.create(dict(ai=True,facts=dict(name='艺术交流',mode='通知',confirmed=True,
+                                                     detail='本期展览临时取消，报名同学不用到场。')))
+            self.assertIn('临时取消',x['copy']['body'])
             self.assertEqual(x['provider'],'本地资料稿')
             self.assertIn('待确认',x['copy']['body'])
             self.assertIn('poster',x['available'])

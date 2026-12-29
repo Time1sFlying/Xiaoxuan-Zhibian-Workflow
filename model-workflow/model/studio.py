@@ -202,7 +202,15 @@ def generate(
     if reuse_from is None:
         if posters and art is None:
             raise ValueError("导出整套海报需要主视觉")
-        answer = write(prompt(req))
+        from . import publication
+        from .layout import choose_layout
+        style = (theme or {}).get("layout", "classic")
+        profile = (theme or {}).get("reader")
+        if style == "mobile" or (profile is not None and style == "auto"):
+            style = choose_layout("mobile", facts)
+            theme = dict(theme, layout=style)
+        hints = publication.guidance(style, profile)
+        answer = write((hints+"\n" if hints else "") + prompt(req))
         if isinstance(answer, str):
             answer = json.loads(answer)
     else:
@@ -360,7 +368,7 @@ def package(
             f"设计稿正文 {ty['size']} px、行高 {ty['line_height']} 倍、字距 {ty['spacing']} px、"
             f"尾标 {ty['footer']['size']} px。导入后以秀米实际显示为准。"
         )
-        if "divider" not in plan["assets"] and not any("普通分隔线" in w for w in report["warnings"]):
+        if "reader" not in plan and "divider" not in plan["assets"] and not any("普通分隔线" in w for w in report["warnings"]):
             report["warnings"].append("未能生成分隔图，已改用普通分隔线，请核对 sharp 环境及导入效果")
         report["layout"] = {
             "schema": plan["schema"],
@@ -372,6 +380,11 @@ def package(
         report["poster_status"] = "failed" if "art_error" in report else "skipped"
         if posters:
             _graphics(facts, copy, art, root, theme, png, report)
+        if "reader" in plan:
+            from . import publication, mobile
+            report["submission"] = publication.inspect(root, plan, facts)
+            report["manual"].extend(report["submission"]["pending"] + report["submission"]["manual"])
+            mobile.write_studio(root, plan, report["submission"])
         if "asset_notice" in report:
             report["warnings"].append(report["asset_notice"])
         cover = None

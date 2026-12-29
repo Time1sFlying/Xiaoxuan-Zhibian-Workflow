@@ -2,7 +2,13 @@
 from PIL import Image, ImageDraw, ImageOps
 from math import sin, cos, pi
 from pathlib import Path
+import re
 from subprocess import run
+
+from . import editorial, scene_art
+import hashlib
+
+LIBRARY = Path(__file__).resolve().parents[1] / 'themes'
 
 THEMES = {
     'garden': ('#184C39','#C24422','#FFF6DD','#F6BC4B','#88B77D'),
@@ -10,7 +16,106 @@ THEMES = {
     'lake': ('#084658','#A44022','#FDF3DD','#F59A61','#6AAEB9'),
     'festival': ('#492345','#BC2542','#FFF1D5','#FFD461','#EF6C65'),
     'desk': ('#174C4B','#AB442A','#FFF9E9','#EDAB42','#90BBB0'),
+    'folio': ('#1F397A','#B34224','#FFF6DF','#FFC044','#1B817C'),
+    'archive': ('#163E46','#A6361F','#FFF9E9','#EDB35F','#92BDA8'),
+    'film': ('#133250','#A43219','#FFF9EE','#FBD683','#508685'),
+    'stage': ('#103B40','#AC361D','#FFF5DC','#FFA94D','#396A69'),
 }
+
+STOCK = {"folio": "纸上小路", "stage": "小剧场", "archive": "旧照重访", "film": "胶片与光"}
+THEMES.update({k: tuple(v["colors"]) for k, v in scene_art.SCENES.items()})
+STOCK.update({k: v["label"] for k, v in scene_art.SCENES.items()})
+COLUMN_X = {"folio": -680, "stage": -431, "archive": -461, "film": -453}
+COLUMN_X.update({k: v["column_x"] for k, v in scene_art.SCENES.items() if "column_x" in v})
+_LIGHTS = re.compile(r"灯控台|灯光控台|调光台|灯光控制台|灯光台|控光台")
+
+
+def _public_scene(facts):
+    detail = facts.get("detail","")
+    return "\n".join(line for line in detail.splitlines() if not editorial.private_note(line,detail))
+
+
+def revisit(facts):
+    """Use a drawing of a campus then and now only for a matching invitation."""
+    if facts.get("mode")!="预告" or facts.get("past_event"):
+        return False
+    name=facts.get("name","")
+    detail=_public_scene(facts)
+    text=name+"\n"+detail
+    if re.search(r"暂停|推迟|取消|改期|延期|改为|征集|征稿|不外出|不去|不回到|不到现场|不安排|不涉及|不再|不含|线上|仅限室内|禁止拍照",text):
+        return False
+    if not re.search(r"校园|校史|校友|大学|学院|图书馆|教学楼",text+facts.get("account","")+facts.get("place","")):
+        return False
+    if not re.search(r"旧相册|老相册|老照片|旧照片|旧照|老相片|旧相片|校史照片|校友相册",text):
+        return False
+    # Comparing two photos at a desk says nothing about going outside.
+    # Look for an affirmative trip to the original site in a public clause.
+    for clause in re.split(r"[，。！？；\n]",detail):
+        if (re.search(r"不|未|无[须需]|计划|如果|可能|看情况|暂定|拟|能否|是否|原定|内部|布场|工作人员",clause)
+                or re.search(r"放回|送到|收到|写到|贴到|翻到|点到|拍到|见到|找到|看到|想到|提到|回忆|提及|听到|回到照片里去",clause)):
+            continue
+        if re.search(r"(?:去|回到|来到|走到|前往|赶往|重返|重访|到)(?:当年|当初|老照片上|校园里|当时)?"
+                     r"(?:照片里(?:的地方|的那|的老|的建|的校)|拍照的地方|原来的位置|取景地|旧址|老地方|拍摄地|当年拍照|相同的机位)|"
+                     r"(?:在原地|回到原地|同一地点|同一机位)[^。！？\n]{0,10}(?:重拍|拍一张|再拍|补拍|看一看)",clause):
+            return True
+    return False
+
+
+def film_roll(facts):
+    """A still-life for physical photographic film. Avoid inferring a scene from a club name."""
+    name = facts.get("name","")
+    text = name+"\n"+_public_scene(facts)
+    if (not (LIBRARY/"film.png").is_file() or
+            re.search(r"医[学院]|影像科|放射|x\s*光|胸片|牙片|病例|透明胶片|塑料胶片|胶片滤镜|"
+                      r"投影胶片|模拟胶片|仿胶片|胶片风|底片色|底片效果|胶片感|纯数码|电影胶片|胶片电影|电子底片|数码底片|"
+                      r"胶片.{0,3}(?:暂停|取消|改期|待定)|仅限数码|不再用胶片|"
+                      r"(?:不用|不含|不使用|没有|不涉及|不提供|不要|无需|禁止|不收|不拍).{0,6}(?:底片|胶卷|胶片)",text,re.I)):
+        return False
+    if not re.search(r"底片|胶卷|胶片|负片",text):
+        return False
+    return bool(re.search("摄影|胶卷|相机|暗房|冲洗|照片|显影|相纸|放大机|底片[的]?领取|领取[的]?底片",
+                          facts.get("account","")+"\n"+text))
+
+
+def theatre(facts):
+    """A performance context is required. A lecture held in a theatre is not one."""
+    name = facts["name"]
+    account = facts.get("account","")
+    if facts.get("mode") == "通知" or re.search(r"取消|改期|更换|延后|征文|电影|电影院|摄影|放映",name):
+        return False
+    return (bool(re.search(r"剧场排练|戏剧|话剧|读剧|舞台监督|舞台走位|舞台灯光|舞台幕后|舞台调度|排演|舞台剧",name))
+            or bool(re.search(r"剧社|戏剧团|剧团|戏剧社|话剧社",account)
+                    and re.search(r"登台|开演|舞台|演员|排练|走位|幕布|幕前|幕后|谢幕|剧本|追光灯",name+facts.get("detail",""))))
+
+
+def choose_stock(facts):
+    """The local suggestion and the final run share a single priority order."""
+    if editorial.paper_exchange(facts):
+        return "folio"
+    matched=scene_art.match(facts)
+    if matched:
+        return matched
+    for key,predicate in (("stage",theatre),("archive",revisit),("film",film_roll)):
+        if predicate(facts):
+            return key
+    return ""
+
+
+def lighting_figure(facts, body):
+    """Link the control board only to a unique public passage about the control board."""
+    art = LIBRARY/"stage-light.png"
+    if not theatre(facts) or not art.is_file() or not _LIGHTS.search(facts.get("detail","")):
+        return None
+    rows=[s.strip() for s in body.splitlines() if s.strip()]
+    for s in rows:
+        if (not _LIGHTS.search(s) or facts["detail"].count(s) != 1
+                or s.startswith(("#","*","-","•",">"))
+                or re.search(r"不设|不开放|取消|暂停|不再|不会|未开放|无法|不得|不可|请勿|未设|不含|不展示|没有|禁止|报名|截止|不演示|暂不|不提供|未安排|不安排|不涉及|并无|待定|尚未|如有|拟邀|https?://",s)
+                or rows.count(s)!=1):
+            continue
+        return dict(path=art,after=s,alt="从灯控台看向舞台，前景是一排推杆")
+    return None
+
 
 def make(path, name, photo=None, *, scene=None):
     ink, accent, paper, sun, light = THEMES[name]
@@ -20,11 +125,17 @@ def make(path, name, photo=None, *, scene=None):
                 raise ValueError('请选择不超过 3200 万像素的 JPG 或 PNG')
             ImageOps.exif_transpose(src).convert('RGB').save(path)
         return
+    if name in STOCK:
+        data=(LIBRARY/(name+'.png')).read_bytes()
+        if name in scene_art.SCENES and scene_art.BY_HASH.get(hashlib.sha256(data).hexdigest())!=name:
+            raise ValueError("场景插图已更换，请核对原图与裁切范围后重启。")
+        Path(path).write_bytes(data)
+        return
     if name=='desk':
         process=run(['node',str(Path(__file__).with_name('desk_art.cjs')),scene or 'sketch'],
                     capture_output=True,timeout=20)
         if process.returncode==2:
-            data=(Path(__file__).resolve().parents[1]/'themes'/'desk.png').read_bytes()
+            data=(LIBRARY/'desk.png').read_bytes()
         elif process.returncode or not process.stdout.startswith(b'\x89PNG'):
             raise ValueError('纸上创作插图未完成，请核对 Node 和 sharp。')
         else:

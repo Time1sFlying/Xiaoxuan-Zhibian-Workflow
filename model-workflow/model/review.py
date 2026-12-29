@@ -101,10 +101,25 @@ def validate_date(facts):
             raise ValueError("时间无效")
 
 
+def site_note(f):
+    """Flag a missing transition. Never invent the route between venues."""
+    place=f.get("place","")
+    details=f.get("detail","")
+    if (f.get("mode")=="预告" and re.search(r"教室|会议室|研讨室|楼.{0,8}(?:\d+|室)|中心.{0,5}\d+\s*室",place)
+            and not re.search("集合|出发|看台|球场|操场|码头|田径场",place)
+            and re.search(r"看台(?:上|只|仅|开放|东侧|西侧)|在(?:球场|操场|田径场|码头)(?:边|内|旁|外|集合)|不进入球场",details)
+            and not re.search("从.{0,14}出发|集合后|随后前往|转场|移步|再到|线上|放映|视频|录像|直播|模拟|照片|图片|地图|回放",details)):
+        return "地点栏写了室内地址，正文还提到室外场地或看台。请核实集合点、活动地点和转场安排。"
+    return ""
+
+
 def check(facts, copy, examples=()):
     validate(facts)
     errors = []
     warnings = []
+    site=site_note(facts)
+    if site:
+        warnings.append(site)
     if facts.get("past_event"):
         warnings.append(editorial.PAST)
     if facts.get("credit_check"):

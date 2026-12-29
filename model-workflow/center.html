@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>校宣智编 · AI 创作中心</title><link rel="stylesheet" href="center.css">
+<title>校宣智编 · AI 创作中心</title><link rel="stylesheet" href="center.css"><link rel="stylesheet" href="reader_editor.css">
 <header><nav><strong><i>✳</i> 校宣智编 <small id="version"></small></strong><a href="#create">AI 创作中心</a><a href="#preview">成品预览中心</a><a href="index.html">活动审稿台 ↗</a><small id="state">连接中</small></nav></header>
 <main>
 <div id="message" role="alert" hidden></div>
@@ -10,8 +10,20 @@
 <div class="grid"><section>
 <h2>活动资料</h2>
 <div class="bar"><label class="upload">＋ 导入策划书 <input hidden type="file" id="doc" accept=".docx,.pdf,.txt,.md"></label><small>Word · PDF · TXT · MD</small></div>
-<textarea id="source" rows="4" placeholder="粘贴活动通知，或直接填写下方信息。"></textarea>
-<button type="button" id="extract">提取活动信息 ↓</button>
+<textarea id="source" rows="4" aria-label="活动资料原文" aria-describedby="sourceHelp" placeholder="粘贴活动通知，或直接填写下方信息。"></textarea>
+<div class="bar source-extract"><button type="button" id="extract">提取活动信息 ↓</button><small id="sourceHelp">选中原文，可单独填入一栏</small></div>
+<div id="selectionRow" hidden>
+ <label for="sourceTarget" id="selectionHint">已选原文</label>
+ <select id="sourceTarget" aria-label="选中文字填入哪一栏"></select>
+ <button type="button" id="sourceApply">填入</button>
+</div>
+<div id="choiceStatus" role="status" hidden><span id="choiceLabel"></span><button type="button" id="sourceUndo" hidden>撤销</button></div>
+<details id="sourceProof" hidden>
+ <summary><span id="proofCount">原文核对</span></summary>
+ <small id="proofHint">点行号选中原文，核对后再决定是否填入。</small>
+ <div id="sourcePairs" hidden></div>
+ <div id="sourceLines"></div>
+</details>
 <div id="intakeNote" role="status" hidden></div>
 <hr>
 <div class="pair">
@@ -31,27 +43,86 @@
 <label class="line"><input id="paint" type="checkbox" disabled>千问 AI 绘制主视觉</label>
 <small id="paintHint">启动 start.bat 输入百炼密钥，写作和绘图共用</small>
 <div id="brief" hidden><label>美术方向（选填）<textarea id="direction" rows="3" maxlength="350" placeholder="留空由模型自由创作。例如，雨后的校园，青蓝色丝网印刷，低角度逆光。"></textarea></label>
-<small>纸上创作类活动优先只发送场景描述，其他活动发送活动名和内容摘录。美术方向会一并发往阿里云百炼，每次请求一张，按量计费。请先去除敏感信息。</small></div>
-<div id="localArt"><div id="themes"></div>
+<small>匹配到素材库的场景优先发送画面描述。其他活动可能发送活动名和内容摘录。美术方向会一并发往阿里云百炼，每次请求一张，按量计费。请先去除敏感信息。</small></div>
+<div id="localArt">
+<div id="artChoice" role="status" hidden><img alt=""><div><b id="choiceTitle"></b><small id="choiceText"></small></div></div>
+<div id="artGroups" role="group" aria-label="浏览本地素材">
+<button type="button" id="showSimple" aria-pressed="true">常用模板</button>
+<button type="button" id="showScene" aria-pressed="false">社团插画</button>
+</div>
+<div id="themes"></div>
 <label class="upload">＋ 使用自己的主视觉<input type="file" hidden id="photo" accept="image/png,image/jpeg"></label>
 <div id="pic" hidden><img alt="主视觉预览"><button type="button" id="remove">移除配图</button></div>
 </div>
+<div class="destination" id="destCreate" hidden>
+<label>投稿格式<select id="readerSelect" aria-label="新稿投稿格式"></select></label>
+<button type="button" id="editReader">定制格式</button>
+<small id="createFormat"></small>
+</div>
 <label>正文版式<select id="layout">
-<option value="auto">按活动类型推荐</option><option value="journal">社团手记 · 导语在前</option>
+<option value="mobile" selected>按内容推荐手机排版</option><option value="auto">原版自动排版</option><option value="journal">社团手记 · 导语在前</option>
+<option value="story">图文随笔 · 先读故事，再看报名</option>
 <option value="invite">社团邀约 · 主图后放活动信息</option>
 <option value="brief">活动速览 · 信息优先</option><option value="classic">基础图文 · 保持原顺序</option>
 <optgroup label="主题版式"><option value="record">班级纪实 · 蓝框分节</option><option value="field">实践图记 · 编号图注</option>
 <option value="club">社团招新 · 短句居中</option><option value="campus">校园简报 · 蓝田常用</option></optgroup>
 </select></label>
-<small>邀约和速览只前移完整的活动信息小节，导出后仍能用原稿重排。</small>
+<small id="readingGuide">邀约和速览只前移完整的活动信息小节，导出后仍能用原稿重排。</small>
 <label>分节样式<select id="decoration">
 <option value="auto">按活动内容推荐</option><option value="scene">插画分隔</option>
 <option value="slim">细线分隔</option><option value="original">沿用版式自带分隔</option>
 </select></label>
-<small>观星用星月，插画、阅读和纸上创作用纸笔。选择插画或细线可在 Word 预览中换版。</small>
+<small id="decorHint">观星用星月，摄影用相机，阅读用纸笔，传画随笔用纸路。可在 Word 预览中切换插画和细线。</small>
 <label>写作要求或风格样例<textarea id="style" rows="3" placeholder="例如，开头用一个问题引入，正文简短、自然。"></textarea></label>
 <label class="line"><input type="checkbox" id="ai" disabled>使用 千问 Plus</label>
+<label id="localOption" class="line" hidden><input type="checkbox" id="localWriter" checked><span id="writerName">本机千问</span></label>
 <small id="hint"></small>
+<div id="guidedOption" hidden>
+<label class="line"><input type="checkbox" id="guided" aria-describedby="guidedHint">分步编排与复核</label>
+<small id="guidedHint"></small>
+<details id="voicePanel" hidden>
+<summary>参考同一公众号的旧稿 <small id="voiceState">可选</small></summary>
+<p class="voice-note" id="voiceIntro">选同一账号、同一稿型的 3 至 25 篇。每个文件一篇，至少 3 段、40 字。</p>
+<div class="voice-actions">
+<button type="button" id="voicePick" aria-describedby="voiceIntro">选旧稿</button>
+<input hidden id="voiceFiles" type="file" multiple accept=".md,.txt,.docx" aria-label="选择旧稿">
+<button type="button" id="voiceLoad">读取写法文件</button>
+<input hidden id="voiceFile" type="file" accept=".json" aria-label="选择写法文件">
+</div>
+<small>可用 Word、Markdown 或 TXT。原文只在本机分析。字号和留白请在「投稿格式」设置。</small>
+<div id="voiceStatus" role="status" aria-live="polite"></div>
+<div id="voiceResult" hidden>
+<strong id="voiceCount"></strong>
+<div id="voiceBars"></div>
+<p id="voiceTips"></p>
+<small id="voiceSkip"></small>
+<label class="line"><input type="checkbox" id="useVoice">本次生成参考这组写法</label>
+<small id="voiceHint"></small>
+<div class="voice-actions"><button type="button" id="voiceSave">下载写法文件</button><button type="button" id="voiceClear">清除</button></div>
+</div>
+</details>
+<div id="questionOption" hidden>
+<label class="line"><input type="checkbox" id="readerQuestion" aria-describedby="questionHint">替读者问一句</label>
+<small id="questionHint">找到能回答实际顾虑的原段才提问，原文紧跟在后。</small>
+</div>
+<div id="lineOption" hidden>
+<label class="line"><input type="checkbox" id="lineEditing" aria-describedby="lineHint">本机逐句试写 · 短稿</label>
+<small id="lineHint">多用一次本机模型。分工、条件和报名照原文。生成后可查看采用了哪些句子。</small>
+</div>
+<div id="shortOption" hidden>
+<label for="shortStrategy">短稿怎么写</label>
+<select id="shortStrategy" aria-describedby="shortHint">
+<option value="joint">逐句试写，兼顾海报</option>
+<option value="focus">先起题，海报按材料写</option>
+<option value="scene">挑一句现场细节，正文按资料排</option>
+</select>
+<small id="shortHint"></small>
+</div>
+<div id="workshopOption" hidden>
+<label class="line"><input type="checkbox" id="workshopLora" aria-describedby="workshopHint">试用本机微调版 · 工作坊文案</label>
+<small id="workshopHint">传纸活动和手作预告可试用。新版只试写首句。图后由活动资料接续，旧版试写三句。操作、参与约定和报名方式沿用活动资料。</small>
+</div>
+</div>
 </section><section>
 <label class="line"><input type="checkbox" id="confirm" required>我已核对现有资料及图片授权，缺项留待确认</label>
 <button class="primary" type="submit" id="submit">一键生成推文、海报和封面　→</button>
@@ -65,19 +136,26 @@
 <details id="arranger">
 <summary>用原稿重排 <small>换版式、配色或插入照片 · 仅在本机处理</small> <small id="photoCount"></small></summary>
 <small>沿用当前版本的文字和主视觉，另存为新版本。无需调用写作或绘图模型。</small>
+<div class="destination" id="destReflow" hidden>
+<label>投稿格式<select id="reReaderSelect" aria-label="重排投稿格式"></select></label>
+<button type="button" id="editReReader">定制格式</button>
+<small id="reflowFormat"></small></div>
 <div class="pair arrange">
 <label>正文版式<select id="relayout">
-<option value="keep">沿用原版式</option><option value="journal">社团手记 · 导语在前</option><option value="brief">活动速览 · 信息优先</option><option value="classic">基础图文 · 保持原顺序</option>
+<option value="keep">沿用原版式</option><option value="mobile">按内容推荐手机排版</option><option value="journal">社团手记 · 导语在前</option><option value="brief">活动速览 · 信息优先</option><option value="classic">基础图文 · 保持原顺序</option>
+<option value="story">图文随笔 · 先读故事，再看报名</option>
 <option value="invite">社团邀约 · 主图后放活动信息</option>
 <optgroup label="主题版式"><option value="record">班级纪实 · 蓝框分节</option><option value="field">实践图记 · 编号图注</option>
 <option value="club">社团招新 · 短句居中</option><option value="campus">校园简报 · 蓝田常用</option></optgroup>
 </select></label>
 <label>排版配色<select id="retheme">
 <option value="keep">沿用原配色</option><option value="garden">花园手记</option><option value="lake">湖畔暮色</option><option value="orbit">星际轨道</option><option value="festival">缤纷庆典</option>
-<option value="desk">纸上时光</option>
+<option value="desk">纸上时光</option><option value="folio">纸上小路</option><option value="stage">小剧场</option>
+<option value="archive">旧照重访</option><option value="film">胶片与光</option>
 </select></label>
 <label>分节样式<select id="redecorate"><option value="keep">沿用原分节样式</option></select></label>
 <label>替换主视觉（可选）<input id="replaceHero" type="file" accept="image/png,image/jpeg"></label></div>
+<small id="reflowGuide"></small>
 <details id="gallery">
   <summary>管理活动照片和图注</summary>
   <div id="attached"></div>
@@ -104,17 +182,45 @@
 <div class="bar"><button id="edit">进入审稿台修改</button><a class="primary" id="zip" download="校宣智编交接包.zip">下载全部文件 ↓</a></div>
 <div class="grid"><section><div class="bar"><h2>推文</h2><a id="word" download="秀米带图稿.docx">Word ↓</a><a id="other" hidden download="秀米分节对照稿.docx">分节对照 ↓</a><a id="lite" hidden download="秀米轻量稿.docx">轻量 Word ↓</a><a id="md" download="秀米正文.md">Markdown ↓</a></div>
 <h3 id="title"></h3><p id="summary"></p>
+<details id="provenance" hidden><summary>文案与主图来源</summary><div id="sources"></div></details>
 <details id="variants" hidden><summary>备选标题</summary><p id="options"></p></details>
+<details id="reviewFlow" hidden>
+<summary id="flowSummary">查看分步复核</summary>
+<dl id="flowRows"></dl>
+</details>
+<details id="readEditions" hidden>
+<summary>对照同一活动的不同文案</summary>
+<small id="editionNote" role="status"></small>
+<div id="editionList"></div>
+<div class="bar">
+<a id="readPair" hidden target="_blank" rel="noopener">并排读稿与汇总 ↗</a>
+<a id="readBlind" hidden download="组内盲读.html">下载盲读页 ↓</a>
+</div>
+<small>盲读页只带标题和正文，打开时随机排序。转给同学前先核对文中的联系方式和活动信息。</small>
+</details>
+<div id="phoneTools" hidden>
+<div class="bar"><a id="readPhone" class="primary" target="_blank" rel="noopener">手机试读与定制 ↗</a><a id="comparePhone" target="_blank" rel="noopener" hidden>对照同稿版本 ↗</a><a id="saveFormat" download="投稿格式.json">导出格式 ↓</a><a id="portableRead" download="可调试读.html">下载可调试读页 ↓</a></div>
+<small>可调试读页含当前文稿、署名和图片，离线也能另存 Word。传阅前请核实公开范围。</small>
+<details id="submission"><summary id="submitSummary"></summary><div id="submitList"></div></details>
+</div>
 <div id="proofTools" hidden>
   <div class="bar"><strong id="layoutName"></strong><a id="proof" class="primary" target="_blank" rel="noopener">对照 Word 导入预估 ↗</a></div>
   <div class="bar"><small id="layoutNote">下方为设计稿。秀米可能简化底色和加粗。</small><a id="saveProof" download="Word导入预览.html">离线预览页 ↓</a></div>
 </div>
 <iframe sandbox title="图文预览" id="article"></iframe></section>
-<div><section><div id="tabs"></div><img id="art" alt="成品预览"><a id="saveArt">下载 PNG ↓</a>
+<div><section><div id="tabs"></div><img id="art" alt="成品预览">
+<figure id="cropProof" hidden><img id="cropSquare" alt="同一张封面居中截成正方形后的预估效果">
+<figcaption>同图居中裁成方图后<br><small>核对人物、标题和署名。下载的是上方完整横图。</small></figcaption></figure>
+<a id="saveArt">下载 PNG ↓</a>
 <details id="artBrief" hidden><summary>用其他模型生成主图</summary>
 <small>下面是程序从活动中提炼的画面描述。可复制到常用的生图工具，随后用「原稿重排」替换主视觉，保留原文。</small>
 <textarea id="artText" aria-label="画面提示词" rows="6" readonly></textarea>
 <button type="button" id="copyArt">复制画面提示词</button></details></section>
 <section><h2>待人工复核</h2><p id="warnings"></p><a id="report" download="审核.json">下载审核报告 ↓</a></section></div>
 </div></div></div>
-</main><script src="center.js"></script></html>
+</main>
+<dialog id="readingDialog" aria-labelledby="formatTitle">
+<div class="reader-top"><h2 id="formatTitle">定制投稿格式</h2><button type="button" id="dropReader">取消</button><button type="button" class="primary" id="useReader">应用</button></div>
+<div id="readerPanel"></div>
+</dialog>
+<script src="reader_editor.js"></script><script src="voice.js"></script><script src="source.js"></script><script src="center.js"></script></html>

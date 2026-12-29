@@ -19,6 +19,7 @@ SLOTS = ("{{DOCX_NAME}}", "{{DOCX_DATA}}", "{{LIGHT_NAME}}", "{{LIGHT_DATA}}",
 
 def template():
     css = TEMPLATE.with_name("reader_styles.css").read_text(encoding="utf-8")
+    css += "\n" + TEMPLATE.with_name("mobile.css").read_text(encoding="utf-8")
     page = TEMPLATE.read_text(encoding="utf-8").replace('@import url("reader_styles.css");', css)
     page = page.replace("style-src 'unsafe-inline' 'self'", "style-src 'unsafe-inline'")
     if any(page.count(tag) != 1 for tag in SLOTS):

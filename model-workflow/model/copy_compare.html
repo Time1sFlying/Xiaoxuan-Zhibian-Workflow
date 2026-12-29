@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>并排读稿 · 校宣智编</title>
+<style>
+:root{--ink:#153c36;--rust:#ab4b2e;--hair:#d9ddd3;--mute:#5e706b;--paper:#fffefa;--bg:#f5f4ed;font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:var(--ink);background:var(--bg)}
+*{box-sizing:border-box}body{margin:0}button,a{font:inherit;cursor:pointer;color:inherit;touch-action:manipulation}button{background:none;border:0;padding:0}a{text-underline-offset:.28em}button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid #b25a32;outline-offset:3px}
+[hidden]{display:none!important}main{width:min(1392px,93%);margin:auto;padding-bottom:48px}
+nav,.brand,.toolbar,.controls,.bottom,.actions,.picks,header,.vote,.stamp{display:flex;align-items:center;gap:14px}
+nav,.toolbar,header,.vote,.bottom,.stamp{justify-content:space-between}nav{border-bottom:1px solid var(--hair);padding:19px 0;font-size:14px}
+.brand{font-size:16px;font-weight:650;letter-spacing:.05em;gap:9px}.brand span{font-weight:400;color:var(--mute);margin-left:8px;padding-left:15px;border-left:1px solid var(--hair);font-size:14px}
+.ink{background:var(--ink);color:white;padding:9px 17px;border-radius:5px;text-decoration:none;font-weight:550;display:inline-block}a:hover{color:var(--rust)}.ink:hover{background:#265c52;color:white}.ink:disabled{opacity:.42;cursor:default}
+header{align-items:flex-end;padding:38px 0 28px;flex-wrap:wrap}
+h1,h2,h3,p{margin:0}h1{font:650 clamp(29px,3.3vw,46px)/1.3 "Songti SC","STSong",serif;letter-spacing:.045em;text-wrap:balance}
+.eyebrow{color:var(--rust);margin-bottom:8px;letter-spacing:.15em;font-size:13px;font-weight:600}.notice{font-size:13px;color:var(--mute);margin-top:11px}
+.toolbar{margin-bottom:15px;flex-wrap:wrap;gap:12px}.controls{gap:0;border:1px solid #ccd4ca;border-radius:6px;padding:3px;background:#ebece5}.controls button{padding:6px 16px;font-size:14px;border-radius:4px;min-height:35px}
+.controls button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 4px #202d221e;font-weight:650}
+#quick{font-size:14px;color:var(--mute)}#paper{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:16px}
+article{display:flex;flex-direction:column;background:var(--paper);padding:24px clamp(18px,2vw,32px) 20px;min-width:0;border:1px solid #dde0d6;border-radius:5px;box-shadow:0 3px 6px #25301e05}
+.stamp{gap:10px;justify-content:flex-start;margin-bottom:19px;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.letter{font:italic 26px/1.2 Georgia,serif;color:var(--rust);flex-shrink:0}.stamp:after{content:"";border-bottom:1px solid var(--hair);flex:1}
+h2{font-size:17px;line-height:1.65;letter-spacing:.025em;margin-bottom:16px;text-wrap:pretty;overflow-wrap:anywhere}
+.writing{color:#263f3b;font-size:16px;line-height:1.96;letter-spacing:.036em;overflow-wrap:anywhere;line-break:strict;text-wrap:pretty}
+.writing p{margin-bottom:.85em}.writing p.lead{font-size:17px;color:var(--ink);font-weight:400}.writing strong{color:#234e49}
+.writing h3{font-size:16px;margin:20px 0 8px}.quote{padding:9px 13px;background:#f1f4ee;border-left:2px solid #95a996}
+.actions{margin-top:auto;flex-wrap:wrap;padding-top:17px;border-top:1px solid #e7e8df;font-size:14px}.actions a:last-child{color:var(--mute)}
+#voteBox{background:#e7ede5;padding:25px 30px;margin-top:25px;border-radius:6px}#voteBox h2{font:650 25px/1.4 "Songti SC",serif;margin:0}
+#voteBox>p{color:var(--mute);font-size:14px;margin:6px 0 13px}.vote{padding:11px 0;border-bottom:1px solid #cbd7cc;font-size:15px}
+.picks{gap:6px;flex-wrap:wrap}.picks button{background:#f9faf5;min-width:40px;padding:6px 11px;border:1px solid #cad6cd;border-radius:5px}
+.picks [aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+textarea{font:inherit;border:1px solid #cbd7cc;border-radius:5px;display:block;background:#fbfdf8;padding:12px 14px;width:100%;color:var(--ink);resize:vertical;margin:6px 0 12px}
+label{display:block;margin-top:18px;font-size:14px}.bottom{font-size:14px;flex-wrap:wrap;color:var(--mute)}.bottom button{font-size:15px}
+footer{font-size:13px;color:var(--mute);border-top:1px solid var(--hair);padding:18px 0;margin-top:28px}
+@media(max-width:1190px){#paper[data-size="4"]{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){#paper[data-size="3"]{grid-template-columns:1fr 1fr 1fr;gap:8px}article{padding:17px}.writing,.writing p.lead{font-size:15px}}
+@media(max-width:770px){main{width:min(92%,565px)}#paper,#paper[data-size]{grid-template-columns:1fr;gap:12px}nav{padding:12px 0}.brand span{display:none}.brand{font-size:15px}header{padding:23px 0 17px;gap:8px}
+#quick{font-size:13px}.controls{width:100%}.controls button{padding:5px 7px;flex:1;font-size:14px}.ink{padding:7px 12px}article{padding:17px 20px}.stamp{margin-bottom:11px}.writing{font-size:15px}.writing p.lead{font-size:16px}
+#voteBox{padding:20px 15px}.vote{align-items:flex-start;flex-direction:column;gap:9px}.picks{width:100%;gap:4px}.picks button{min-width:32px;flex:1;padding:6px 7px}.picks button:last-child{flex:0 0 auto}#blindFile{font-size:13px}h2{font-size:16px;margin-bottom:11px}}
+@media print{.controls,.actions,#voteBox,nav,footer,#quick{display:none}body{background:#fff}main{width:100%}article{padding:10px;box-shadow:none}#paper[data-size]{gap:6px;grid-template-columns:repeat(var(--cols),minmax(0,1fr))}.writing,.writing p.lead{font-size:11pt}}
+#countReview{border-top:1px solid var(--hair);padding:20px 0;margin-top:22px;overflow-wrap:anywhere}
+#countReview summary{font-weight:700;cursor:pointer;font-size:18px}
+#countReview input{display:block;margin-top:10px;max-width:100%;font:inherit}
+#countReview input::file-selector-button{background:var(--ink);color:#fff;border:none;padding:10px 15px;margin-right:12px;border-radius:5px;font:inherit;cursor:pointer}
+#readResults table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:right;font-variant-numeric:tabular-nums}
+#readResults tr>*{padding:10px 3px;border-bottom:1px solid var(--hair);white-space:nowrap}
+#readResults tr>*:first-child{text-align:left;white-space:normal;width:42%}
+#readResults p{white-space:pre-wrap;overflow-wrap:anywhere}
+#readResults b{display:block;margin-top:16px}
+@media(max-width:540px){#readResults table{font-size:13px}#readResults tr>*:first-child{width:37%}}
+</style></head>
+<body><main>
+<nav><div class="brand"><svg width="25" height="24" viewBox="0 0 26 24" aria-hidden="true" fill="none"><path fill="#ab4b2e" d="M12 5 5 1v15l7 4z"/><path stroke="#153c36" stroke-linejoin="round" stroke-width="1.6" d="M1 6v13l11 3h2l11-3V4L14 7v15"/></svg>校宣智编<span>并排读稿</span></div><a class="ink" id="blindFile" hidden>换成盲读 ↗</a><a href="#voteBox" id="anchor" hidden>记下选择 ↓</a></nav>
+<header><div><p class="eyebrow" id="kind"></p><h1 id="title"></h1><p class="notice" id="notice"></p></div></header>
+<div class="toolbar"><div class="controls" aria-label="阅读范围" id="modes"><button data-mode="start">只读开头</button><button data-mode="all">通读全文</button><button data-mode="info">看报名段</button></div>
+<span id="quick"></span></div>
+<section id="paper" aria-label="各版文案"></section>
+<section id="voteBox">
+<h2>读完，哪一版更合适？</h2>
+<p>每一项可以选不同的稿。再点一次取消，没有把握的可以跳过。</p>
+<div id="votes"></div>
+<label for="note">哪一句值得保留，或还想怎么改？（选填）</label><textarea id="note" maxlength="480" rows="2" placeholder="写下那句话和你的理由。请勿填写姓名、手机或个人经历。"></textarea>
+<div class="bottom"><span id="status" aria-live="polite">选择仅保留在当前页面。导出时包含稿件编号、选项和你的备注。</span><button id="download" class="ink" disabled>保存本地反馈</button></div>
+</section>
+<details id="countReview" hidden>
+<summary>汇总本组反馈</summary>
+<p>选取收回的反馈文件，每次选择都会替换上次的统计。只在本机读取，重复导出请保留最后一份。</p>
+<label for="files">读取反馈 JSON</label><input type="file" id="files" multiple accept=".json,application/json">
+<div id="readResults" aria-live="polite"></div>
+</details>
+<footer>离线读稿用 · 文字按原顺序展示，省略插图和版式。反馈不会上传或自动加入训练。请勿将试稿作为报名信息转发。</footer>
+</main>
+<script type="application/json" id="data">{{DATA}}</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id), cfg=JSON.parse($('data').textContent), rows=cfg.rows
+const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text)x.textContent=text;if(cls)x.className=cls;return x}
+const letters="ABCD", picks={}, ballot=Array.from(crypto.getRandomValues(new Uint32Array(4)),x=>x.toString(16).padStart(8,'0')).join('')
+if(cfg.blind)for(let i=rows.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[rows[i],rows[j]]=[rows[j],rows[i]]}
+$('title').textContent=cfg.title
+document.title=cfg.title+' · '+(cfg.blind?'盲读':'并排读稿')
+$('kind').textContent=cfg.blind?'组内盲读　/　顺序已打乱':'文案对照　/　同一份材料'
+const warnings=[...new Set(rows.flatMap(r=>r.notices.map(s=>s.replace(/\*\*/g,''))))]
+$('notice').textContent=warnings.join(' ')||'仅作内部读稿，请按最新活动信息核对。'
+if(cfg.blindFile){$('blindFile').href=cfg.blindFile;$('blindFile').hidden=false}
+else $('anchor').hidden=false
+$('quick').textContent=cfg.blind?'盲读只看文字，末尾可单独保存选择。':'排版和配图请在各稿下方打开手机试读。'
+$('paper').style.setProperty('--cols',rows.length)
+$('paper').dataset.size=String(rows.length)
+function markup(s,cls){
+ const tag=s.startsWith('## ')?'h3':'p',node=el(tag,'',s.startsWith('> ')?'quote':cls)
+ for(const [i,t] of s.replace(/^(## |> )/,'').split('**').entries())node.append(i%2?el('strong',t):document.createTextNode(t))
+ return node
+}
+function choose(mode){
+ document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)))
+ $('paper').replaceChildren()
+ for(const [i,r] of rows.entries()){
+   const container=el('article'), head=el('div','','stamp')
+   head.append(el('span',letters[i],'letter'),el('span',r.label||'试读稿'))
+   const body=el('div','','writing')
+   let part=r.body
+   if(mode==='start')part=part.slice(0,2)
+   if(mode==='info'){
+     const n=part.findIndex(x=>/^(?:##\s*(?:原?报名|如何参加|参加方式)|(?:\*\*)?报名(?:方式)?(?:\*\*|[：:\s]))/.test(x))
+     part=n<0?[]:part.slice(n,n+5)
+     if(!part.length)body.append(el('p','没有识别到单独的报名段，请在全文核对。','notice'))
+   }
+   part.forEach((s,j)=>body.append(markup(s,mode!=='info'&&j<2?'lead':'')))
+   container.append(head,el('h2',r.title),body)
+   const links=el('div','','actions')
+   for(const [k,t] of [['phone','手机试读 ↗'],['word','带图 Word ↓']]){
+     if(!r[k])continue
+     const a=el('a',t);a.href=r[k];if(k==='word')a.download='';else{a.target='_blank';a.rel='noopener'}links.append(a)
+   }
+   if(links.childElementCount)container.append(links)
+   $('paper').append(container)
+ }
+}
+$('modes').onclick=e=>{if(e.target.dataset.mode)choose(e.target.dataset.mode)}
+choose('start')
+const questions=['哪版开头让你愿意继续读？','哪版正文读起来更像同学写的？','哪版更容易找到参加办法？']
+cfg.marks.forEach((key,j)=>{
+ const row=el('div','','vote'),buttons=el('div','','picks')
+ for(let i=0;i<=rows.length;i++){
+   const id=rows[i]?.id||'none',button=el('button',rows[i]?letters[i]:'都想改')
+   button.setAttribute('aria-pressed','false')
+   button.setAttribute('aria-label',key+' · '+button.textContent)
+   button.onclick=()=>{
+     if(picks[key]===id)delete picks[key]
+     else picks[key]=id
+     for(const b of buttons.children)b.setAttribute('aria-pressed',String(button===b&&picks[key]===id))
+     $('download').disabled=!Object.keys(picks).length
+     $('status').textContent='已选 '+Object.keys(picks).length+' 项。保存到本地后才会生成反馈文件。'
+   }
+   buttons.append(button)
+ }
+ row.append(el('span',questions[j]),buttons);$('votes').append(row)
+})
+$('download').onclick=()=>{
+ const payload={schema:cfg.schema,group:cfg.group,ballot,blind:cfg.blind,picks,note:$('note').value.trim()}
+ const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}))
+ const a=el('a');a.href=url;a.download='读稿反馈-'+ballot.slice(0,8)+'.json';document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),10000)
+ $('status').textContent='已请求下载。重复保存同一份反馈时，请只保留最后一份。'
+}
+if(!cfg.blind){
+ const form=$('countReview')
+ form.hidden=false
+ let update=0
+ $('files').onchange=async()=>{
+    const turn=++update
+    const files=[...$('files').files]
+    const view=$('readResults')
+    view.replaceChildren()
+    if(!files.length)return
+    if(files.length>100||files.some(f=>f.size>16384)){
+       view.textContent='一次最多选 100 份，每份须为不超过 16 KB 的反馈 JSON。';return
+    }
+    const seen=new Set(),keys=rows.map(x=>x.id).concat('none'),totals=keys.map(()=>cfg.marks.map(()=>0))
+    const notes=[],counts=cfg.marks.map(()=>0)
+    let duplicate=0,invalid=0
+    for(const file of files){
+       try{
+          const entry=JSON.parse(await file.text())
+          if(turn!==update)return
+          if(!entry||entry.schema!==cfg.schema||entry.group!==cfg.group||typeof entry.ballot!=='string'||!entry.ballot||
+              !entry.picks||typeof entry.picks!=='object'||Array.isArray(entry.picks))throw Error()
+          const picks=Object.entries(entry.picks)
+          if(!picks.length||picks.some(([mark,v])=>!cfg.marks.includes(mark)||!keys.includes(v)))throw Error()
+          if(seen.has(entry.ballot)){duplicate++;continue}
+          seen.add(entry.ballot)
+          const info=[]
+          for(const [mark,choice] of picks){
+             const i=keys.indexOf(choice),j=cfg.marks.indexOf(mark)
+             totals[i][j]++;counts[j]++
+             info.push(mark+' '+(letters[i]&&i<rows.length?letters[i]:'都想改'))
+          }
+          if(typeof entry.note==='string'&&entry.note.trim())notes.push([info.join(' · '),entry.note.trim().slice(0,480)])
+       }catch{invalid++}
+    }
+    if(turn!==update)return
+    view.append(el('p','有效 '+seen.size+' 份，重复 '+duplicate+' 份，无法识别或不属于这组 '+invalid+' 份。'))
+    if(!seen.size)return
+    const t=el('table'),header=el('tr')
+    for(const c of ['版本', ...cfg.marks])header.append(el('th',c))
+    t.append(header)
+    for(let i=0;i<totals.length;i++){
+       const tr=el('tr')
+       tr.append(el('th',i<rows.length?letters[i]+' · '+rows[i].label:'都想改'))
+       totals[i].forEach((v,j)=>tr.append(el('td',String(v)+' / '+counts[j])))
+       t.append(tr)
+    }
+    view.append(t,el('p','每项按回答这一项的表单计。未选的不计票，同一次试读只计首份。','notice'))
+    for(const [tag,note] of notes)view.append(el('b',tag),el('p',note))
+ }
+}
+</script></body></html>

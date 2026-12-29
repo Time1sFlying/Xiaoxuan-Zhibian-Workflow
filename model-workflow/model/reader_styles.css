@@ -102,3 +102,44 @@ article[data-illustrated] [data-kind=ornament]+[data-kind=section]{
   background:none;border:0;padding:0;margin:3px 0 12px!important;text-align:center!important;
 }
 article[data-illustrated] :is([data-kind=title],[data-opening]){text-align:center!important}
+
+/* The illustrated column uses real paragraphs and only local fonts. */
+article[data-story]:not([data-reader]){
+  color:var(--ink);container-type:inline-size;
+}
+article[data-story]:not([data-reader]) [data-masthead]{
+  font-size:11px!important;letter-spacing:0!important;border-bottom:0!important;
+  margin:2px 5% 0;line-height:1.65;
+}
+article[data-story]:not([data-reader]) [data-kind=title]{
+  margin:12px 0 21px!important;letter-spacing:1px!important;
+  font-size:clamp(20px,7.35cqw,29px)!important;
+}
+article[data-story]:not([data-reader]) [data-kind=paragraph]{
+  margin:0 5.5% 17px!important;text-align:left!important;text-wrap:pretty;
+}
+article[data-story]:not([data-reader]) [data-hero]{margin:0 0 30px!important}
+article[data-story]:not([data-reader]) [data-hero]+[data-intro],
+article[data-story]:not([data-reader]) [data-kind=paragraph][data-finale]{
+  font:700 clamp(15px,4.8cqw,19px)/1.75 "Songti SC","STSong","SimSun",serif!important;
+  color:var(--ink)!important;letter-spacing:.3px!important;text-wrap:balance;
+}
+article[data-story]:not([data-reader]) [data-kind=paragraph][data-finale]{
+  padding:6px 0 11px;
+}
+article[data-story]:not([data-reader]) [data-finale] strong{
+  background:linear-gradient(transparent 68%,var(--page) 68%);
+}
+article[data-story]:not([data-reader]) [data-kind=paragraph][data-notice]{
+  text-align:center!important;text-wrap:balance;font-size:14px!important;margin-bottom:10px!important;
+}
+article[data-story]:not([data-reader]) [data-notice] strong{color:var(--rust)!important}
+article[data-story]:not([data-reader]) [data-info]{
+  margin:18px 3% 0!important;padding:11px 5%!important;border-top:0!important;
+}
+article[data-story]:not([data-reader]) [data-info] p{
+  display:grid;grid-template-columns:auto 1fr;align-items:baseline;line-height:1.8!important;
+  font-size:14px;letter-spacing:.5px!important;
+}
+article[data-story]:not([data-reader]) [data-info] p b{font-size:13px}
+article[data-story]:not([data-reader]) [data-info]+p{margin-top:22px!important}

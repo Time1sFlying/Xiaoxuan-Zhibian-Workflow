@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .corpus import read
 from .review import check
+from .visual import LIBRARY, scene_art
 
 
 FIELDS = {
@@ -173,11 +174,72 @@ def load_art(path):
     return f"data:image/{fmt};base64," + base64.b64encode(data).decode("ascii")
 
 
-def image(art, x, y, w, h):
+def image(art, x, y, w, h, *, whole=False):
+    fit = "meet" if whole else "slice"
     return (
         f'<svg x="{x}" y="{y}" width="{w}" height="{h}" overflow="hidden">'
-        f'<image id="artwork" width="{w}" height="{h}" preserveAspectRatio="xMidYMid slice" xlink:href="{art}"/></svg>'
+        f'<image id="artwork" width="{w}" height="{h}" preserveAspectRatio="xMidYMid {fit}" xlink:href="{art}"/></svg>'
     )
+
+
+def center_art(art, height, sides=""):
+    """Keep unknown photos wholly inside the 1:1 window of a 2350 x 1000 cover.
+
+    Only the matched panorama has a reviewed subject position in the middle.
+    Do not select it from palette, account, title or file name alone.
+    """
+    matched=scene_art.SCENES.get(scene_art.identify(art))
+    if matched and "details" in matched:
+        # Two nonessential closeups outside the centred square. Coordinates
+        # apply only to the reviewed pixels, even after a palette change.
+        main=image(art,675,0,1000,height,whole=True)
+        ink=matched["colors"][0]
+        zoom=2.55
+        for side,(u,v) in enumerate(matched["details"]):
+            x=1675*side
+            # The actual PNG is a 3:2 rectangle inside a 1000-wide SVG.
+            inset=max(0,(1000-1.5*height)/2)
+            dx=max(675-(1000-inset)*zoom,min(-inset*zoom,337.5-(inset+(1000-2*inset)*u/100)*zoom))
+            dy=max(height*(1-zoom),min(0,height*(.5-v*zoom/100)))
+            main+=(f'<clipPath id="detail{side}"><rect x="{x}" width="675" height="{height}"/></clipPath>'
+                   f'<g clip-path="url(#detail{side})"><use xlink:href="#artwork" '
+                   f'transform="translate({x+dx:.1f} {dy:.1f}) scale({zoom})"/>'
+                   f'<rect x="{x}" width="675" height="{height}" fill="{ink}" opacity=".38"/></g>')
+        return main
+    source, panorama = LIBRARY / "folio.png", LIBRARY / "folio-wide.png"
+    if source.is_file() and panorama.is_file() and art == load_art(source):
+        return image(load_art(panorama), 0, 0, 2350, height)
+    archive, film = LIBRARY / "archive.png", LIBRARY / "film.png"
+    negative = film.is_file() and art == load_art(film)
+    if negative or (archive.is_file() and art == load_art(archive)):
+        # An exposed strip in the two wings. Keep the entire photograph
+        # in the centre, with no image or live text spanning a crop boundary.
+        edge="#133250" if negative else "#173E46"
+        track=rect(0,0,675,height,edge)
+        for x in range(14,659,56):
+            for y in (17,height-44):
+                track+=f'<rect x="{x}" y="{y}" width="33" height="27" rx="6" fill="#FFF6DD"/>'
+        result=image(art,675,0,1000,height,whole=True)
+        # Use detail crops of the very same artwork on the two film frames.
+        # The first SVG remains the complete and independently verified centre.
+        frames = (((0,0,0,-116),(1675,1705,-1355,-390)) if negative
+                  else ((0,0,0,-585),(1675,1705,-1310,-55)))
+        for origin,x,dx,dy in frames:
+            result+=(f'<g transform="translate({origin} 0)">'+track+'</g>'
+                     + f'<clipPath id="cell{x}"><rect x="{x}" y="68" width="645" height="{height-136}"/></clipPath>'
+                     + f'<g clip-path="url(#cell{x})"><use xlink:href="#artwork" transform="translate({x+dx} {dy}) scale(2)"/>'
+                     + f'<rect x="{x}" y="68" width="645" height="{height-136}" fill="#133940" opacity=".30"/></g>')
+        return result
+    stage = LIBRARY / "stage.png"
+    if stage.is_file() and art == load_art(stage):
+        # Deep side curtains extend the frame but keep the full illustration within the square.
+        wing = (rect(0, 0, 694, height, "#103B40")
+                + f'<path d="M0 0H648L349 {height}H0Z" fill="#9C2E1B"/>'
+                + f'<path d="M122 0H248L78 {height}H0Z M476 0H587L281 {height}H198Z" fill="#661E1B"/>'
+                + f'<path d="M284 0H433L154 {height}H98Z" fill="#C94224"/>')
+        return (wing + '<g transform="translate(2350 0) scale(-1 1)">'+wing+'</g>'
+                +image(art, 675, 0, 1000, height, whole=True))
+    return image(art, 675, 0, 1000, height, whole=True) + sides
 
 
 def info_lines(key, title, baseline, text, color, warnings):
@@ -197,7 +259,87 @@ def info_lines(key, title, baseline, text, color, warnings):
     return "".join(result)
 
 
+def illustrated_set(facts, art, palette, deck, mode, tag, fit, info, shift):
+    """Keep the sheet illustration intact and set all titles as editable type."""
+    paper, ink, rust = palette
+    name, org = facts["name"], facts["account"]
+    if facts.get("past_event"):
+        tag = "往期试稿 · 请勿报名"
+    serif = 'font-family="Songti SC, STSong, SimSun, Noto Serif CJK SC, serif"'
+
+    def heading(x, top, bottom, size, width, alignment="middle"):
+        words = fit("event", x, (top+bottom)//2 + size//3, name, size, ink, width, 800, 2,
+                    alignment, minimum=38, box=(top, bottom))
+        return f'<g {serif}>{words}</g>'
+
+    def sprig(x, y, scale=1):
+        return (f'<g transform="translate({x} {y}) scale({scale}) rotate(-15)">'
+                '<path d="M-3-10C-33-40 20-54 9-15C32-50 52-3 17-2C52 7 27 40 8 15'
+                'C18 49-25 49-11 14C-44 44-56-4-15-3C-51-12-20-52-3-10Z" fill="#F5B23B"/>'
+                f'<circle r="9" fill="{rust}"/></g>')
+
+    def imprint(w, y, size=30):
+        return [sprig(88, y-12, .65),
+                fit("organization", 135, y, org, size, ink, w-565, 600, 2, box=(y-66,y+24)),
+                fit("mark", w-64, y, tag, size-3, rust, 368, 500, 1, "end")]
+
+    # The information panel grows upwards when a verified registration line is long.
+    # Its individual baselines, text ids and wrapping rules are shared with other themes.
+    poster = [
+        rect(0, 0, 1200, 1800, paper),
+        image(art, 0, 0, 1200, 800-shift, whole=True),
+        f'<g transform="translate(0 {-shift})">',
+        fit("tagline", 600, 904, deck, 37, rust, 1030, 600, 6, "middle", box=(826,925)),
+        heading(600, 936, 1172, 124, 1072),
+        f'<path fill="none" stroke="{rust}" stroke-width="5" stroke-linecap="round" '
+        'd="M420 1210Q520 1170 583 1206C668 1247 683 1145 618 1193Q575 1232 773 1190"/>',
+        fit("type", 65, 1326, mode, 35, rust, 220, 700, 4),
+        fit("audience", 1136, 1326, facts["audience"], 34, ink, 770, 500, 1, "end",
+            box=(1242,1358)) if facts.get("audience") else "",
+        rect(65, 1365, 1070, 2, ink), '</g>',
+        '<g transform="translate(0 -26)">', *info, '</g>',
+        rect(65, 1710, 1070, 2, ink), *imprint(1200, 1770, 28),
+    ]
+    square = [
+        rect(0, 0, 1200, 1200, paper),
+        image(art, 0, 0, 1200, 800, whole=True),
+        heading(600, 817, 1060, 125, 1072),
+        *imprint(1200, 1142),
+    ]
+    wide = [
+        rect(0, 0, 2350, 1000, paper),
+        image(art, 910, 0, 1440, 1000, whole=True),
+        sprig(455, 128, 1.25),
+        fit("organization", 455, 250, org, 36, ink, 779, 600, 3, "middle", box=(190,307)),
+        heading(455, 313, 625, 144, 811),
+        fit("tagline", 455, 742, deck, 44, rust, 765, 600, 3, "middle", box=(628,800)),
+        fit("mark", 455, 919, tag, 28, ink, 760, 500, 2, "middle"),
+    ]
+    # The initial square crop of a 2.35:1 image spans x=675..1675.
+    banner = center_art(art, 667, sprig(334, 413, 1.62) + sprig(2016, 413, 1.62))
+    centered = [
+        rect(0, 0, 2350, 1000, paper), banner,
+        heading(1175, 670, 877, 135, 898),
+        fit("organization", 1129, 942, org, 30, ink, 410, 600, 1, "end", box=(877,978)),
+        fit("mark", 1212, 942, tag, 29, rust, 397, 500, 1),
+    ]
+    return {"海报": svg(1200, 1800, poster), "方封面": svg(1200, 1200, square),
+            "横封面": svg(2350, 1000, wide), "秀米居中裁切封面": svg(2350, 1000, centered)}
+
+
 def design(facts, copy, art, theme, warnings=None):
+    drawings = _standard_design(facts, copy, art, theme, warnings)
+    if theme.get("poster_layout") in ("column", "spread", "gallery"):
+        from .guided_poster import compose
+        try:
+            drawings["海报"] = compose(facts, copy, art, theme)
+        except (LayoutError, OSError):
+            if warnings is not None:
+                warnings.append("备选构图放不下完整文字或主图不可用，已保留原海报版式。")
+    return drawings
+
+
+def _standard_design(facts, copy, art, theme, warnings=None):
     def fit(key, x, y, value, size, color, maxw, weight=500, tracking=0,
             align="start", minimum=18, *, box=None):
         if key == "event" and box and value.count("——") == 1:
@@ -251,16 +393,21 @@ def design(facts, copy, art, theme, warnings=None):
         raise ValueError("海报需要五行，依次为活动名、短句、日期、地点、参与方式或说明")
     deck = lines[1]
     action = lines[4]
+    if facts.get("past_event") and theme.get("poster_layout"):
+        # The standard design is also the fallback for a guided draft. Keep
+        # the historic warning even when the alternate composition cannot fit.
+        tag = "往期试稿 · 请勿报名"
+        action = "本场活动已结束"
     if not deck or not action:
         raise ValueError("需提供活动短句和参与说明")
-    en = theme.get("series", "CAMPUS  /  STUDIO")
+    series = theme.get("series") or ""
     edition = theme.get("edition", "")
 
     def mast(w):
         return [
             rect(64, 52, 22, 22, rust),
             fit("organization", 102, 76, org, 31, ink, 410, 700, 3, box=(12, 102)),
-            fit("series", w - 64, 75, en, 24, ink, w - 560, 700, 2, "end"),
+            fit("series", w - 64, 75, series or mode, 24, ink, w - 560, 700, 2, "end"),
             rect(64, 108, w - 128, 3, ink),
         ]
 
@@ -278,12 +425,14 @@ def design(facts, copy, art, theme, warnings=None):
             y = 1492 + i * 92
             info.append(label("key-"+key,65,y,caption,30,ink,148,500,8))
             info.append(info_lines(key,caption,y,value,ink,warnings))
+    if theme.get("layout") == "story":
+        return illustrated_set(facts, art, palette, deck, mode, tag, fit, info, shift)
     poster = [
         rect(0, 0, 1200, 1800, paper),
         *mast(1200),
         fit("event", 56, 319, name, 172, ink, 1088, 800, 2, minimum=48, box=(130, 357)),
         fit("tagline", 67, 423, deck, 47, rust, 1070, 700, 1, minimum=27, box=(369, 472)),
-        image(art, 0, 487, 1200, 800 - shift),
+        image(art, 0, 487, 1200, 800 - shift, whole=True),
         rect(0, 1287 - shift, 1200, 9, ink),
         fit("type", 63, 1380 - shift, mode, 31, rust, 252, 700, 5),
         fit("edition", 1136, 1380 - shift, edition, 24, rust, 735, 700, 3, "end") if edition else "",
@@ -302,13 +451,13 @@ def design(facts, copy, art, theme, warnings=None):
         rect(0, 0, 1200, 1200, paper),
         *mast(1200),
         fit("event", 55, 310, name, 172, ink, 1090, 800, 2, minimum=44, box=(128, 358)),
-        image(art, 0, 372, 1200, 736),
+        image(art, 0, 372, 1200, 736, whole=True),
         fit("tagline", 64, 1170, deck, 34, ink, 764, 700, 0, box=(1111, 1195)),
         fit("mark", 1136, 1170, tag, 21, rust, 307, 700, 1, "end"),
     ]
     wide = [
         rect(0, 0, 2350, 1000, paper),
-        image(art, 1090, 0, 1260, 1000),
+        image(art, 1090, 0, 1260, 1000, whole=True),
         rect(65, 82, 30, 30, rust),
         fit("organization", 123, 111, org, 40, ink, 850, 700, 4, box=(22, 150)),
         rect(65, 163, 950, 3, ink),
@@ -323,13 +472,13 @@ def design(facts, copy, art, theme, warnings=None):
     # x=675..1675 so the same artwork works at 2.35:1 and 1:1 without dragging.
     centered = [
         rect(0, 0, 2350, 1000, paper),
-        image(art, 0, 0, 2350, 656),
+        center_art(art, 656),
         rect(0, 655, 2350, 8, ink),
         rect(62, 784, 534, 3, ink),
         rect(1754, 784, 534, 3, ink),
         rect(593, 773, 25, 25, rust),
         rect(1732, 773, 25, 25, rust),
-        fit("series", 64, 866, en, 26, ink, 546, 700, 2),
+        fit("series", 64, 866, series, 26, ink, 546, 700, 2) if series else "",
         fit("edition", 2286, 866, edition, 26, ink, 546, 700, 3, "end") if edition else "",
         fit("event", 1175, 842, name, 144, ink, 890, 800, 1, "middle", minimum=38, box=(672, 882)),
         fit("organization", 1149, 944, org + "  /  " + mode, 32, ink, 408, 700, 2, "end", box=(894, 986)),

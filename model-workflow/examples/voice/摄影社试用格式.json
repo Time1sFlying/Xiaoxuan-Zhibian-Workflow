@@ -1,0 +1,19 @@
+{
+  "preset": "club",
+  "name": "校园摄影社 · 旧照试排",
+  "size": 15,
+  "tracking": 1,
+  "leading": 1.85,
+  "gap": 12,
+  "inset": 10,
+  "alignment": "left",
+  "titles": "auto",
+  "creditSize": 12,
+  "creditTracking": 1,
+  "creditAlign": "right",
+  "creditColor": "#52686B",
+  "missing": "omit",
+  "cover": "both",
+  "photoLabel": "配图",
+  "reminders": "校园摄影社为虚构活动示例。插画请注明来源，真实人像和老照片须核对授权。\n交稿前请补齐实际作者、排版、配图及审核信息。"
+}

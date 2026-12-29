@@ -134,6 +134,8 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 #proofViews>section{min-width:0}
 .caption{display:none;align-items:center;justify-content:space-between;padding:0 0 8px;font-size:14px;color:var(--ink);font-weight:650}
 .caption span{font-size:12px;color:var(--mute);font-weight:400}
+#publicationHead{padding-bottom:0;box-shadow:0 0 0 1px #dce4de}
+#publicationHead .m-head{margin-bottom:0}
 #design article{background:white;padding:18px 10px 24px;box-shadow:0 0 0 1px #dce4de,0 9px 30px #1e3f7410;overflow-wrap:anywhere}
 #design article>*{scroll-margin-top:calc(var(--head) + 24px)}
 #checks{margin-top:15px}
@@ -264,6 +266,18 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 #packPics{font-size:13px;color:var(--blue);text-decoration:underline;text-underline-offset:3px}
 #packError{font-size:13px;color:#963700}
 @media(max-width:490px){.imageFoot span{flex-basis:100%;font-size:12px}}
+#profileTools{margin:11px 0 0}
+#profileFormat{color:var(--blue);border:1px solid #ccdfd8;border-radius:8px;font-size:13px;padding:6px;width:100%}
+#profileFormat[aria-pressed=true]{background:#e5f4ed;border-color:#9ac3b3}
+#profileTools p{margin-top:6px}
+#proofDelta{font-variant-numeric:tabular-nums}
+#proofExplanation{margin-top:10px;border-top:1px solid var(--line,#dce2e6);padding-top:8px;font-size:13px}
+#proofExplanation summary{font-weight:600;cursor:pointer;color:var(--blue)}
+#heightParts{margin:8px 0;font-variant-numeric:tabular-nums}
+#heightParts div{display:flex;justify-content:space-between;gap:6px;line-height:1.8}
+#heightParts dd{margin:0}
+#proofJumps button{display:block;cursor:pointer;font:inherit;font-size:12px;text-align:left;line-height:1.55;overflow-wrap:anywhere;background:#f0f5f5;border:1px solid #d8e5e2;color:#20514d;border-radius:6px;padding:6px 8px;margin:5px 0;width:100%}
+#proofJumps button:hover{border-color:#367967}
 #formatEdit summary{font-size:12px;color:var(--blue);cursor:pointer;margin-top:8px}
 .tuning{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:11px;font-size:12px}
 .tuning input{display:block;width:100%;margin-top:4px;padding:5px 3px 5px 7px;font:13px/20px var(--sans);border:1px solid var(--line);border-radius:6px;background:white;color:inherit}
@@ -276,6 +290,40 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
  .imageFoot{bottom:-15px}
 }
 @media print{#paperTools,#photoNote{display:none}}
+#screenOpen{margin-top:10px;font-size:13px;width:100%}
+#screenBox{width:min(976px,96%);padding:20px 24px;overscroll-behavior:contain}
+#screenBox h2 button{font-size:24px;min-width:32px}
+#screenBox p{margin:6px 0 11px}
+#screenBox .sx-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#screenBox label{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+#screenBox .button{min-height:34px}
+#screenBox input[type=number]{width:65px;border:1px solid #c9d8d1;border-radius:4px;color:var(--ink);padding:5px;background:white;font:inherit}
+#screenBox.drop{outline:3px dashed var(--blue);outline-offset:-6px}
+#screenBox input[type=range]{max-width:160px;accent-color:var(--blue)}
+#screenBox #sxStatus{font-size:13px;color:var(--blue);line-height:1.65}
+#screenBox #sxStatus[data-warn=true]{color:#944416}
+#screenBox .sx-legend{font-size:13px;color:var(--mute);justify-content:center;margin:10px 0}
+#screenBox .sx-legend span{width:calc(50% - 8px);text-align:center}
+#sxWindow{overflow:auto;max-height:52dvh;overscroll-behavior:contain}
+#sxSurface{display:grid;gap:12px;grid-template-columns:1fr 1fr;align-items:start;max-width:100%;margin:auto}
+#sxSurface .sx-sheet{background:white;overflow:hidden;min-width:0}
+#sxSurface canvas{width:100%;display:block}
+#sxSurface.overlay{grid-template-columns:1fr;max-width:min(470px,100%);gap:0}
+#sxSurface.overlay .sx-sheet{grid-area:1/1}
+#sxSurface.overlay .sx-sheet+div{opacity:var(--mix,.5)}
+#sxReport{margin-top:8px;font-size:13px}
+#sxReport .firstMismatch{background:#fdefdc;color:#783819}
+#sxType{font-variant-numeric:tabular-nums}
+#screenBox select{font:inherit;color:inherit;padding:5px;background:#fff;border:1px solid #c9d8d1;border-radius:4px;max-width:100%}
+#sxStart,#sxLocal{max-width:55px}
+#screenBox .sx-row+.sx-row{margin-top:7px}
+#sxWindow[hidden]{display:none}
+#sxReport table{width:100%;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+#sxReport th,#sxReport td{padding:4px 7px;border-bottom:1px solid var(--line)}
+#sxReport summary{cursor:pointer;display:inline-block;color:var(--blue);padding:5px 0}
+#sxReport summary::before{content:"＋ "}
+#sxReport[open] summary::before{content:"－ "}
+@media(max-width:620px){#screenBox{padding:14px}#screenBox .sx-row{gap:8px}#sxReport th,#sxReport td{padding:3px 2px;font-size:12px}#sxSurface{gap:5px}}
 </style>
 </head>
 <body>
@@ -324,11 +372,23 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
         <div class="segment" role="group" aria-label="基础格式" id="spacing">
           <button aria-pressed="true">常用</button><button aria-pressed="false">访客</button><button aria-pressed="false">宽松</button>
         </div>
+        <div id="profileTools" hidden>
+          <button id="profileFormat" type="button" aria-pressed="false">试套本稿基础格式</button>
+          <p id="profileNote" class="hint"></p>
+          <p class="hint" id="proofDelta" hidden aria-live="polite"></p>
+          <details id="proofExplanation" hidden>
+            <summary>查看高度差来自哪里</summary>
+            <dl id="heightParts"></dl>
+            <p class="hint">正数表示导入预估较高，负数表示较矮。按当前宽度估算，文字含信息框，间隔含段间留白与装饰。</p>
+            <p id="proofAdvice" class="hint"></p>
+            <div id="proofJumps" aria-label="定位高度差较大的内容"></div>
+          </details>
+        </div>
         <details id="formatEdit">
           <summary id="formatSummary">行距、字距和页边距</summary>
           <div class="tuning">
             <label>字号<input id="bodySize" type="number" min="10" max="28" value="15"></label>
-            <label>行距倍数<input id="lineHeight" type="number" min="1" max="3" step="0.1" value="1.6"></label>
+            <label>行距倍数<input id="lineHeight" type="number" min="1" max="3" step="0.05" value="1.6"></label>
             <label>字距<input id="charSpace" type="number" min="0" max="8" step="0.5" value="2"></label>
             <label>段落间距<input id="paraGap" type="number" min="0" max="40" value="8"></label>
             <label>页边距<input id="pageEdge" type="number" min="0" max="50" value="10"></label>
@@ -353,6 +413,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
       </div>
       <p class="hint" id="checkTip"></p>
       <button class="button" id="scanWidths" type="button" aria-haspopup="dialog">检查 5 种宽度</button>
+      <button class="button" id="screenOpen" aria-haspopup="dialog">对照秀米截图</button>
       <button class="button" id="saveLong" type="button">保存预估长图 ↓</button>
       <button class="button" id="saveDesign" type="button">保存设计长图 ↓</button>
     </section>
@@ -382,7 +443,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
     <div id="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg><h2>打开一篇图文稿</h2><p>把 .docx 拖到这里，或点击右上角「打开 Word」</p></div>
     <div id="proofViews" hidden>
       <section id="designView" hidden><div class="caption">设计稿<span>含配色与强调</span></div><div id="design"></div></section>
-      <section id="wordView"><div class="caption">Word 导入预估<span>正文可编辑</span></div><article id="article" hidden></article></section>
+      <section id="wordView"><div class="caption">Word 导入预估<span>正文可编辑</span></div><div id="importSheet"><div id="publicationHead" class="m-article" hidden></div><article id="article" hidden></article></div></section>
     </div>
     <div id="end" hidden>正文结束</div>
     <noscript>请用支持 JavaScript 的浏览器打开此本地文件。</noscript>
@@ -419,6 +480,39 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
   <p class="hint">单位为像素。时间和报名从正文顶部量起，没有独立段落时显示「—」。点摘录定位，也可试改一句再检查。</p>
   <div id="widthIssues"></div>
 </dialog>
+<dialog id="screenBox" aria-labelledby="sxHeading">
+  <h2 id="sxHeading">对照秀米截图<button id="sxClose" aria-label="关闭并清除截图">×</button></h2>
+  <p class="hint">用同一篇稿的白底 PNG，可以只截中间几段。保留两边的白边，避开浮动工具。图片只在本页计算，关窗清除。</p>
+  <div class="sx-row">
+    <input id="sxFile" type="file" accept="image/png" hidden>
+    <button class="button primary" id="sxSelect">选择 PNG 截图</button>
+    <label>阅读宽度<input id="sxWidth" type="number" min="320" max="480" step="1" value="415">px</label>
+    <label>试算格式<select id="sxPreset"><option value="">当前设置</option><option value="0">常用</option><option value="1">访客</option><option value="2">宽松</option></select></label>
+    <label><input id="sxEdges" type="checkbox" checked>识别灰色边框</label>
+    <button class="button" id="sxTry" disabled>试算三档间距</button>
+  </div>
+  <div class="sx-row">
+    <span id="sxType" class="hint"></span><span id="sxSuggest" class="hint" role="status"></span>
+  </div>
+  <p id="sxStatus" role="status">也可以拖入或粘贴图片。请在这里填手机阅读宽度，截图可以是二倍或三倍分辨率。</p>
+  <div id="sxResult" hidden>
+    <div class="sx-row">
+      <label>截图跳过<input id="sxStart" type="number" step="1" min="0" value="0">块</label>
+      <label>预估跳过<input id="sxLocal" type="number" step="1" min="0" value="0">块</label>
+      <button class="button" id="sxAuto">重新对齐</button>
+      <button class="button" id="sxToggle" aria-pressed="false">重叠查看</button>
+      <button class="button" id="sxSave" disabled>保存测量数据</button>
+      <label id="sxMixRow" hidden>截图<input id="sxMix" aria-label="调节截图与预估的占比" type="range" min="0" max="100" value="50">预估</label>
+    </div>
+    <div class="sx-row sx-legend" id="sxNames"><span>秀米截图</span><span>本地导入预估</span></div>
+    <div id="sxWindow"><div id="sxSurface"><div class="sx-sheet"></div><div class="sx-sheet"></div></div></div>
+    <details id="sxReport"><summary>逐行看位置差异</summary>
+      <p class="hint">这里的“块”指一条连续的有色区域，可能是文字行、照片或分隔符。以首块上沿为零点，正数表示预估更靠下或更宽，单位为阅读像素。</p>
+      <table><thead><tr><th>序号</th><th>截图上沿</th><th>预估上沿</th><th>上下差</th><th>宽度差</th></tr></thead><tbody id="sxRows"></tbody></table>
+    </details>
+    <p class="hint">只匹配开头，不跳过中间的错行。数据文件仅含位置、宽高差和试算参数，不含图片或文字。无法据此判断加粗、颜色或保留率。</p>
+  </div>
+</dialog>
 <dialog id="imageBox" aria-labelledby="imageHeading">
   <h2 id="imageHeading">核图与补图<button id="closeImages" aria-label="关闭核图窗口">×</button></h2>
   <p class="hint">勾选「缺图」模拟秀米灰框，点图名定位。补图包按图位编号，同一图片只放一份，清单含相邻段落的短摘录。</p>
@@ -434,6 +528,48 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 <script id="otherPayload" type="application/octet-stream" data-primary="{{OTHER_STYLE}}">{{OTHER_DATA}}</script>
 <script id="litePayload" type="application/octet-stream" data-name="{{LIGHT_NAME}}">{{LIGHT_DATA}}</script>
 <script id="payload" type="application/octet-stream" data-name="{{DOCX_NAME}}">{{DOCX_DATA}}</script>
+<script id="zipStore">
+// Stored ZIP for the offline picture archive and the mobile reader's DOCX.
+// Only application-owned relative names. No paths from the source document.
+const utf = new TextEncoder();
+const crcTable = Uint32Array.from({length:256},(_,n)=>{
+  for(let i=0;i<8;i++) n=(n>>>1) ^ (n&1 ? 0xedb88320 : 0);
+  return n;
+});
+async function storeZip(files, type="application/zip") {
+  if(!files.size||files.size>4096)throw Error('文件数量不合适')
+  const local=[], directory=[];
+  let offset=0,dirSize=0;
+  function header(length) {
+    const v=new DataView(new ArrayBuffer(length));
+    let i=0;
+    const word=n=>{v.setUint16(i,n,true);i+=2;};
+    const dword=n=>{v.setUint32(i,n,true);i+=4;};
+    return {data:v.buffer,word,dword};
+  }
+  for(const [filename,blob] of files) {
+    if(filename.length>256 || !filename || /[\\:\0]/.test(filename) ||
+       filename.split('/').some(x=>!x||x==='.'||x==='..') || offset+blob.size>150000000)
+      throw Error('文件名或体积超出本地打包限制')
+    const name=utf.encode(filename), bytes=new Uint8Array(await blob.arrayBuffer());
+    let crc=0xffffffff;
+    for(const b of bytes) crc=(crc>>>8)^crcTable[(crc^b)&255];
+    const l=header(30),d=header(46);
+    l.dword(0x04034b50);d.dword(0x02014b50);d.word(20);
+    for(const h of [l,d]) {
+      h.word(20);h.word(0x800);h.word(0);h.word(0);h.word(33);
+      h.dword(~crc);h.dword(blob.size);h.dword(blob.size);h.word(name.length);h.word(0);
+    }
+    d.word(0);d.word(0);d.word(0);d.dword(0);d.dword(offset);
+    local.push(l.data,name,blob);directory.push(d.data,name);
+    dirSize+=46+name.length;offset+=30+name.length+blob.size;
+  }
+  const end=header(22);
+  end.dword(0x06054b50);end.word(0);end.word(0);
+  end.word(files.size);end.word(files.size);end.dword(dirSize);end.dword(offset);end.word(0);
+  return new Blob([...local,...directory,end.data],{type});
+}
+</script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -699,7 +835,7 @@ function designFromWord() {
       el.replaceChildren(node('span',number?.[1] || String(sectionNo).padStart(2,'0')),text.slice(number?.[0].length || 0));
     }
     if (kind === 'paragraph') {
-      if (/^(文案|图文|排版|摄影|审核|编辑|责任编辑|一审|二审|三审)[丨｜|：:]/.test(text)) kind='credit';
+      if (/^(组织名称|主办单位|文案|图文|排版|图片|摄影|配图|审核|编辑|责任编辑|一审|二审|三审)[丨｜|：:]/.test(text)) kind='credit';
       else if (/^(时间|地点|报名|对象|报名截止)[：:　\s]/.test(text)) kind='fact';
       else if (el.style.textAlign === 'center' && text.length<55 && root.lastElementChild?.dataset.kind === 'image') kind='caption';
       else if (intro && text.length<=36) el.dataset.short='';
@@ -741,6 +877,10 @@ function bindDesign(enabled, keep) {
   if (clone && lite) {
     // Keep section numbers, captions and position mapping for the second file.
     // No URL or picture from the full size DOCX is reused here.
+    for (const el of clone.querySelectorAll('[data-band]')) {
+      el.replaceChildren(el.dataset.band);
+      el.removeAttribute('data-band');
+    }
     for (const el of clone.querySelectorAll('[data-kind=ornament],[data-kind=rule]')) {
       el.replaceChildren(el.dataset.kind === 'ornament' ? '·　·　·' : '——');
       el.classList.add('textMark');
@@ -760,17 +900,46 @@ function bindDesign(enabled, keep) {
   }
   const root = $('design').firstElementChild;
   root.dataset.original = root.dataset.reader || '';
+  const edition = root.classList.contains('m-article');
+  // Only a paired export has a trusted mobile profile. Never carry an applied one
+  // over to an unrelated file opened later in the same window.
+  const wasPaired = profileType && $('profileFormat').getAttribute('aria-pressed') === 'true';
+  profileType = edition ? ['size','leading','tracking','gap','inset'].map(
+    k=>parseFloat(root.style.getPropertyValue('--m-'+k))) : null;
+  if (!profileType?.every(Number.isFinite)) profileType = null;
+  $('profileTools').hidden = !profileType;
+  if (!profileType && wasPaired) changeFormat(presets[0]);
+  updateProfileFormat();
+  $('readerChoice').disabled = !!edition;
+  if (edition) {
+    $('readerChoice').value = '';
+    $('readerChoice').firstElementChild.textContent = '按本稿投稿格式试读';
+  }
+  document.querySelector('[data-view=design]').textContent = edition ? '手机试读' : '设计稿';
+  const outer = $('publicationHead');
+  outer.replaceChildren();
+  outer.hidden = !edition;
+  if (edition) outer.append(root.querySelector('[data-masthead]').cloneNode(true));
+  $('lite').textContent = enabled && tpl.querySelector('[data-band]') ? '可改小标题版' : '轻量稿';
   // Solid-line dividers without an embedded PNG have no paragraph in Word.
   peers = [];
   for (const block of root.querySelectorAll('[data-kind]')) {
     if (block.dataset.kind === 'rule' && !block.querySelector('img') && !block.classList.contains('textMark')) {
-      block.removeAttribute('data-kind');continue;
+      // A mobile rule uses this attribute for its own 1 px stroke and spacing.
+      // It has no counterpart in the Word text stream. Skip pairing, keep rendering.
+      if (!edition) block.removeAttribute('data-kind');
+      continue;
     }
     const i = peers.length;
     if (article.children[i]) article.children[i].dataset.position = block.dataset.position = i;
     peers.push(block);
   }
   styleProof();
+  if (edition) {
+    $('readerTip').textContent = '左侧使用设计参数。导入预估仍按秀米的常见设置显示，顶部标题须在秀米另填。';
+    $('designView').firstElementChild.firstChild.textContent = '手机试读';
+    $('designView').firstElementChild.lastElementChild.textContent = '按投稿格式排版';
+  }
   setView(keep ? lastView : (enabled && initial.has('compare') && spacious.matches ? 'both' : 'word'));
 }
 function setView(next) {
@@ -798,6 +967,84 @@ function pointTo(el) {
 function factRow(children,label) {
   const pattern = new RegExp('^(?:活动|参与)?' + label + '(?:方式)?[\\s：:]');
   return children.find(row => row.tagName === 'P' && pattern.test(row.textContent.trim()));
+}
+function updateProfileFormat() {
+  const on=profileType && formatFields.every((field,i)=>field.valueAsNumber===profileType[i]);
+  $('profileFormat').setAttribute('aria-pressed',String(!!on));
+  $('profileFormat').textContent=on ? '已试套 · 还原常用格式' : '试套本稿基础格式';
+  if (!profileType) return;
+  const [size,lead,track,gap,edge]=profileType;
+  $('profileNote').textContent=size+' px · '+lead+' 倍行距 · 字距 '+track+' · 段距 '+gap+' · 边距 '+edge+
+    '。仅本地模拟。图片留白、信息框和署名需另核。';
+}
+function compareHeight() {
+  const output=$('proofDelta'), explanation=$('proofExplanation');
+  output.hidden=explanation.hidden=true;
+  $('heightParts').replaceChildren();
+  $('proofJumps').replaceChildren();
+  if (view!=='both' || !profileType) return;
+  // Skip both page headers and outer padding. Use text/image edges in both
+  // columns, including any decoration or empty space *between* those edges.
+  function sizes(nodes) {
+    const rows=[];
+    let images=0, blocks=0;
+    for (const el of nodes) {
+      const image=el.querySelector('img:not([hidden])');
+      const box=(image || el).getBoundingClientRect();
+      if (!box.height) continue;
+      const prior=rows.at(-1);
+      rows.push({el, image:!!image, box, gap:prior?box.top-prior.box.bottom:0});
+      if (image) images+=box.height; else blocks+=box.height;
+    }
+    const span=rows.length ? Math.round(rows.at(-1).box.bottom-rows[0].box.top) : 0;
+    images=Math.round(images); blocks=Math.round(blocks);
+    return {span,rows,images,blocks,gaps:span-images-blocks};
+  }
+  const target=sizes(peers), estimated=sizes(article.children);
+  const designed=target.span, predicted=estimated.span;
+  if (!designed || !predicted) return;
+  output.hidden=false;
+  output.textContent='正文高度 · 试读 '+designed+' px，预估 '+predicted+' px。'+
+    (designed===predicted ? '等高，仍需核对样式。' :
+     '预估比试读'+(predicted<designed?'短':'长')+Math.abs(predicted-designed)+' px。');
+  const signed=n=>(n>0?'+':'')+n+' px';
+  const diffs=[];
+  for (const [key,label] of [['images','图片净高'],['blocks','文字与信息框'],['gaps','块间留白与装饰']]) {
+    const pair=node('div'), delta=estimated[key]-target[key];
+    pair.dataset.delta=delta;
+    pair.append(node('dt',label),node('dd',signed(delta)));
+    $('heightParts').append(pair);
+  }
+  explanation.hidden=false;
+  const advice=$('proofAdvice'), comparable=target.rows.length===estimated.rows.length &&
+    target.rows.every((t,i)=>t.el.dataset.position===estimated.rows[i].el.dataset.position);
+  if (!comparable || slots.some(s=>s.check.checked)) {
+    advice.textContent='图片或段落尚未逐一配对。请核实补图情况后再看具体段落。';
+    return;
+  }
+  const labels={image:'图片',fact:'活动信息',section:'小标题',credit:'署名',quote:'提示框',caption:'图注',rule:'分隔符'};
+  for(let i=0;i<target.rows.length;i++){
+    const t=target.rows[i], w=estimated.rows[i], kind=t.el.dataset.kind;
+    const delta=Math.round(w.box.height-t.box.height), gap=Math.round(w.gap-t.gap);
+    const label=labels[kind] || '正文';
+    const short=t.el.textContent.replace(/\s/g,'').slice(0,8);
+    if (Math.max(Math.abs(delta),Math.abs(gap))<6) continue;
+    const detail=Math.abs(delta)>=Math.abs(gap)?'本块 '+signed(delta):'块前间隔 '+signed(gap);
+    diffs.push({amount:Math.max(Math.abs(delta),Math.abs(gap)),idx:i,el:w.el,
+                text:(i+1)+' · '+label+(short?'「'+short+'」':'')+'　'+detail});
+  }
+  const fig=target.rows.findIndex((t,i)=>t.image && estimated.rows[i].image &&
+        Math.abs(t.box.width-estimated.rows[i].box.width)>=2);
+  const messages=[];
+  if(fig>=0)messages.push('第 '+(fig+1)+' 块图片宽度从 '+Math.round(target.rows[fig].box.width)+' 变为 '+Math.round(estimated.rows[fig].box.width)+' px。请单独核对图宽。');
+  if(diffs.length)messages.push('点击定位差异较大的内容。');
+  else messages.push('高度接近时，仍需核对颜色、强调与署名。');
+  advice.textContent=messages.join('');
+  for(const diff of diffs.sort((a,b)=>b.amount-a.amount||a.idx-b.idx).slice(0,3)){
+    const btn=node('button',diff.text);btn.type='button';
+    btn.onclick=()=>pointTo(diff.el);
+    $('proofJumps').append(btn);
+  }
 }
 function positions(children) {
   const top = article.getBoundingClientRect().top;
@@ -841,6 +1088,30 @@ function singleTail(el) {
   }
   return tail.length===2 && tail[0]-tail[1] > parseFloat(getComputedStyle(el).lineHeight)*0.5;
 }
+// A soft break inside a Word paragraph can hide an orphan higher up, e.g. the
+// final day of the week wrapping alone just before the clock time.
+function singleBeforeBreak(el) {
+  if (!el.textContent.includes('\n')) return false;
+  const tail=[],range=document.createRange(),half=parseFloat(getComputedStyle(el).lineHeight)*0.5;
+  const top=([text,m])=>{
+    range.setStart(text,m.index);range.setEnd(text,m.index+m[0].length);
+    return range.getBoundingClientRect().top;
+  };
+  for(const span of el.children){
+    const text=span.firstChild;
+    if(!text||text.nodeType!==Node.TEXT_NODE)continue;
+    for(const m of text.data.matchAll(/[\p{Letter}\p{Number}\n]/gu)){
+      if(m[0]==='\n'){
+        if(tail.length===2 && top(tail[1])-top(tail[0])>half)return true;
+        tail.length=0;
+      }else{
+        if(tail.length===2)tail.shift();
+        tail.push([text,m]);
+      }
+    }
+  }
+  return false;
+}
 function lineChecks(el) {
   const issues=[];
   const lines=Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
@@ -848,6 +1119,7 @@ function lineChecks(el) {
   if (el.tagName === 'P' && lines > 6) issues.push('超过六行的段落');
   if (heading && lines > 2) issues.push('标题超过两行');
   if (lines > 1 && singleTail(el)) issues.push(heading?'标题末行仅一字':'正文末行仅一字');
+  if (lines > 2 && singleBeforeBreak(el)) issues.push('换行前仅剩一字');
   if (el.scrollWidth > el.clientWidth + 1) issues.push('超出阅读宽度');
   return issues;
 }
@@ -915,7 +1187,7 @@ $('scanWidths').onclick=()=>{
   const rows=$('widthRows'), list=$('widthIssues'), grouped=new Map();
   rows.replaceChildren();list.replaceChildren();
   $('widthNote').textContent='当前 Word 的导入预估，沿用所选基础格式'+
-    (simulation==='none'?'，图片正常显示。':'，包含当前缺图模拟。')+'检查长标题、长段、末行单字及溢出。';
+    (simulation==='none'?'，图片正常显示。':'，包含当前缺图模拟。')+'检查长标题、长段、换行前及段末的单字和溢出。';
   function jump(row,i) {
     $('widthReport').close();settings(false);setView('word');
     $('modes').firstElementChild.click();row.button.click();
@@ -966,11 +1238,12 @@ function queueChecks() {
     }
     const children = [...article.children];
     positions(children);
+    compareHeight();
     let art = 0, marks = 0;
     for (const el of children) {
       const text = el.textContent;
       if (el.tagName === 'FIGURE') {
-        if (/^(章节分隔|分隔线)$/.test(el.querySelector('img').alt)) marks++;
+        if (/^(章节分隔|分隔线|插画题签 · .+)$/.test(el.querySelector('img').alt)) marks++;
         else art++;
         continue;
       }
@@ -981,7 +1254,7 @@ function queueChecks() {
       if (el.querySelector('span[style*="--bold: 650"]') && el.tagName === 'P') flag('加粗可能丢失',el,true);
     }
     $('checkCount').textContent = flags.size ? flags.size + ' 类提示' : '未见异常';
-    $('checkTip').textContent = '配图 ' + art + ' 处，分隔图 ' + marks + ' 处。' +
+    $('checkTip').textContent = '配图 ' + art + ' 处，' + ($('publicationHead').hidden ? '分隔图 ' : '题签及分隔图 ') + marks + ' 处。' +
       (slots.some(s=>s.check.checked) ? '橙色数值为缺图引起的位置变化。' :
        flags.size ? '点击提示逐处核对。' : '请在发布前核对活动事实。');
     const panel = $('flags');
@@ -1006,12 +1279,58 @@ function queueChecks() {
 
 // Share the current reading estimate, not an image of the controls or a second
 // typesetter. Read grapheme positions from the browser, including Chinese punctuation.
+function renderCanvas(surface,box,scale) {
+  const canvas = node('canvas');
+  canvas.width = Math.ceil(box.width * scale);
+  canvas.height = Math.ceil(box.height * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0,0,box.width,box.height);
+  const range = document.createRange();
+  const segments = new Intl.Segmenter('zh',{granularity:'grapheme'});
+  function drawElement(el) {
+    const rect = el.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x=rect.left-box.left, y=rect.top-box.top;
+    if (el.tagName === 'IMG') {
+      ctx.drawImage(el,x,y,rect.width,rect.height);
+      return;
+    }
+    const css = getComputedStyle(el);
+    ctx.fillStyle = css.backgroundColor;
+    ctx.fillRect(x,y,rect.width,rect.height);
+    for (const side of ['Top','Right','Bottom','Left']) {
+      const w = parseFloat(css['border'+side+'Width']);
+      if (!w) continue;
+      ctx.fillStyle = css['border'+side+'Color'];
+      const vertical = side === 'Left' || side === 'Right';
+      ctx.fillRect(x+(side === 'Right' ? rect.width-w : 0),y+(side === 'Bottom' ? rect.height-w : 0),
+                   vertical ? w : rect.width,vertical ? rect.height : w);
+    }
+    for (const n of el.childNodes) {
+      if (n.nodeType === Node.ELEMENT_NODE) { drawElement(n);continue; }
+      if (n.nodeType !== Node.TEXT_NODE || !n.data.trim()) continue;
+      ctx.fillStyle = css.color;
+      ctx.font = [css.fontStyle,css.fontWeight,css.fontSize,css.fontFamily].join(' ');
+      ctx.textBaseline = 'middle';
+      for (const {segment,index} of segments.segment(n.data)) {
+        if (!segment.trim()) continue;
+        range.setStart(n,index);range.setEnd(n,index+segment.length);
+        const r=range.getBoundingClientRect();
+        ctx.fillText(segment,r.left-box.left,r.top-box.top+r.height/2);
+      }
+    }
+  }
+  drawElement(surface);
+  return canvas;
+}
 async function exportLong(design=false) {
   const btn = design ? $('saveDesign') : $('saveLong');
   if (btn.disabled || article.hidden) return;
   btn.disabled = true;
   try {
-    const surface = design ? $('design').firstElementChild : article;
+    const surface = design ? $('design').firstElementChild : $('publicationHead').hidden ? article : $('importSheet');
     if (design && view === 'word') setView(spacious.matches ? 'both' : 'design');
     if (!design && view === 'design') setView('word');
     const currentFile = generation;
@@ -1024,49 +1343,7 @@ async function exportLong(design=false) {
       return status('这篇稿子过长，建议直接分享离线预览页。',true);
     }
     const scale = Math.min(2,15800/box.height);
-    const canvas = node('canvas');
-    canvas.width = Math.ceil(box.width * scale);
-    canvas.height = Math.ceil(box.height * scale);
-    const ctx = canvas.getContext('2d');
-    ctx.scale(scale,scale);
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0,0,box.width,box.height);
-    const range = document.createRange();
-    const segments = new Intl.Segmenter('zh',{granularity:'grapheme'});
-    function drawElement(el) {
-      const rect = el.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const x=rect.left-box.left, y=rect.top-box.top;
-      if (el.tagName === 'IMG') {
-        ctx.drawImage(el,x,y,rect.width,rect.height);
-        return;
-      }
-      const css = getComputedStyle(el);
-      ctx.fillStyle = css.backgroundColor;
-      ctx.fillRect(x,y,rect.width,rect.height);
-      for (const side of ['Top','Right','Bottom','Left']) {
-        const w = parseFloat(css['border'+side+'Width']);
-        if (!w) continue;
-        ctx.fillStyle = css['border'+side+'Color'];
-        const vertical = side === 'Left' || side === 'Right';
-        ctx.fillRect(x+(side === 'Right' ? rect.width-w : 0),y+(side === 'Bottom' ? rect.height-w : 0),
-                     vertical ? w : rect.width,vertical ? rect.height : w);
-      }
-      for (const n of el.childNodes) {
-        if (n.nodeType === Node.ELEMENT_NODE) { drawElement(n);continue; }
-        if (n.nodeType !== Node.TEXT_NODE || !n.data.trim()) continue;
-        ctx.fillStyle = css.color;
-        ctx.font = [css.fontStyle,css.fontWeight,css.fontSize,css.fontFamily].join(' ');
-        ctx.textBaseline = 'middle';
-        for (const {segment,index} of segments.segment(n.data)) {
-          if (!segment.trim()) continue;
-          range.setStart(n,index);range.setEnd(n,index+segment.length);
-          const r=range.getBoundingClientRect();
-          ctx.fillText(segment,r.left-box.left,r.top-box.top+r.height/2);
-        }
-      }
-    }
-    drawElement(surface);
+    const canvas = renderCanvas(surface,box,scale);
     const png = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
     if (!png) throw Error();
     const link = node('a');
@@ -1080,6 +1357,348 @@ async function exportLong(design=false) {
 }
 $('saveLong').onclick = () => exportLong(false);
 $('saveDesign').onclick = () => exportLong(true);
+// Compare the current Word preview to a manually supplied screenshot. No account,
+// clipboard polling, OCR, remote images or persisting the screenshot in an export.
+(function screenComparison(){
+  const modal=$('screenBox'), file=$('sxFile'), result=$('sxResult'), start=$('sxStart');
+  const sheets=[...$('sxSurface').children], width=$('sxWidth'),offset=$('sxLocal'),preset=$('sxPreset');
+  function formatValues(){
+    if(preset.value!=='')return presets[Number(preset.value)];
+    const values=formatFields.map(el=>el.valueAsNumber);
+    return formatFields.every(el=>el.validity.valid) && values.every(Number.isFinite) ? values : presets[0];
+  }
+  function formatNote(pixels=0){
+    const [px,line,track,gap,edge]=formatValues();
+    $('sxType').textContent=px+' px 正文 · '+line+' 倍行距 · 字距 '+track+' · 段距 '+gap+' · 边距 '+edge+
+      (slots.some(x=>x.check.checked)?' · 含缺图模拟':'')+(pixels?' · 已取白底栏宽 '+pixels+' 个原图像素':'')+'。仅用于当前对照。';
+  }
+  let load=0, source=null, pair=null;
+  function say(message,warning=false){
+    $('sxStatus').textContent=message;
+    $('sxStatus').dataset.warn=String(warning);
+  }
+  function clear(){
+    pair=null;result.hidden=true;$('sxSave').disabled=true;
+    $('sxTry').disabled=true;$('sxSuggest').textContent='';
+    for(const col of sheets)col.replaceChildren();
+    $('sxRows').replaceChildren();
+    $('sxReport').open=false;
+  }
+  function overlay(on){
+    $('sxSurface').classList.toggle('overlay',on);
+    $('sxToggle').textContent=on?'并排查看':'重叠查看';
+    $('sxToggle').setAttribute('aria-pressed',String(on));
+    $('sxMixRow').hidden=!on;
+    $('sxNames').hidden=on;
+    $('sxWindow').scrollTop=0;
+  }
+  function describe(canvas){
+    const {width:w,height:h}=canvas;
+    const pixels=canvas.getContext('2d').getImageData(0,0,w,h).data;
+    const bands=[];
+    for(let y=0;y<h;y++){
+      let left=w,right=0,count=0;
+      for(let x=8;x<w-8;x++){
+        const p=4*(y*w+x),ink=Math.min(pixels[p],pixels[p+1],pixels[p+2]);
+        // A faint hairline may mark the edges of a dark ornament.
+        if(ink<224)count++;
+        if(ink<246){left=Math.min(left,x);right=x}
+      }
+      if(count<4)continue;
+      const prev=bands.at(-1);
+      if(!prev || y-prev.end>3)bands.push({y,end:y,left,right});
+      else {prev.end=y;prev.left=Math.min(prev.left,left);prev.right=Math.max(prev.right,right)}
+    }
+    return bands.filter(b=>b.end>b.y && b.y>0 && b.end<h-1)
+      .map(b=>({y:b.y/2,width:(b.right-b.left+1)/2,height:(b.end-b.y+1)/2}));
+  }
+  // Identify a white page between two neutral grey margins. A phone screenshot
+  // with white edges is already the page. Do not infer a frame from the ink.
+  function pageBounds(bitmap){
+    const w=bitmap.width,h=bitmap.height,all={x:0,y:0,w,h};
+    if(!$('sxEdges').checked || w<250 || h<180)return all;
+    const strip=node('canvas'),H=Math.min(750,h);
+    strip.width=w;strip.height=H;
+    const c=strip.getContext('2d');
+    c.fillStyle='white';c.fillRect(0,0,w,H);
+    c.drawImage(bitmap,0,0,w,H);
+    const data=c.getImageData(0,0,w,H).data;
+    const white=(x,y)=>{
+      const j=(y*w+x)*4;
+      return Math.min(data[j],data[j+1],data[j+2])>=251;
+    };
+    function grey(x){
+      let sum=0;
+      for(let j=x*4;j<data.length;j+=4*w){
+        const high=Math.max(data[j],data[j+1],data[j+2]);
+        if(high>145&&high<250&&high-Math.min(data[j],data[j+1],data[j+2])<10)sum++;
+      }
+      return sum/H>.68;
+    }
+    if(!grey(2)||!grey(w-3))return all;
+    function side(from,step){
+      for(let i=3;i<w*.15;i++){
+        const x=from+step*i;
+        let n=0;
+        for(let y=0;y<H;y++)if(white(x,y)&&white(x+step*4,y)&&white(x+step*9,y))n++;
+        if(n/H>.6)return i;
+      }
+      return 0;
+    }
+    const l=side(0,1),r=side(w-1,-1);
+    if(!l||!r||l+r>w*.25)return all;
+    // The longest continuous pair of blank side gutters excludes tool panels.
+    // Refuse a short run. Never trim a header just because it contains ink.
+    let first=0,last=0,begin=0;
+    for(let y=0;y<H;y++){
+      if(!white(l+4,y)||!white(w-r-5,y)){begin=y+1;continue}
+      if(y-begin+1>last-first){first=begin;last=y+1}
+    }
+    if(last-first<H*.62)return all;
+    return {x:l,y:Math.round(first*h/H),w:w-l-r,h:Math.round(last*h/H)-Math.round(first*h/H)};
+  }
+  // A single shift for the entire window. Do not skip or realign rows within
+  // the match. Otherwise a missed picture or a wrap would become invisible.
+  function alignment(a,b){
+    const candidates=[];
+    function score(i,k){
+      const n=Math.min(a.length-i,b.length-k,14);
+      if(n<4)return;
+      let penalty=0,hits=0,marks=0;
+      for(let j=0;j<n;j++){
+        const x=a[i+j],y=b[k+j];
+        const dw=Math.abs(x.width-y.width),dh=Math.abs(x.height-y.height);
+        const dy=Math.abs((x.y-a[i].y)-(y.y-b[k].y));
+        penalty+=Math.min(65,.45*dw+1.4*dh+.68*dy);
+        if(dw<16&&dh<6&&dy<12){
+          hits++;
+          if(j===0||Math.abs(x.width-a[i+j-1].width)>26||dh<4&&x.height>36)marks++;
+        }
+      }
+      const cost=penalty/n+Math.max(0,9-n)*1.5+i*1.45;
+      candidates.push({i,k,n,hits,marks,cost});
+    }
+    for(let i=0;i<=Math.min(10,a.length-4);i++)score(i,0);
+    for(let k=1;k<=b.length-4;k++)score(0,k);
+    candidates.sort((x,y)=>x.cost-y.cost);
+    const [best,next]=candidates;
+    if(!best||best.hits<Math.max(4,Math.ceil(best.n*.7))||best.marks<2||best.cost>16||
+       next&&next.cost-best.cost<2.8)return {i:0,k:0,confident:false};
+    return {i:best.i,k:best.k,confident:true,cost:best.cost};
+  }
+  function show(auto){
+    if(!pair)return;
+    const {shot,local,wide,box,original,format,origin}=pair;
+    const found=auto&&alignment(shot,local);
+    if(auto){
+      start.value=String(found.i);
+      offset.value=String(found.k);
+    }
+    const i=start.valueAsNumber,k=offset.valueAsNumber;
+    pair.report=null;
+    $('sxSave').disabled=true;
+    if(!Number.isInteger(i)||i<0||i>shot.length-2||!Number.isInteger(k)||k<0||k>local.length-2){
+      say('两边各要留下至少两块。请检查起点。',true);
+      $('sxRows').replaceChildren();$('sxWindow').hidden=true;
+      return;
+    }
+    $('sxWindow').hidden=false;
+    const offsets=[shot[i].y,local[k].y].map(y=>y-6);
+    const boardHeight=Math.min(...sheets.map((col,j)=>col.firstChild.height/2-offsets[j]));
+    for(const [j,col] of sheets.entries()){
+      col.style.aspectRatio=wide+' / '+boardHeight;
+      col.firstChild.style.marginTop=(-offsets[j]/wide*100)+'%';
+    }
+    $('sxWindow').scrollTop=0;
+    const n=Math.min(shot.length-i,local.length-k);
+    const signed=x=>x>0?'+'+x:String(x);
+    const rows=[],values=[],table=$('sxRows');
+    let drift=0,different=0;
+    for(let j=0;j<n;j++){
+      const actual=shot[i+j], estimated=local[k+j];
+      const left=actual.y-shot[i].y, right=estimated.y-local[k].y;
+      const delta=right-left, dw=estimated.width-actual.width,dh=estimated.height-actual.height;
+      drift=Math.max(drift,Math.abs(delta));
+      if(!different&&(Math.abs(delta)>12||Math.abs(dw)>36||Math.abs(dh)>12))different=j+1;
+      const row=node('tr');
+      if(different===j+1)row.className='firstMismatch';
+      for(const text of [j+1,left,right,signed(delta),signed(dw)])row.append(node('td',text));
+      values.push({band:j+1,actual:left,local:right,deltaTop:delta,deltaWidth:dw,deltaHeight:dh});
+      rows.push(row);
+    }
+    table.replaceChildren(...rows);
+    const clipped=shot.length-i>local.length-k;
+    const note=different?'请从第 '+different+' 块核对换行或漏图，后续差值可能失准。':
+      clipped?'截图下方还有未配对的区域。':'请目测两侧首行是否相同。';
+    const ratio=box.w/wide;
+    const hint=(ratio<.9||ratio>3.25)?'截图宽度和阅读宽度可能不匹配。':'';
+    const uncertain=auto&&!found.confident;
+    const label=uncertain?'未能可靠定位，请手动对齐。':auto?'已匹配起点。':'按手动起点对齐。';
+    say(uncertain?label+hint+'可试算三档间距。未对齐前不宜解读数值。':
+        label+'共比较 '+n+' 块，上沿最大偏差 '+drift+' px。'+hint+note,
+        !!(different||clipped||hint||uncertain));
+    // Explicitly whitelist numeric measurements. No filename, image, paragraph
+    // or hidden source text is retained in the report.
+    pair.report={schema:'sqtp.screen.v1',unit:'css-px',format,width:wide,
+      screenshot:[original,origin],bounds:[box.x,box.y,box.w,box.h],
+      alignment:auto?(uncertain?'uncertain':'suggested'):'manual',
+      skip:i,offset:k,visible:n,unpaired:Math.max(0,shot.length-i-n),
+      firstDifference:different||null,maxTopError:drift,
+      maxWidthError:Math.max(...values.map(v=>Math.abs(v.deltaWidth))),rows:values};
+    $('sxSave').disabled=false;
+  }
+  async function reference(w,format,lowResolution=false){
+    const holder=node('div'), probe=article.cloneNode(true);
+    holder.className='widthMeasure';holder.inert=true;
+    probe.className='widthProbe';probe.removeAttribute('id');probe.style.width=w+'px';
+    ['--body','--lead','--track','--paragraph','--edge'].forEach((name,i)=>{
+      probe.style.setProperty(name,format[i]+(i===1?'':'px'));
+    });
+    for(const el of probe.querySelectorAll('[id]'))el.removeAttribute('id');
+    for(const el of probe.querySelectorAll('.located'))el.classList.remove('located');
+    holder.append(probe);document.body.append(holder);
+    try{
+      await document.fonts.ready;
+      await Promise.all([...probe.querySelectorAll('img')].map(el=>el.decode()));
+      const box=probe.getBoundingClientRect();
+      if(box.height>7900||box.width!==w||probe.textContent.length>18000)
+        throw Error('这份 Word 太长或无法按指定宽度排版。请先用短稿校对。');
+      if(!lowResolution)return renderCanvas(probe,box,2);
+      // A one-pixel line can disappear when a phone UI is captured at 1x.
+      // Match that rasterisation before sampling both screens on a 2x grid.
+      const original=renderCanvas(probe,box,1),copy=node('canvas');
+      copy.width=original.width*2;copy.height=original.height*2;
+      copy.getContext('2d').drawImage(original,0,0,copy.width,copy.height);
+      return copy;
+    }finally{holder.remove()}
+  }
+  async function tryFormats(){
+    if(!pair||!modal.open)return;
+    const version=load,current=generation,{shot,wide,format}=pair;
+    const hint=$('sxSuggest'),action=$('sxTry');
+    const pending=()=>version!==load||current!==generation||!modal.open;
+    action.disabled=true;
+    hint.textContent='正在试算当前格式和三种预设…';
+    try{
+      const options=new Map([[format.join(),preset.value]]);
+      presets.forEach((p,i)=>{if(!options.has(p.join()))options.set(p.join(),String(i))});
+      const hits=[];
+      for(const [key,id] of options){
+        let lines=pair.local;
+        if(key!==format.join()){
+          const canvas=await reference(wide,presets[Number(id)],pair.box.w/wide<1.35);
+          if(pending())return;
+          lines=describe(canvas);
+          canvas.width=canvas.height=0;
+        }
+        const a=alignment(shot,lines);
+        if(a.confident)hits.push({id,...a});
+      }
+      if(pending())return;
+      hits.sort((a,b)=>a.cost-b.cost);
+      const [best,next]=hits;
+      if(!best||next&&next.cost-best.cost<2.8){
+        hint.textContent='没有明显更接近的一档。请看秀米底栏，手动选格式和起点。';
+        return;
+      }
+      const unchanged=best.id===preset.value;
+      if(!unchanged){
+        preset.value=best.id;
+        await run(source);
+        if(!pair||version+1!==load||!modal.open)return;
+      }else show(true);
+      const name=preset.selectedOptions[0].textContent;
+      hint.textContent='在这些格式中，「'+name+'」的起点和行宽最吻合。仅对照窗使用，请核对正文。';
+    }catch(e){
+      if(!pending())hint.textContent='这篇稿件无法试算全部档位，请按秀米底栏选格式。';
+    }finally{
+      if(version===load)action.disabled=false;
+    }
+  }
+  async function run(png){
+    if(!png)return;
+    const version=++load, current=generation;
+    const wide=width.valueAsNumber,format=formatValues();
+    source=png;clear();formatNote();say('正在比对截图和当前 Word 的导入预估…');
+    let bitmap;
+    try{
+      if(!width.checkValidity()||!Number.isInteger(width.valueAsNumber))
+        throw Error('请填 320 到 480 之间的整数。');
+      if(png.size>16*1024*1024)throw Error('请选择 16 MB 以内的截图。');
+      const data=new DataView(await png.slice(0,24).arrayBuffer());
+      if(data.byteLength!==24||data.getUint32(0)!==0x89504e47||data.getUint32(4)!==0x0d0a1a0a||
+          data.getUint32(12)!==0x49484452)throw Error('请选择 PNG 格式的手机截图。');
+      const original=data.getUint32(16), h=data.getUint32(20);
+      if(version!==load||!modal.open)return;
+      if(original<100||h<60||original>4096||original*h>18e6)
+        throw Error('请截取包含左右白边的前几屏，使用不超过 1800 万像素的 PNG。');
+      bitmap=await createImageBitmap(png);
+      if(bitmap.width!==original||bitmap.height!==h)throw Error('截图尺寸异常，请重新截图。');
+      if(version!==load||!modal.open)return;
+      const box=pageBounds(bitmap),scaled=Math.round(box.h*(wide*2/box.w));
+      if(scaled>15800||scaled<50)throw Error('请截取包含左右白边的几屏正文。');
+      const screenshot=node('canvas');
+      screenshot.width=wide*2;screenshot.height=scaled;
+      const c=screenshot.getContext('2d');
+      c.fillStyle='white';c.fillRect(0,0,wide*2,scaled);
+      c.drawImage(bitmap,box.x,box.y,box.w,box.h,0,0,wide*2,scaled);
+      const local=await reference(wide,format,box.w/wide<1.35);
+      if(version!==load||!modal.open)return;
+      if(current!==generation)throw Error('所选文档已更新，请重新打开截图。');
+      const a=describe(screenshot),b=describe(local);
+      if(Math.min(a.length,b.length)<2)throw Error('可辨认的区域不足，请用同篇文章的白底正文截图。');
+      pair={shot:a,local:b,wide,original,origin:h,box,format};
+      $('sxTry').disabled=false;
+      formatNote(box.w!==original?box.w:0);
+      sheets[0].replaceChildren(screenshot);sheets[1].replaceChildren(local);
+      start.max=String(a.length-2);offset.max=String(b.length-2);result.hidden=false;show(true);
+    }catch(e){
+      if(version===load)say(e instanceof Error&&/[\u4e00-\u9fff]/.test(e.message)?e.message:'无法读取，请检查截图和文档图片。',true);
+    }finally{if(bitmap)bitmap.close()}
+  }
+  $('screenOpen').onclick=()=>{
+    width.value=String(Math.min(480,Math.max(320,parseInt(getComputedStyle(document.documentElement).getPropertyValue('--width'))||415)));
+    preset.value='';formatNote();
+    say('也可以拖入或粘贴图片。阅读宽度填手机预览的宽度，截图可以是二倍或三倍分辨率。');
+    modal.showModal();
+  };
+  $('sxSelect').onclick=()=>file.click();
+  $('sxClose').onclick=()=>{dispose();modal.close()};
+  modal.oncancel=()=>dispose();
+  $('sxAuto').onclick=()=>show(true);
+  $('sxTry').onclick=tryFormats;
+  $('sxMix').oninput=e=>$('sxSurface').style.setProperty('--mix',String(e.target.valueAsNumber/100));
+  $('sxToggle').onclick=()=>overlay($('sxMixRow').hidden);
+  start.oninput=offset.oninput=()=>show(false);
+  preset.onchange=$('sxEdges').onchange=()=>{formatNote();if(source)run(source)};
+  $('sxSave').onclick=()=>{
+    if(!pair?.report)return;
+    const blob=new Blob([JSON.stringify(pair.report,null,2)+'\n'],{type:'application/json'});
+    const link=node('a');
+    link.href=URL.createObjectURL(blob);
+    link.download='试读位置对照-'+pair.wide+'px.json';
+    link.hidden=true;modal.append(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+  };
+  width.onchange=()=>{if(source&&(!pair||pair.wide!==width.valueAsNumber))run(source)};
+  file.onchange=()=>{const img=file.files[0];file.value='';run(img)};
+  modal.addEventListener('paste',e=>{
+    const img=e.clipboardData?.files[0];
+    if(img){e.preventDefault();run(img)}
+  });
+  for(const name of ['dragenter','dragover','dragleave','drop'])modal.addEventListener(name,e=>{
+    e.stopPropagation();e.preventDefault();
+    modal.classList.toggle('drop',name==='dragenter'||name==='dragover');
+    if(name==='drop')run(e.dataTransfer.files[0]);
+  });
+  function dispose(){
+    load++;source=null;clear();file.value='';start.value='0';offset.value='0';preset.value='';$('sxEdges').checked=true;
+    start.removeAttribute('max');offset.removeAttribute('max');say('');$('sxType').textContent='';
+    for(const col of sheets)col.style.removeProperty('aspect-ratio');
+    modal.classList.remove('drop');$('sxMix').value='50';$('sxSurface').style.removeProperty('--mix');overlay(false);
+  }
+  modal.onclose=()=>{if(!modal.open&&source)dispose()};
+})();
 function showMode(emphasis) {
   article.classList.toggle('emphasis',emphasis);
   $('viewTitle').textContent = view === 'design' ? '参考排版 · 仅本地试排' :
@@ -1087,7 +1706,7 @@ function showMode(emphasis) {
   $('wordView').firstElementChild.firstChild.textContent = emphasis ? 'Word 强调对照' : 'Word 导入预估';
   $('modeTip').textContent = emphasis ?
     '显示 Word 里的文字颜色和加粗，方便对照。秀米可能清除这些格式。' :
-    '按秀米编辑区估算。三级标题按正文显示，链接只保留文字。上传结果请在秀米核对。';
+    '秀米导入窗口提示会清除 Word 格式。此处按基础格式估算，三级标题按正文显示。图片、分隔和尾标请导入后核对。';
 }
 function wireSegments(id, action) {
   const group = $(id);
@@ -1164,13 +1783,14 @@ $('coverFile').onchange = e => {
   e.target.value = '';
 };
 function followUI() {
-  const supported = typeof window.showOpenFilePicker === 'function';
+  const supported = window.top===window && typeof window.showOpenFilePicker === 'function';
   $('follow').hidden = !supported;
   $('follow').setAttribute('aria-pressed',String(!!watch));
   $('follow').lastElementChild.textContent = watch ? '停止跟随保存' : '选择文件并跟随保存';
   $('followTip').textContent = watch ?
     '正在跟随这份本地 Word。保存后回到此页，预览会自动更新。' :
     supported ? '拖入 Word 可换稿。反复修改时，选择本地原稿即可同步预览。' :
+    window.top!==window ? '当前校对的是这次下载的文件。也可拖入其他 Word 临时比对。' :
     '将 Word 拖到页面即可换稿。若要自动跟随保存，可用新版 Edge 打开。';
 }
 // The Word importer joins ordinary paragraphs with the same alignment and
@@ -1201,7 +1821,7 @@ function bytesLabel(n) {
 }
 function pictureSlot(el, b, data, size) {
   const number = slots.length+1, img = el.querySelector('img');
-  const mark = /^(章节分隔|分隔线)$/.test(b.alt);
+  const mark = /^(章节分隔|分隔线|插画题签 · .+)$/.test(b.alt);
   const check = node('input'); check.type = 'checkbox';
   const title = number + ' · ' + b.alt;
   check.setAttribute('aria-label',title+' 模拟缺图');
@@ -1224,42 +1844,6 @@ function pictureSlot(el, b, data, size) {
   check.onchange = () => applyPictures('custom');
   slots.push({el,img,check,mark,placeholder,data,number,filename:save.download,...size});
 }
-// A small, flat ZIP of the already decoded media. Names are generated locally
-// and never taken from untrusted relationship paths or Word picture captions.
-const utf = new TextEncoder();
-const crcTable = Uint32Array.from({length:256},(_,n)=>{
-  for(let i=0;i<8;i++) n=(n>>>1) ^ (n&1 ? 0xedb88320 : 0);
-  return n;
-});
-async function pictureArchive(files) {
-  const local=[], directory=[];
-  let offset=0,dirSize=0;
-  function header(length) {
-    const v=new DataView(new ArrayBuffer(length));
-    let i=0;
-    const word=n=>{v.setUint16(i,n,true);i+=2;};
-    const dword=n=>{v.setUint32(i,n,true);i+=4;};
-    return {data:v.buffer,word,dword};
-  }
-  for(const [filename,blob] of files) {
-    const name=utf.encode(filename), bytes=new Uint8Array(await blob.arrayBuffer());
-    let crc=0xffffffff;
-    for(const b of bytes) crc=(crc>>>8)^crcTable[(crc^b)&255];
-    const l=header(30),d=header(46);
-    l.dword(0x04034b50);d.dword(0x02014b50);d.word(20);
-    for(const h of [l,d]) {
-      h.word(20);h.word(0x800);h.word(0);h.word(0);h.word(33);
-      h.dword(~crc);h.dword(blob.size);h.dword(blob.size);h.word(name.length);h.word(0);
-    }
-    d.word(0);d.word(0);d.word(0);d.dword(0);d.dword(offset);
-    local.push(l.data,name,blob);directory.push(d.data,name);
-    dirSize+=46+name.length;offset+=30+name.length+blob.size;
-  }
-  const end=header(22);
-  end.dword(0x06054b50);end.word(0);end.word(0);
-  end.word(files.size);end.word(files.size);end.dword(dirSize);end.dword(offset);end.word(0);
-  return new Blob([...local,...directory,end.data],{type:'application/zip'});
-}
 $('packPics').onclick=async()=>{
   const selected=slots.filter(s=>s.check.checked);
   const files=new Map(),unique=new Map(),lines=['按 Word 正文顺序补图。相同的图片只收录一次。',''];
@@ -1278,7 +1862,7 @@ $('packPics').onclick=async()=>{
       lines.push('图 '+s.number+'　'+unique.get(s.data)+'　'+(excerpt?'在「'+excerpt+'」段后':'正文开头'));
     }
     files.set('图位清单.txt',new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/plain'}));
-    const zip=await pictureArchive(files);
+    const zip=await storeZip(files);
     if (run!==generation) return;
     const a=node('a');a.download='秀米补图包.zip';a.href=URL.createObjectURL(zip);a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),30000);
@@ -1429,6 +2013,7 @@ function paint(doc, file, urls, docUrl, keep, sizes) {
   widthLabel(); highlight();
 }
 async function loadFile(file, handle=null, keep=false) {
+  if ($('screenBox').open) $('screenBox').close();
   const run = ++generation;
   const urls = new Map(), sizes = new Map();
   let docUrl;
@@ -1527,6 +2112,12 @@ wireSegments('modes',b => {
   restorePosition(pos);
 });
 const formatFields=['bodySize','lineHeight','charSpace','paraGap','pageEdge'].map($);
+let profileType = null;
+$('profileFormat').onclick=()=>{
+  if (!profileType) return;
+  if (view==='design') setView(spacious.matches?'both':'word');
+  changeFormat($('profileFormat').getAttribute('aria-pressed')==='true'?presets[0]:profileType);
+};
 const presets=[[15,1.6,2,8,10],[16,1.6,0,0,0],[15,1.8,1,8,10]];
 function changeFormat(values) {
   const pos = recordPosition();
@@ -1539,6 +2130,7 @@ function changeFormat(values) {
   [...$('spacing').children].forEach((b,i)=>{
     b.setAttribute('aria-pressed',String(presets[i].every((n,j)=>n===v[j])));
   });
+  updateProfileFormat();
   $('typeSummary').textContent=v[0]+' px 正文';
   $('formatSummary').textContent=v[1]+' 倍行距 · 字距 '+v[2]+' · 段距 '+v[3]+' · 边距 '+v[4];
   restorePosition(pos);highlight();queueChecks();
@@ -1564,6 +2156,7 @@ window.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Fi
 window.addEventListener('dragleave', () => {dragDepth = Math.max(0,dragDepth-1); if (!dragDepth) $('curtain').hidden = true;});
 window.addEventListener('drop', e => {
   e.preventDefault(); dragDepth = 0; $('curtain').hidden = true;
+  if ($('screenBox').open) return;
   const file = e.dataTransfer.files[0];
   if (file) loadFile(file);
 });

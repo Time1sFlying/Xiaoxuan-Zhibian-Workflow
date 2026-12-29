@@ -149,6 +149,51 @@ class AutoPlanTest(TestCase):
         with self.assertRaisesRegex(ValueError,'已存在'):
             plan_test.run(source,out)
 
+    def test_same_profile_separate_writing_and_layout(self):
+        folder=center.ROOT/'examples'/'voice'
+        card=json.loads((folder/'时间在前.json').read_text(encoding='utf8'))
+        path=self.root/'date'
+        record=plan_test.run(folder/'相册里的老地方.md',path,guided=True,local=False,
+                             layout='letter',reader='club',voice_card=card)
+        body=json.loads((path/'默认生成'/'稿件.json').read_text(encoding='utf8'))['body']
+        self.assertTrue(all(record['默认生成']['必填内容逐字保留'].values()))
+        self.assertLess(body.index('**时间**'),body.index('旧相册'))
+        self.assertEqual(record['旧稿写法']['篇数'],card['count'])
+        self.assertEqual(record['编排复核']['reference']['applied'],["时间地点在前"])
+        self.assertEqual(record['默认生成']['版式'],'letter')
+        self.assertFalse(list(path.rglob('project.json')))
+
+    def test_recap_and_notice_have_no_invented_signup(self):
+        for mode,example,check in (('回顾','最后一格底片','仍没有答案'),('通知','底片领取通知','请出示收据')):
+            with self.subTest(mode=mode):
+                path=self.root/mode
+                record=plan_test.run(center.ROOT/'examples'/'voice'/(example+'.md'),path,
+                                     guided=True,local=False,mode=mode,preference='不要提问。')
+                self.assertEqual(record['稿型'],mode)
+                fields=record['默认生成']['必填内容逐字保留']
+                self.assertEqual(fields,dict(name=True,date=True,place=True))
+                self.assertNotIn("不要提问。",str(record))
+                body=json.loads((path/'默认生成'/'稿件.json').read_text(encoding='utf8'))['body']
+                self.assertEqual(record['默认生成']['插画'],'胶片与光')
+                self.assertEqual(record['编排复核']['issues'],[])
+                lines=(path/'默认生成'/'海报文案.txt').read_text(encoding='utf8').splitlines()
+                self.assertEqual(lines[1],'只拍到了一角深蓝色的衣袖' if mode=='回顾' else '领回底片时请出示收据')
+                self.assertIn(check,body)
+                self.assertNotIn('报名',body)
+
+    def test_mismatched_voice_and_mode_stop_before_opening_files(self):
+        path=self.root/'bad'
+        card=json.loads((center.ROOT/'examples'/'voice'/'时间在前.json').read_text(encoding='utf8'))
+        for args,reason in ((dict(voice_card=card),'guided'),
+                            (dict(voice_card=card,guided=True,mode='回顾'),'不一致'),
+                            (dict(voice_card=dict(card,hint='改掉报名'),guided=True),'无效'),
+                            (dict(mode='访谈'),'稿型'),
+                            (dict(mode='通知',guided=True,reader_question=True),'预告')):
+            with self.subTest(reason=reason):
+                with self.assertRaisesRegex(ValueError,reason):
+                    plan_test.run('missing.md',path,**args)
+                self.assertFalse(path.exists())
+
     def test_leaf_transfers_without_borrowing_language(self):
         facts = form((SAMPLE/'长文案策划样例.md').read_text(encoding='utf8'))
         copy = editorial.compose(facts)

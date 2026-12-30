@@ -132,8 +132,7 @@ def create(data):
                 chosen=next((k for k,v in [('orbit','科技|智能|学术'),('festival','晚会|音乐|招新'),('lake','阅读|摄影|山水')] if re.search(v,f['name'])),'garden')
             if chosen not in visual.THEMES:
                 chosen='garden'
-            ink,accent,paper,*_=visual.THEMES[chosen]
-            theme.update(ink=ink,accent=accent,paper=paper,divider='ginkgo' if chosen=='garden' else 'line')
+            theme.update(visual.palette(chosen))
 
             return draft
         provider='人工改稿' if 'copy' in data else ('千问 Plus' if ai else '本地模板')
@@ -197,8 +196,7 @@ def reflow(data):
         keep=chosen=='keep'
         if keep:
             chosen=old['theme']
-        ink,accent,paper,*_=visual.THEMES[chosen]
-        theme=dict(ink=ink,accent=accent,paper=paper,divider='ginkgo' if chosen=='garden' else 'line')
+        theme=visual.palette(chosen)
         if keep and old.get('palette'):
             theme=old['palette']
         notes=[w for w in old.get('warnings',[]) if '待确认' in w or '本地资料稿' in w]

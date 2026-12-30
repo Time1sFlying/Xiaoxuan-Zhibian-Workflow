@@ -1,0 +1,26 @@
+{
+  "radar": {
+    "ink": "#132E49",
+    "accent": "#006958",
+    "paper": "#EDFAF4",
+    "divider": "line",
+    "composition": "lead",
+    "series": "FIELD LAB  /  01"
+  },
+  "folio": {
+    "ink": "#32362D",
+    "accent": "#9B401B",
+    "paper": "#FFF4DC",
+    "divider": "line",
+    "composition": "frame",
+    "series": "PAPER CLUB  /  02"
+  },
+  "pulse": {
+    "ink": "#271549",
+    "accent": "#A51F49",
+    "paper": "#FFF0F4",
+    "divider": "line",
+    "composition": "split",
+    "series": "SOUND STAGE  /  03"
+  }
+}

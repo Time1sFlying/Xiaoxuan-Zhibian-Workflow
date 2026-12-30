@@ -1,4 +1,6 @@
 """Local artwork for the original studio's 3:2 hero slot."""
+from pathlib import Path
+import json
 from PIL import Image, ImageDraw, ImageOps
 from math import sin, cos, pi
 
@@ -9,7 +11,24 @@ THEMES = {
     'festival': ('#492345','#BC2542','#FFF1D5','#FFD461','#EF6C65'),
 }
 
+THEME_DIR = Path(__file__).resolve().parents[1] / 'themes'
+PRESETS = json.loads((THEME_DIR / 'v3.json').read_text(encoding='utf8'))
+for key, preset in PRESETS.items():
+    THEMES[key] = tuple(preset[field] for field in ('ink','accent','paper','accent','ink'))
+
+
+def palette(name):
+    if name in PRESETS:
+        return PRESETS[name].copy()
+    ink, accent, paper, *_ = THEMES[name]
+    return dict(ink=ink, accent=accent, paper=paper, divider='ginkgo' if name=='garden' else 'line')
+
+
 def make(path, name, photo=None):
+    if not photo and name in PRESETS:
+        with Image.open(THEME_DIR / (name + '.png')) as source:
+            source.save(path)
+        return
     ink, accent, paper, sun, light = THEMES[name]
     if photo:
         with Image.open(photo) as src:

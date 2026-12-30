@@ -63,7 +63,7 @@ function buttons(id,items,fn){
  $(id).append(b)
  }
 }
-buttons('themes',{auto:'✳  根据活动自动选款',garden:'花园手记',lake:'湖畔暮色',orbit:'星际轨道',festival:'缤纷庆典'},k=>theme=k)
+buttons('themes',{auto:'✳  根据活动自动选款',garden:'花园手记',lake:'湖畔暮色',orbit:'星际轨道',festival:'缤纷庆典',radar:'雷达实验室',folio:'折页来信',pulse:'节拍现场'},k=>theme=k)
 $('themes').firstChild.click()
 buttons('tabs',{hero:'主视觉',poster:'海报',wide:'横封面',square:'方封面',double:'拼接封面'},(key,text)=>{
  $('art').src=$('saveArt').href='/out/'+current.id+'/'+key

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "B01",
+    "category": "讲座与科研",
+    "name": "编号标题",
+    "purpose": "01　讲座预告",
+    "reference": "C05",
+    "html": "<h2><b>01</b> 从传感到决策</h2>"
+  },
+  {
+    "id": "B02",
+    "category": "讲座与科研",
+    "name": "主讲卡",
+    "purpose": "讲者资料",
+    "reference": "C01",
+    "html": "<div class=\"flex\"><i>肖像</i><div><strong>［讲者姓名］</strong><br>［实验室 · 研究方向］</div></div>"
+  },
+  {
+    "id": "B03",
+    "category": "讲座与科研",
+    "name": "事实栏",
+    "purpose": "时间地点",
+    "reference": "C03",
+    "html": "<aside>［日期］　［时段］<hr>［校区］ · ［楼宇及房间］</aside>"
+  },
+  {
+    "id": "B04",
+    "category": "科技首图",
+    "name": "波纹主标题",
+    "purpose": "论坛封面",
+    "reference": "C06",
+    "html": "<div class=\"wave\"><small>CONTROL / TALK</small><h2>机器怎样看见路？</h2>智能系统公开课</div>"
+  },
+  {
+    "id": "B05",
+    "category": "科技首图",
+    "name": "栏目签",
+    "purpose": "栏目连续性",
+    "reference": "C07",
+    "html": "<b>LAB NOTES</b>　研究札记 / 第［期］期"
+  },
+  {
+    "id": "B06",
+    "category": "科技首图",
+    "name": "副题胶囊",
+    "purpose": "焦点说明",
+    "reference": "C09",
+    "html": "<strong>从实验室到赛场</strong><br><em>开放日 · 技术分享</em>"
+  },
+  {
+    "id": "B07",
+    "category": "招新",
+    "name": "彩点清单",
+    "purpose": "分组招募",
+    "reference": "C11",
+    "html": "<strong>选择你的方向</strong><p>●　机械　搭出底盘</p><p>◆　电控　调试驱动</p><p>▲　视觉　辨认路标</p>"
+  },
+  {
+    "id": "B08",
+    "category": "招新",
+    "name": "窗口卡",
+    "purpose": "岗位职责",
+    "reference": "C12",
+    "html": "<aside><b>● ● ●</b>　视觉组<hr>带着一张校园照片来，试着让机器认出路牌。</aside>"
+  },
+  {
+    "id": "B09",
+    "category": "招新",
+    "name": "报名条",
+    "purpose": "报名行动",
+    "reference": "C13",
+    "html": "<div class=\"flex\"><span>［报名入口］<br>截止至［时间］</span><i>码位</i></div>"
+  },
+  {
+    "id": "B10",
+    "category": "活动长图",
+    "name": "双图叙事",
+    "purpose": "回顾配图",
+    "reference": "C17",
+    "html": "<div class=\"flex\"><i>01 活动全景</i><i>02 操作细节</i></div><p>［用一句话解释两张照片的联系］</p>"
+  },
+  {
+    "id": "B11",
+    "category": "活动长图",
+    "name": "路线节点",
+    "purpose": "行走路线",
+    "reference": "C20",
+    "html": "<aside>① 报到处<p>┊　［步行指引］</p>② 实验室<p>┊　［通行提示］</p>③ 展示区</aside>"
+  },
+  {
+    "id": "B12",
+    "category": "活动长图",
+    "name": "节间引导",
+    "purpose": "正文分隔",
+    "reference": "C21",
+    "html": "<hr><small>FIELD NOTES　/　02</small><h2>现场发生了什么</h2>"
+  },
+  {
+    "id": "B13",
+    "category": "人物与荣誉",
+    "name": "人像题签",
+    "purpose": "人物专题",
+    "reference": "C22",
+    "html": "<div class=\"flex\"><strong>把问题带回<br>实验台</strong><i>人物照</i></div>"
+  },
+  {
+    "id": "B14",
+    "category": "人物与荣誉",
+    "name": "奖项卡",
+    "purpose": "成果公布",
+    "reference": "C23",
+    "html": "<small>HONOURS　/　成果</small><h2>［奖项全称］</h2><aside>［获奖团队］ · ［组别］</aside>"
+  },
+  {
+    "id": "B15",
+    "category": "人物与荣誉",
+    "name": "采访引语",
+    "purpose": "人物观点",
+    "reference": "C22",
+    "html": "<blockquote>［仅填写已核实的原话］</blockquote><small>［姓名］ · ［身份］</small>"
+  }
+]

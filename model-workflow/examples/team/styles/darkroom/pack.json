@@ -1,0 +1,20 @@
+{
+  "schema": "sqtp.style.v1",
+  "name": "摄影社 · 暗房来信",
+  "mode": "预告",
+  "theme": "film",
+  "layout": "mobile",
+  "reader": {
+    "preset": "club",
+    "name": "摄影社 · 试排",
+    "size": 15,
+    "leading": 1.85,
+    "before": 0.5,
+    "after": 1,
+    "creditSize": 12,
+    "gap": 12,
+    "xiumiStyle": "film",
+    "xiumiFrame": "edges"
+  },
+  "voice": "voice.json"
+}

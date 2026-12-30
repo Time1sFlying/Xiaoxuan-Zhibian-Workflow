@@ -59,10 +59,55 @@ def intermission(text,source):
     return False
 
 
+# Only an aggregate is public here. No arbitrary name, column, URL or
+# identifier can fit this grammar, even after the counts.
+_TALLY=re.compile(r"签到表(?:上|里)?(?:共|共有|记有|有|合计)?\d{1,4}(?:个名字|人|名|位)"
+    r"(?:[，,](?:其中|另有|还有)?\d{1,4}(?:名|位|人)(?:为|是)?"
+    r"(?:领队|志愿者|指导老师|工作人员|老师|社员|同学|学生|录音指导|教练)(?:[、和及](?:领队|志愿者|指导老师|工作人员|老师|社员|同学|学生|录音指导|教练))*)?"
+    r"(?:[，,](?:实际|最终)(?:参加|上场|参赛|参与|完成|出席|到场|到场参加)(?:采集|演出|比赛|活动|体验|录制)?(?:的)?"
+    r"(?:同学|学生|选手|人数)?(?:共|为|有)?\d{1,4}(?:名|人|位))?[。！]?")
+
+
+# “负责人” can also be the reader of a public submission instruction.
+# Only admit the generic role followed by a bounded filing action. Never
+# waive checks for a named contact, phone number, account or private task.
+_ROLE_FORM=re.compile(
+    r"^(?:请)?(?:各院系?|各学院|学院|报名|院系|各单位|各代表队|参赛队|参赛单位|队伍|各班级|班级)?负责人"
+    r"(?:(?:取得|获得)(?:学院|学校|院系)?管理员授权后[，,]?)?"
+    r"(?:应当|需要|请|须|需|应|务必)?(?:于|在)(?:20\d\d年)?\d{1,2}月\d{1,2}[号日]"
+    r"(?:上|下|中|晚|午|早|晚间|\d|:|：|点|时|分|\s){0,10}之?前"
+    r"(?=[^。！？\n]{1,100}(?:晋级材料|电子版|纸质版|报名表|参赛表|报名材料|作品|名单|参赛人员|参赛信息|参赛队伍))"
+    r"(?=[^。！？\n]{0,87}(?:录入|填报|交给|提交|上交|发到|交至|发至|报送|递交|报名))"
+    r"(?P<action>[^。！？\n]{3,115})[。！]?$")
+# Match complete tokens rather than trying to recognise real names. An
+# unfamiliar destination stays in the local source for the editor to check.
+_FORM_TOKENS=re.compile(
+    r"(?:[北南浙河中川交山复华西东师工科农医海]大|学校|校园|校内)?(?:体艺|体育|竞赛|运动会|活动报名|文体|第二课堂)"
+    r"|电子版|纸质版|电子档|电子表格|晋级材料|报名材料|报名表|报名|参赛表|参赛人员|参赛信息|参赛队伍|作品|名单"
+    r"|提交|上交|录入|填报|交给|发到|发至|交至|报送|递交|上传|填写|复查|核查|审核|注册|创建|确认|完成|盖章"
+    r"|组委会|学生会|团委|主办方?|竞赛组|参赛队|赛事|院系|学校|学院|各院|校方|校|院|邮箱|系统|平台|应用|网站|小程序"
+    r"|通过|使用|登录|一致的|队伍|团队|成员|队员|人员|信息|材料|指定|官方|统一|附件|按要求|按时"
+    r"|并将|并把|将|把|向|并|和|与|或|及|至|到|的|后|在|[“”‘’「」『』、,，；;（）() \t]")
+
+
+def public_form(text):
+    match=_ROLE_FORM.fullmatch(text.strip())
+    return bool(match and not _FORM_TOKENS.sub("",match["action"]))
+
+
 def private_note(text,source):
     """Exempt only a verified, value-free instruction. Never waive unrelated checks."""
-    if plan_sections.PRIVATE.match(text) or plan_sections.CHORES.match(text):
+    if plan_sections.PRIVATE.match(text) or plan_sections.CHORES.match(text) or plan_sections.DESK.search(text):
         return True
+    if _TALLY.fullmatch(text.strip()) and text.strip() in source:
+        return False
+    if (public_form(text) and text.strip() in source and text.count("负责人")==1
+            and not re.search(r"分工|个人|同学|老师|姓名|联络|电话|短信|[微短]信|联系|邮箱[：:]|[＠@<>]|"
+                              r"[\w.-]+\.(?:cn|net|org|com|edu)|\d{5,}|[A-Za-z0-9]{7,}|工号|账号|密钥|密码|"
+                              r"发给|交给个人|预算|清点|(?:交至|报送|发至|交给|发到).{1,18}(?:老师|同学)",text)
+            and not re.search(r"(?:交至|报送至|发至|交给|发到)(?!(?:校|院|指定|学院|组委会|参赛|团委|电子|校方|活动|赛事|主办|官方|竞赛))",text)
+            and not INTERNAL.search(text.replace("负责人","",1))):
+        return False
     if intermission(text,source):
         return False
     if not NO_DETAIL.search(text) and not REENTRY.search(text):
@@ -86,20 +131,62 @@ LIMIT = re.compile(r"仅限|(?<!舍)不得|请勿|务必|(?:请|须|需|应)自�
 
 
 def is_past(facts, today=None):
-    """Only classify a single, explicit calendar day. Do not guess a year or range."""
+    """Only classify explicit calendar days. Both endpoints of a range must be known."""
     if facts.get("mode") != "预告":
         return False
     value = re.sub(r"\s+", "", facts.get("date", ""))
+    clock=r"(?:上午|中午|下午|晚上|傍晚|早上|晚|早)?(?:[01]?\d|2[0-3])[:：][0-5]\d"
+    window=clock+rf"(?:[至到—–~～-]{{1,2}}{clock})?"
     match = re.fullmatch(
         r"(20\d\d)(?:年|[./-])(\d{1,2})(?:月|[./-])(\d{1,2})(?:日|号)?"
         r"(?:[（(]?(?:周|星期)[一二三四五六日天][)）]?)?"
-        r"(?:[，,]?(?:上午|中午|下午|晚上|早上|晚|早)?\d{1,2}[:：]\d\d(?:[至到—–~～-]+\d{1,2}[:：]\d\d)?)?", value)
+        rf"(?:[，,]?{window}(?:[，,、/／及和；;]{window})*)?", value)
     if not match:
-        return False
+        # Never use the start alone to classify a series that could still be open.
+        day=r"(20\d\d)年(\d{1,2})月(\d{1,2})[日号](?:(?:[01]?\d|2[0-3])[:：][0-5]\d)?"
+        span=re.fullmatch(day+r"[至到—–~～-]{1,2}"+day,value)
+        if not span:
+            return False
+        try:
+            first=date(*map(int,span.groups()[:3]))
+            last=date(*map(int,span.groups()[3:]))
+            return first<=last<(today or date.today())
+        except ValueError:
+            return False
     try:
         return date(*map(int, match.groups())) < (today or date.today())
     except ValueError:
         return False
+
+
+def filing_note(facts,key):
+    """Empty rehearsal-only fields belong in the editor's review, not the story."""
+    if facts.get("review_mode")!="draft":
+        return False
+    mode=facts.get("mode")
+    if key=="account":
+        return (facts.get("emptyAccount") is True and facts.get(key)=="主办单位待确认"
+                and (mode=="回顾" or facts.get("past_event") is True or facts.get("demo") is True))
+    if key=="signup":
+        return (facts.get("emptySignup") is True and mode=="预告" and facts.get("past_event") is True
+                and facts.get(key)=="报名方式待确认")
+    if key=="date":
+        return (facts.get("emptyDate") is True and facts.get(key)=="时间待确认"
+                and (mode=="回顾" or facts.get("past_event") is True))
+    if key=="place":
+        return (facts.get("emptyPlace") is True and facts.get(key)=="地点待确认"
+                and (mode=="回顾" or facts.get("past_event") is True))
+    return False
+
+
+def tidy_rehearsal(facts,body):
+    """Keep real instructions verbatim, including uncertainties supplied by the editor."""
+    omit={"**"+label+"**　"+facts[key] for key,label in (("signup","报名"),("place","地点"),("date","时间"))
+          if filing_note(facts,key)}
+    if not omit:
+        return body
+    return re.sub(r"\n{3,}","\n\n","\n".join(row for row in body.split("\n")
+                                      if row.strip() not in omit)).strip()
 
 
 def desk_scene(facts):
@@ -153,7 +240,8 @@ def steps(detail):
 
 
 def workshop(facts):
-    return facts["mode"] == "预告" and len(steps(facts.get("detail", ""))) >= 2
+    detail=facts.get("detail","")
+    return facts["mode"]=="预告" and (len(steps(detail))>=2 or bool(contest_parts(detail)))
 
 
 def paper_exchange(facts):
@@ -324,9 +412,159 @@ def action_summary(opening, steps):
     return joined if len(joined) <= 64 else opening
 
 
+_ORDINAL=re.compile(r"^\s*(?:(?:[（(]?\d{1,2}[、）)]|[（(][一二三四五六七八九十]{1,3}[）)]|"
+                    r"\d{1,2}[.．](?!\d)|[①-⑳])\s*)?")
+_ROUND=re.compile(r"初赛|复赛|预赛|决赛|第[一二三四五六七八九十\d]{1,2}阶段")
+_SUBMISSION=re.compile(r"评选要求|评选标准|征集|征稿|作品要求|提交作品|报送作品")
+_TOPIC=re.compile(r"^(?:(参赛要求|比赛要求|征稿要求|作品要求|笔记要求|投稿要求|提交要求|评选要求|评选标准|"
+                  r"评分标准|奖项设置|奖励设置|证书及奖品设置|比赛安排|比赛时间|赛程安排|参赛须知|"
+                  r"第[一二三四五六七八九十\d]{1,2}阶段)\s*(?:[：:]\s*|(?=$)))")
+_STAFF_ROW=re.compile(r"主持人|组长|筹备组|评委须|宣传组|开会|现场布置|布置现场|"
+                      r"(?:工作人员|干事|志愿者|裁判)(?:需要|须|应|负责|提前|到场|签到|集合|注意|必须|统一|做好|准备)|"
+                      r"^(?:工作人员|志愿者|裁判|干事|赛务|领队|分工|后勤)|名单汇总|统分员|"
+                      r"退场清理|物料|[［【]联络|群号|https?://|二维码见|待审批|待审核")
+_RULES_READER=re.compile(r"提前|参赛|投稿|必须|原创|署名|不得|照片|只能|可带|可多人|组队|携带|"
+                         r"提交|上交|补交|签到|检录|现场报到|弃权|限时|材料|自备|最多|最少")
+
+
+def contest_parts(detail):
+    """Keep the order of an explicit contest schedule and its entry rules.
+
+    Ordinal markers before dates are common. A chronological shortlist of
+    four workshop actions can drop the actual submission and check-in rules.
+    Return only text supported by the public lines. No guessed closing date.
+    """
+    visible="\n".join(plan_sections.visible_lines(detail))
+    if (len(visible)>3500 or len(set(_ROUND.findall(visible)))<2
+            or not re.search("参赛|选手|比赛|大赛|作品|征集|征稿",visible)):
+        return []
+    # A series such as ①甲；②乙 must retain its first ordinal too.
+    contents=visible.splitlines()
+    if sum(bool(_ORDINAL.match(row).group().strip()) for row in contents)<2:
+        return []
+    lines=[v.strip() if len(re.findall("[①-⑳]",v))>1 else _ORDINAL.sub("",v,count=1).strip()
+           for v in contents]
+    if (not _SUBMISSION.search(visible) and not re.search("参赛要求|参赛者|参赛选手|比赛要求",visible)):
+        return []
+    parts=[]
+    group="征集与评选" if _SUBMISSION.search(visible) else "赛程"
+    for line in lines:
+        if not line:
+            continue
+        if (m:=_TOPIC.match(line)):
+            group=m[1] if not _ROUND.fullmatch(m[1]) else group
+            line=line[m.end():].strip()
+            if not line:
+                continue
+        if (plan_sections.SIGNPOST.fullmatch(line) or _STAFF_ROW.search(line) or private_note(line,detail)
+                or re.fullmatch(r"比赛共分为.{1,3}个阶段[。]?",line)):
+            continue
+        if not parts or parts[-1][0]!=group:
+            parts.append((group,[]))
+        for sentence in re.split(r"(?<=[。！？])",line):
+            sentence=sentence.strip().rstrip("；;")
+            if sentence and not sentence.endswith(("：",":")):
+                parts[-1][1].append(complete(sentence))
+    parts=[(name,items) for name,items in parts if items]
+    if not any(_RULES_READER.search(item) for _,items in parts for item in items):
+        return []
+    return parts
+
+
+# A short caption will also appear on the cover and in alternate titles.
+# Unlike body text it has no preceding sentence to qualify who can do what.
+_GENERAL_AIM=re.compile(r"积极参与|热烈欢迎|圆满成功|预期效果|激励大家|传递.{0,12}理念|"
+                        r"收获.{0,10}(?:快乐|友谊)|提升.{0,8}意识|增进友谊|碰撞灵感|"
+                        r"助力.{0,8}发展|营造.{0,8}氛围|开阔视野|丰富.{0,8}生活")
+_DEPENDENT_CAPTION=re.compile(
+    r"^(?:将|其中|并且|从而|或者|但是|如果|如有|若|并由|以此|为此|随后|然后|也可|其余|由此|使得|提交大会|产生正式)|"
+    r"[的把与和及或将]$|[（()）“”【】《》；：:]|表决通过|选举办法|票箱|监票人|候选人")
+_EXPLAINED=re.compile(
+    r"^(?:由)?(?:老师|会长|主讲人|学长|学姐|导师|嘉宾|社员|同学们?|大家)(?:将|会)?"
+    r"(?:分享|讲解|介绍|讨论|演示|示范)((?:如何|怎样)(?:写好|撰写|拍摄|构图|设计|选择|制作|改写|搭建|编排|绘制|剪辑|准备|整理)"
+    r"[\u4e00-\u9fff]{1,7}?)(?:和(?:本次|此次)活动的(?:目的与意义|主题|内容))?[。？]?$")
+_PAIR_CHOICE=re.compile(
+    r"^(?:(?:朗诵|演讲|展示|表演|讲述|演示|比赛|发言)(?:时间为|时长为|限时)\s*\d{1,2}"
+    r"(?:\s*[-–—至]\s*\d{1,2})?\s*分钟[，,])?"
+    r"(可(?:以)?[\u4e00-\u9fff]{2,4}[，,]?也可(?:以)?[\u4e00-\u9fff]{2,4})[。]?$")
+
+
+def generic_aim(value):
+    """Broad benefits are not a description of the actual activity."""
+    return bool(_GENERAL_AIM.search(value))
+
+
+def weak_caption(value):
+    return bool(_DEPENDENT_CAPTION.search(value) or generic_aim(value))
+
+
+def _caption_pick(selected, name, topic, source=""):
+    """Take the whole subject of a talk or a self-contained public action."""
+    if re.search(r"如遇|另行|改为|拟定|暂定|延期|取消|未定|不再|原计划|仅限|需先|另有|暂停|原定|以.{1,12}为准",source):
+        return topic
+    options=[]
+    for _,task in selected:
+        if INTERNAL.search(task):
+            continue
+        if m:=_EXPLAINED.fullmatch(task):
+            phrase=m[1]
+            if not re.search(r"不能|禁止|取消|仅限|不再|待定|或者|[章节或和及与]$",phrase) and phrase not in name:
+                return phrase
+        for whole in sentences(reader_line(task)):
+            if re.search(r"如果|若|仅限|只限|需先|必须|除非|禁止|未经|不得|不再|可[以选]|也可|暂定|原定|计划|取消|为准",whole):
+                continue
+            # Avoid turning the second half of a conditional, instruction
+            # or staff assignment into an open invitation.
+            value=whole.rstrip("。")
+            if (5<=len(value)<=14 and value not in name and not weak_caption(value)
+                    and not re.search(r"[，,]|^组织成员|^(?:老师|工作人员|讲解员|会长|社员|嘉宾|指导教师)",value)):
+                options.append(value)
+    return next(iter(options),topic)
+
+
+def _choice_caption(groups):
+    """Keep both permitted forms. Do not detach a personal exception or phase."""
+    source="\n".join(item for _,items in groups for item in items)
+    if re.search(r"仅|只适用|另行|例外|除外|特殊情况|一旦|若|未定|待定|拟于|原定|以往|原计划|另有|限于|只对|暂停|"
+                 r"初赛.{0,12}(?:可|允许)|决赛.{0,12}(?:可|允许)|"
+                 r"(?:初赛|决赛|复赛|预赛|预选赛|选拔赛)(?:阶段|要求|规则|时|中|期间|[：:])|"
+                 r"(?:禁止|不得|不可|不能|必须|只可|不允许|须)(?:带稿|脱稿|携带|使用|组队|独自|单人|照稿)|"
+                 r"(?:取消|改为|限于|方可|拟定|暂定|一律|以.+为准)",source):
+        return ""
+    choices=[m[1] for heading,rows in groups if heading in ("参赛要求","比赛要求","参赛须知")
+             for item in rows if (m:=_PAIR_CHOICE.fullmatch(item))]
+    if (len(choices)==1 and len(choices[0])<=14 and
+            not re.search(r"不可|不能|免费|[不仅限禁须应需免或奖]|上台|获赠",choices[0])):
+        return choices[0]
+    return ""
+
+
+def _contest_copy(facts,groups):
+    name=facts["name"]
+    short=name.rsplit("——",1)[-1].strip()
+    if not re.search("赛|征集|征稿",short):
+        short=name
+    rows=[s for _,items in groups for s in items]
+    first=next((s for s in rows if re.search("报名|进行线上征集|征集作品|提交作品|初赛",s)
+                 and len(s)<=62),rows[0])
+    summary=first if len(first)<=72 else short
+    # A heading only appears when it actually has a paragraph.
+    body=[line for label,items in groups for line in ["## "+label,*items]]
+    body.extend(information(facts))
+    # If a permission is ambiguous, a fallback must not pick it up again.
+    sub=_choice_caption(groups) or next((item.rstrip("。") for item in rows
+              if len(item.rstrip("。"))<=14 and
+              re.fullmatch(r"(?:\d{1,2}月)?\d{1,2}[日号](?:初赛|预赛|复赛|决赛)。?",item)),
+             groups[0][0])
+    return dict(title="活动预告｜"+short,title_options=[short],summary=summary,
+                body="\n\n".join(body),poster="\n".join((name,sub,facts["date"],facts["place"],facts["signup"])))
+
+
 def compose(facts):
     """Create the unassisted local preview from the participants' portion of a numbered plan."""
     name, detail = facts["name"], facts["detail"]
+    if groups:=contest_parts(detail):
+        return _contest_copy(facts,groups)
     actions, rights, supply = analyze(detail)
     visible = "\n".join(plan_sections.visible_lines(detail))
     intro = visible.split(next(x for x in visible.splitlines() if STEP.match(x)), 1)[0]
@@ -340,6 +578,11 @@ def compose(facts):
     has_reverse = bool(paper and turns)
     topic = "一张纸的两面" if has_reverse else ("动手试一试" if paper else "现场会做什么？")
     selected = actions[:4]
+    # Include the follow-up in a short discussion, with no extra scene.
+    if (not paper and 4<len(actions)<=6 and re.search("研讨|交流|座谈|讨论|协商",name)
+            and re.search("讨论|提案|交流|调查研究",visible)):
+        selected=actions[:]
+        topic="一起讨论什么？"
     if turns and turns[0] not in selected:
         selected = selected[:3] + [turns[0]]
     if selected:
@@ -379,8 +622,14 @@ def compose(facts):
         summary = action_summary(summary, [s for _, s in activities] if selected else [])
     deck = topic if has_reverse else next((label for label, _ in selected if 3 <= len(label) <= 14), short)
     if len(deck) > 14 or deck in (name, short):
-        deck = next((line.rstrip("，。") for _, text in selected for line in re.split("[，。]", reader_line(text))
-                     if 5 <= len(line) <= 14 and line not in name), topic)
+        deck = _caption_pick(selected, name, topic, visible)
+    if (not lead and not synopsis and not paper and topic=="一起讨论什么？"
+            and not re.search("必须|仅限|不得|不再|取消|待定|改为|另行|视情况|如有", visible)):
+        invitation=next((s for _,s in selected if 9<=len(s)<=52 and s in body
+                         and re.fullmatch(r"邀请(?:现场|在场|到场)?(?:会员|同学|同学们|成员|社员)自愿(?:上台)?"
+                                          r"(?:分享|介绍|讨论|讲述|展示)[^，；。！？]{2,34}。",s)), "")
+        if invitation:
+            summary=invitation
     options = [lead[0] if lead else topic, deck + "｜" + short]
     return dict(title=title, title_options=options, summary=summary, body="\n\n".join(body),
                 poster="\n".join((name, deck, facts["date"], facts["place"], facts["signup"])))

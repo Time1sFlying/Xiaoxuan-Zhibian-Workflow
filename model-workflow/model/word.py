@@ -15,7 +15,8 @@ from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
 from PIL import Image, ImageOps
 
-from .layout import balance_short, join_steps, paragraph_pause, phrase_pause, plain, reading_lines, room_parts, scene_lines
+from .layout import (balance_short, credit_lines, join_steps, narrow_lines, paragraph_pause,
+                     phrase_pause, plain, reading_lines, room_parts, scene_lines)
 from . import decoration, word_preview
 from .visual import LIBRARY
 from .word_preview import LIGHT_WORD
@@ -45,11 +46,15 @@ def compact_picture(raw):
 def light_document(plan, images, folder):
     """Write the optional second DOCX only after rendering has succeeded."""
     has_marks = any(b["type"] in ("rule", "ornament") for b in plan["blocks"])
-    if not has_marks and not any(a["bytes"] >= COMPACT_FROM for a in plan["assets"].values()):
+    # A text-only, short reader can still benefit from graphic headings.
+    styled = False
+    if plan.get("reader") and plan["reader"].get("xiumiStyle")!="off" and not has_marks:
+        styled = any(b["type"] in ("section","subheading","fact") for b in plan["blocks"])
+    if not (has_marks or styled) and not any(a["bytes"] >= COMPACT_FROM for a in plan["assets"].values()):
         return
     stream = BytesIO()
     document(plan, images, stream, light=True)
-    if not has_marks and stream.tell() >= (folder / "秀米带图稿.docx").stat().st_size:
+    if not (has_marks or styled) and stream.tell() >= (folder / "秀米带图稿.docx").stat().st_size:
         return
     _atomic_word(folder / LIGHT_WORD, stream)
 
@@ -317,7 +322,8 @@ def document(plan, art, dest, divider_image=None, *, light=False):
                 p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             elif ty["footer"]["align"] == "center":
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            style_run(p.add_run(plain(b)), ty["footer"]["color"], size=ty["footer"]["size"] * 0.75)
+            credit = credit_lines(plain(b)) if "reader" in plan else plain(b)
+            style_run(p.add_run(credit), ty["footer"]["color"], size=ty["footer"]["size"] * 0.75)
             p.paragraph_format.space_after = Pt(1)
             p.paragraph_format.line_spacing = 1.05
             p.paragraph_format.keep_with_next = b is not plan["blocks"][-1]
@@ -385,6 +391,10 @@ def phone_runs(row):
         # The fact label and its ideographic space take up three places.
         if address and len(address[0])<=12:
             target = "\n".join(address)
+    elif row["type"]=="fact" and row.get("label")=="对象":
+        named=re.fullmatch(r"([\u4e00-\u9fff]{2,8}大学)([\u4e00-\u9fff]{1,8}学院(?:全体)?(?:学生|师生|同学|本科生|研究生))",text)
+        if named and len(text)>=13 and len(named[2])<=15:
+            target="\n".join(named.groups())
     elif row["type"] == "fact" and row.get("label") == "报名":
         # Keep the application and the admission condition on separate lines.
         # Do not cut a URL, account name or the middle of a sentence.
@@ -435,6 +445,8 @@ def phone_runs(row):
             target=phrase_pause(text)
         if target == text and row["type"] == "paragraph":
             target = paragraph_pause(text)
+        if target==text and row.get("reading") not in ("subject","notice","metadata"):
+            target = narrow_lines(text)
     if target == text or target.replace("\n","") != text:
         return row["runs"]
     spans, pos, cuts = [], 0, set()

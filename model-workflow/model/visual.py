@@ -2,10 +2,11 @@
 from PIL import Image, ImageDraw, ImageOps
 from math import sin, cos, pi
 from pathlib import Path
+from io import BytesIO
 import re
 from subprocess import run
 
-from . import editorial, scene_art
+from . import club_prints, editorial, scene_art
 import hashlib
 
 LIBRARY = Path(__file__).resolve().parents[1] / 'themes'
@@ -23,16 +24,17 @@ THEMES = {
 }
 
 STOCK = {"folio": "纸上小路", "stage": "小剧场", "archive": "旧照重访", "film": "胶片与光"}
-THEMES.update({k: tuple(v["colors"]) for k, v in scene_art.SCENES.items()})
-STOCK.update({k: v["label"] for k, v in scene_art.SCENES.items()})
+THEMES.update({k: tuple(v["colors"]) for k, v in club_prints.PRINTS.items()})
+STOCK.update({k: v["label"] for k, v in club_prints.PRINTS.items()})
+THEMES.update({k: tuple(v["colors"]) for k, v in scene_art.ART.items()})
+STOCK.update({k: v["label"] for k, v in scene_art.ART.items()})
 COLUMN_X = {"folio": -680, "stage": -431, "archive": -461, "film": -453}
-COLUMN_X.update({k: v["column_x"] for k, v in scene_art.SCENES.items() if "column_x" in v})
+COLUMN_X.update({k: v["column_x"] for k, v in scene_art.ART.items() if "column_x" in v})
 _LIGHTS = re.compile(r"灯控台|灯光控台|调光台|灯光控制台|灯光台|控光台")
 
 
 def _public_scene(facts):
-    detail = facts.get("detail","")
-    return "\n".join(line for line in detail.splitlines() if not editorial.private_note(line,detail))
+    return scene_art.public_evidence(facts.get("detail",""))
 
 
 def revisit(facts):
@@ -90,15 +92,20 @@ def theatre(facts):
 
 def choose_stock(facts):
     """The local suggestion and the final run share a single priority order."""
+    facts=dict(facts,detail=_public_scene(scene_art.selection_facts(facts)))
     if editorial.paper_exchange(facts):
         return "folio"
+    # On a large club fair one song or one pottery stall cannot stand in
+    # for the event as a whole. Keep a dedicated stage show on its own route.
+    if re.search(r"社团(?:招新|纳新|嘉年华|文化节|博览会|市集|集市)",facts.get('name','')) and club_prints.match(facts)=='print_fair':
+        return 'print_fair'
     matched=scene_art.match(facts)
     if matched:
         return matched
     for key,predicate in (("stage",theatre),("archive",revisit),("film",film_roll)):
         if predicate(facts):
             return key
-    return ""
+    return club_prints.match(facts)
 
 
 def lighting_figure(facts, body):
@@ -120,6 +127,16 @@ def lighting_figure(facts, body):
 def make(path, name, photo=None, *, scene=None):
     ink, accent, paper, sun, light = THEMES[name]
     if photo:
+        # A user can download a local generated picture and upload it again.
+        # Preserve disclosure and crop metadata only on a byte-for-byte match.
+        raw = None
+        if isinstance(photo, Path) and photo.stat().st_size <= 10_000_000:
+            raw = photo.read_bytes()
+        elif isinstance(photo, BytesIO) and photo.getbuffer().nbytes <= 10_000_000:
+            raw = photo.getvalue()
+        if raw and hashlib.sha256(raw).hexdigest() in scene_art.BY_HASH:
+            Path(path).write_bytes(raw)
+            return
         with Image.open(photo) as src:
             if src.format not in ('JPEG','PNG') or src.width*src.height>32000000:
                 raise ValueError('请选择不超过 3200 万像素的 JPG 或 PNG')
@@ -127,7 +144,9 @@ def make(path, name, photo=None, *, scene=None):
         return
     if name in STOCK:
         data=(LIBRARY/(name+'.png')).read_bytes()
-        if name in scene_art.SCENES and scene_art.BY_HASH.get(hashlib.sha256(data).hexdigest())!=name:
+        if name in club_prints.PRINTS and club_prints.BY_HASH.get(hashlib.sha256(data).hexdigest())!=name:
+            raise ValueError("本地版画已更换，请核对图案和配色后重启。")
+        if name in scene_art.ART and scene_art.BY_HASH.get(hashlib.sha256(data).hexdigest())!=name:
             raise ValueError("场景插图已更换，请核对原图与裁切范围后重启。")
         Path(path).write_bytes(data)
         return

@@ -337,9 +337,11 @@ class StoryTest(TestCase):
             self.assertIn(asset["sha256"], blobs)
         svg = ET.parse(folder/"海报与封面"/"海报.svg").getroot()
         labels = {node.get("id"):node.text for node in svg.iter() if node.tag.endswith("}text")}
-        for key, expected in (("event",f["name"]),("date",f["date"]),("location",f["place"]),("access",f["signup"])):
+        for key, expected in (("event",f["name"]),("date",f["date"]),("location",f["place"]),("access","本场活动已结束")):
             self.assertEqual("".join(v for k,v in labels.items() if k==key or k.startswith(key+"-")),expected)
         self.assertIn("往期", labels["mark"])
+        self.assertNotIn(f["signup"],"".join(filter(None,labels.values())))
+        self.assertNotIn("deadline",labels)
 
     def test_change_anchor_no_duplicate_or_mutation(self):
         f = sample()

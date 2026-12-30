@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校宣智编 · 接口联调</title>
+<link rel="stylesheet" href="./demo.css">
+<header><b><i>✳</i> 校宣智编</b><span>本机联调　/　临时稿库</span></header>
+<main>
+<div class="intro"><h1>从一个风格包开始</h1>
+<p>这里用虚构活动测试数据和文件能否接通。模型与绘图接口均已关闭。</p></div>
+<div class="grid">
+<section>
+<h2>01　试用素材</h2>
+<label for="packs">选择风格包</label><select id="packs" disabled></select>
+<div class="tile"><img id="art" alt="风格包主图" hidden><div><b id="kind"></b><p id="meta"></p></div></div>
+<details><summary>查看请求参数</summary><pre id="payload"></pre></details>
+<button id="try" disabled>试读本地资料稿</button>
+</section>
+<section>
+<h2>02　检查返回结果</h2>
+<p role="status" id="state">正在读取风格目录…</p>
+<article id="text"></article>
+<div id="files"></div>
+<button id="export" disabled>导出到临时稿库</button>
+<small>停止服务会清空本次临时稿库。需要保留的文件请先下载。</small>
+<details id="details" hidden><summary>查看部分返回字段</summary><pre id="response"></pre></details>
+</section></div>
+</main>
+<script type="module" src="./demo.mjs"></script>
+</html>

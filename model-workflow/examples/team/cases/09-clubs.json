@@ -1,0 +1,33 @@
+{
+  "id": "clubs-preview",
+  "action": "preview",
+  "input": {
+    "facts": {
+      "mode": "回顾",
+      "account": "远星社",
+      "name": "午后棋局",
+      "date": "4月20日",
+      "place": "东侧回廊",
+      "detail": "十六位同学在回廊集合，分了四桌。\n前两轮结束后，大家交换棋盘再下一局。",
+      "confirmed": true,
+      "demo": true
+    },
+    "source": "rules",
+    "stylePack": "clubs"
+  },
+  "expect": {
+    "http": 200,
+    "state": "ready",
+    "fields": {
+      "stylePack.id": "clubs"
+    },
+    "contains": [
+      "十六位同学",
+      "交换棋盘"
+    ],
+    "excludes": [
+      "点击报名",
+      "扫码入群"
+    ]
+  }
+}

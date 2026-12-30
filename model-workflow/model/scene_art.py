@@ -23,7 +23,7 @@ _HISTORY = re.compile(r"去年|昨[天晚]|往年|上学期|上届|去年同期|
 _NOT_A_SCENE = re.compile(r"例如|例子|假设|示例|并非现场|内部安排|仅供参考|参考文案|备用方案|安全预案|紧急预案|"
                            r"工作人员|负责物料|资料图片|活动示意|回放录像|视频课|录像课|若有机会|如有机会|若有条件|教程视频")
 _EXCLUDE = re.compile(r"(?:没有|改掉|禁止|未能|无需|不是|不含|不能|不涉及|不做|不穿|不再|不进行|不安排|不组织|不允许|暂缓|并非|未安排|并无|未进行|没有安排|未能安排|"
-                      r"不会|不允许|不使用|不用|谢绝|不得|不可|取消|未见|不打算|将不|未曾|不提供)[^，。！？；\n]{0,8}$")
+                      r"不会|不允许|不使用|不用|谢绝|不得|不可|取消|未见|不打算|将不|未曾|不提供|不回收|不改造|仅讨论|只讨论)[^，。！？；\n]{0,8}$")
 
 
 def _phrases(items):
@@ -32,7 +32,7 @@ def _phrases(items):
 
 
 def _check(row,root):
-    if not isinstance(row,dict) or not _FIELDS<=row.keys() or row.keys()-_FIELDS-{"column_x","details","together","demonstration"}:
+    if not isinstance(row,dict) or not _FIELDS<=row.keys() or row.keys()-_FIELDS-{"column_x","details","together","demonstration","preferred"}:
         return "请核对字段名"
     key=row["id"]
     if not isinstance(key,str) or not re.fullmatch("[a-z][a-z0-9_]{1,27}",key) or key in BASE:
@@ -47,6 +47,8 @@ def _check(row,root):
     if (not isinstance(required,list) or not 2<=len(required)<=9 or
             not all(_phrases(g) and g for g in required) or not _phrases(row["exclude"])):
         return "至少提供两组具体场景词，并单独写排除词"
+    if "preferred" in row and row["preferred"] not in ("photo","anime","illustration"):
+        return "请填写已支持的画风"
     if "demonstration" in row and type(row["demonstration"]) is not bool:
         return "是否适用于演示只能填 true 或 false"
     if "together" in row:
@@ -96,8 +98,93 @@ def catalog(root=ROOT):
     return records,errors
 
 
+
+# A medium changes how the same subject is drawn, never which facts matched.
+# Keep the evidence/negative checks on the parent. A variant must provide its
+# own composition, checksum and crop data rather than inheriting coordinates.
+MEDIA={"photo":"自然摄影", "anime":"日系动画", "illustration":"编辑插画"}
+DIRECTIONS={
+    "photo":"自然摄影风格的生成示意。普通学生手机的观察距离，日常光线和真实材质，允许不对称和小瑕疵。避免摆拍、过分虚化、金色逆光和磨皮。人物以背影或局部为主。",
+    "anime":"日常系二维动画单帧，克制的细线和两层赛璐璐色块，背景简洁，柔和自然光。不要光晕、飘浮粒子、夸张表情或已有角色。",
+    "illustration":"编辑插画，轮廓鲜明，以一件事物为主体，留出纸面呼吸，不要统一暖色滤镜或堆叠装饰。"
+}
+PHOTO_NOTE="AI 生成示意图，非活动实拍"
+
+
+def medium(value):
+    if not isinstance(value,str) or value not in ("auto",*MEDIA):
+        raise ValueError("请选择已有的主图画风")
+    return value
+
+
+def variants(parents,root=ROOT):
+    items,errors={},[]
+    file=root/"画风变体.json"
+    if not file.exists():
+        return items,errors
+    try:
+        records=json.loads(file.read_text(encoding="utf8"))
+        if not isinstance(records,list):
+            raise ValueError
+    except (ValueError,OSError):
+        return {},["画风变体目录无法读取"]
+    hashes={v["sha256"] for v in parents.values()}
+    required={"parent","medium","colors","alt","brief","finish","sha256"}
+    for n,row in enumerate(records,1):
+        if (not isinstance(row,dict) or not required<=row.keys() or row.keys()-required-{"column_x","details"}
+                or not isinstance(row["parent"],str) or row["parent"] not in parents
+                or row["medium"] not in ("photo","anime")):
+            errors.append(f"第 {n} 套画风缺少原场景或绘图信息")
+            continue
+        parent=row["parent"]
+        key=parent+"_"+row["medium"]
+        base=parents[parent]
+        spec={k:base[k] for k in ("modes","require","exclude")}
+        spec.update(id=key,label=base["label"]+"·"+MEDIA[row["medium"]])
+        spec.update({k:v for k,v in row.items() if k not in ("parent","medium")})
+        reason=_check(spec,root)
+        if reason or key in items or key in parents or spec["sha256"] in hashes:
+            errors.append(f"第 {n} 套画风　"+(reason or "重复的图片或编号"))
+            continue
+        items[key]={**spec,"parent":parent,"medium":row["medium"]}
+        hashes.add(spec["sha256"])
+    return items,errors
+
+
 SCENES,ERRORS=catalog()
-BY_HASH={v["sha256"]:k for k,v in SCENES.items()}
+VARIANTS,medium_errors=variants(SCENES)
+ERRORS.extend(medium_errors)
+ART={**SCENES,**VARIANTS}
+BY_HASH={v["sha256"]:k for k,v in ART.items()}
+
+
+def choices(key):
+    parent=VARIANTS.get(key,{}).get("parent",key)
+    if parent not in SCENES:
+        return {}
+    return {"illustration":parent,**{r["medium"]:k for k,r in VARIANTS.items() if r["parent"]==parent}}
+
+
+def preferred(key,mode):
+    """Use the scene curator's first choice for previews, staying literal on recaps."""
+    style=SCENES.get(key,{}).get("preferred","illustration")
+    if style not in choices(key) or (style=="photo" and mode!="预告"):
+        return "illustration"
+    return style
+
+
+def photo_mark(label,art,theme):
+    """Fit the AI disclosure into the existing review imprint on posters."""
+    if not (theme.get("generatedPhoto") or VARIANTS.get(identify(art),{}).get("medium")=="photo"):
+        return label
+    if "请勿报名" in label:
+        return "AI生成 · 往期请勿报名"
+    return "AI生成 · "+("测试勿发布" if "请勿发布" in label else label)
+
+
+def select(key,style):
+    """The existing subject always wins over an unavailable medium."""
+    return choices(key).get(medium(style),key)
 
 
 def identify(art):
@@ -140,14 +227,61 @@ def _demonstrated(phrase,nearby):
     return False
 
 
+def selection_facts(facts):
+    """Only the local asset lookup sees this copy, never the writing model."""
+    material=facts.get("detail","")
+    if not isinstance(material,str) or facts.get("mode")!="回顾" or "负责人" not in material:
+        return facts
+    # For a recap a named office with no personal name may introduce a
+    # public demonstration. Use only the action clause for the local match.
+    # The unredacted source never changes, nor does the writer's permission.
+    def evidence(line):
+        if facts.get("mode")=="回顾":
+            m=re.match(r"[\u4e00-\u9fa5]{1,10}(?:组|社|团队|协会|中心)负责人(?:先|现场|首先|向大家|为大家)?"
+                       r"(?=(?:讲解|示范|演示|展示|介绍)了)",line)
+            if (m and not re.search(r"内部|不|未|若|取消|预案|分工|费用|联系",m[0])
+                    and not editorial.private_note(line[m.end():],material)):
+                return line[m.end():]
+        return line
+    return dict(facts,detail="\n".join(evidence(s) for s in material.splitlines()))
+
+
+_NON_EVENT=re.compile(
+    r"^\s*(?:[一二三四五六七八九十0-9]+[、.．]\s*)?(?:(?:活动|比赛|工作坊)?(?:场馆|会场|地点|地址|场地|活动名|名称|主办(?:方|单位)?|承办(?:方|单位)?|协办(?:方|单位)?)|"
+    r"写作(?:方向|风格|要求|提示)?|风格(?:要求|样例|参考)?|排版(?:要求|参考)?|参考(?:素材|推文|文案|样例|文章)|"
+    r"(?:图片|封面|配图|配色|美术|海报|文案|宣传)(?:要求|建议|说明|风格|参考|提示词)?|编辑建议|"
+    r"上期回顾|历史资料|预案|筹备|摄影|署名|作者|策划人|题图|撰稿)\s*[:：]")
+_SCENE_NOTE=re.compile(r"上学期|往年|上届|曾经|上一次|去年同期|上次活动|去年曾|原计划|原来打算|"
+                      r"样稿|写作风格|排版要求|写作要求|参考推文|风格参考|供写作参考|备用方案|"
+                      r"建议插图|海报上|图中请|封面上|提示词|文案风格|素材示例")
+
+
+def public_evidence(material):
+    """Local matching uses confirmed activity text, excluding copy/venue notes."""
+    return "\n".join(line.strip() for line in plan_sections.visible_lines(material)
+                     if line.strip() and not _NON_EVENT.search(line)
+                     and not _SCENE_NOTE.search(line) and not editorial.private_note(line,material))
+
+
 def match(facts):
     """Require one unambiguous match within a nearby group of public sentences."""
     material=facts.get("detail","")
     if not isinstance(material,str) or not material.strip():
         return ""
-    text="\n".join(s for s in plan_sections.visible_lines(material) if not editorial.private_note(s,material))
+    local=selection_facts(facts)["detail"]
+    text=public_evidence(local)
     title=facts.get("name","")
-    if not text or _CANCEL.search(title+"\n"+text):
+    # An ordinary weather contingency is compatible with the scheduled activity.
+    # A real postponement, venue uncertainty or unconditional cancellation still wins.
+    status=re.sub(r"(?:^|(?<=[。！？\n]))\s*(?:[（(]?\d{1,2}[）).、]\s*)?(?:如有|若有|如遇|若遇|如因|若因)"
+                  r"[^。！？；\n]{0,16}(?:天气|下雨|降雨|大雨|雨天)[^。！？；\n]{0,28}(?:将|可能|届时)"
+                  r"[^。！？；\n]{0,20}另行通知[。！；]?(?=$|\n)", "",text)
+    # A pending induction/t-shirt pickup is distinct from an undecided
+    # activity. Do not swallow "活动延期，培训另行通知" or conditional wording.
+    status=re.sub(r"(?:^|(?<=[。！？\n]))\s*(?:(?:志愿者|岗前|集中|统一|新生|工作人员){0,3}培训(?:和准备工作)?|服装领取)"
+                  r"(?:时间|地点|通知|事宜|安排|具体安排)?(?:暂定|定于|在)?(?:\d{1,2}月\d{1,2}日)?"
+                  r"(?:[，,](?:具体)?(?:安排|时间|地点|时间和地点))?另行通知[。！；]?(?=$|\n)", "",status)
+    if not text or _CANCEL.search(title+"\n"+status):
         return ""
     sentences=[s.strip() for s in re.split(r"(?<=[。！？；])|\n",text) if s.strip()]
     sentences=[s for s in sentences if not _NOT_A_SCENE.search(s)
@@ -165,6 +299,10 @@ def match(facts):
             if not all(_demonstrated(act,nearby) for act in restrictions):
                 continue
             part="".join(nearby)[:230]
+            if key=="tote" and not any(all(covers(c,g) for g in groups)
+                    for s in nearby if s in part for c in re.split(r"[，,]|(?:与此同时|另有|还可领取|另外)",s)):
+                # The painted object and the bag must be in the same clause.
+                continue
             if "together" in entry and not any(all(covers(s,groups[j]) for j in entry["together"])
                                                 for s in nearby if s in part):
                 continue
@@ -174,8 +312,14 @@ def match(facts):
     return found[0] if len(found)==1 else ""
 
 
-def brief(key,direction=""):
-    spec=SCENES[key]
+def brief(key,direction="",style="auto"):
+    key=select(key,style)
+    spec=ART[key]
+    if style=="auto" and key in VARIANTS:
+        style=VARIANTS[key]["medium"]
+    if style in DIRECTIONS:
+        return ("横向 3:2 的校园活动主图。"+spec["brief"]+"主体放在中部，图中不加文字、徽标或二维码，不出现可识别的人脸。"
+                +DIRECTIONS[style]+direction.strip()[:350])
     style=direction.strip()[:350] or spec["finish"]
     return ("画一幅横向 3:2 的校园活动示意插画，供推文、海报与封面共用。"+spec["brief"]+
             "主要物件留在中间，四周自然延展。只画一幅完整画面，不要分栏、文字、徽标、数字、二维码、边框或可辨认的人脸。"+style)
@@ -184,6 +328,8 @@ def brief(key,direction=""):
 if __name__=="__main__":
     for key,entry in SCENES.items():
         print(key,entry["label"],"可用竖裁" if "column_x" in entry else "使用全图")
+        if len(choices(key))>1:
+            print("  可切换", " / ".join(MEDIA[m] for m in choices(key)))
     for error in ERRORS:
         print(error)
     raise SystemExit(bool(ERRORS))

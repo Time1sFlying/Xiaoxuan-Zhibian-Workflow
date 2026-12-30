@@ -1,0 +1,12 @@
+{
+  "id": "select-event",
+  "action": "extract",
+  "input": {
+    "text": "活动一：树叶拓印\n活动时间：4月3日\n活动地点：西厅\n活动二：纸舟夜游\n活动时间：4月5日\n活动地点：东厅",
+    "part": 4
+  },
+  "expect": {
+    "http": 200,
+    "fields": {"proof.selected": 4, "name": "纸舟夜游", "date": "4月5日", "place": "东厅"}
+  }
+}

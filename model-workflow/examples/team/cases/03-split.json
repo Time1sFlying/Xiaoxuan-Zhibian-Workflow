@@ -1,0 +1,18 @@
+{
+  "id": "split-events",
+  "action": "extract",
+  "input": {
+    "text": "活动一：树叶拓印\n活动时间：4月3日\n活动地点：西厅\n活动二：纸舟夜游\n活动时间：4月5日\n活动地点：东厅"
+  },
+  "expect": {
+    "http": 200,
+    "fields": {
+      "name": "",
+      "date": "",
+      "place": "",
+      "proof.selected": null,
+      "proof.parts.0.title": "树叶拓印",
+      "proof.parts.1.line": 4
+    }
+  }
+}

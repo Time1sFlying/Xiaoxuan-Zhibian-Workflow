@@ -49,8 +49,12 @@ def prepare(f, public, style):
         return None
     workshop=editorial.workshop(f)
     if workshop:
-        actions=editorial.analyze(f["detail"])[0]
-        rows=[text for _,text in actions[:8] if text in public and not editorial.INTERNAL.search(text)]
+        groups=editorial.contest_parts(public)
+        if groups:
+            rows=[s for _,items in groups for s in items if s.rstrip("。") in public]
+        else:
+            actions=editorial.analyze(f["detail"])[0]
+            rows=[text for _,text in actions[:8] if text in public and not editorial.INTERNAL.search(text)]
     else:
         # Longer, structured manuscripts use the existing section-writing path.
         if len(public)>1800 or re.search(r"^\s*#{1,6}\s",public,re.M):
@@ -87,6 +91,14 @@ def prompt(sheet,f,style):
           if sheet.edits else "正文已核对，body 返回空数组。")
     if re.search(r"正式|公文|第三人称|不用你|不.{0,3}人称",style) or f["mode"]!="预告":
         text=text.replace("可用第二人称","保持第三人称")
+    if sheet.workshop and f["mode"]=="预告":
+        source="\n".join(sheet.rows)
+        if re.search("比赛|大赛|征稿|征集",f["name"]):
+            job+=("先让人认出赛事或要交的作品。能选两种做法就保留两种，不扩大到别的组别或轮次。"
+                  "照片张数、作品件数、字数分别核对。问句只问正文直接回答的事，不补舞台动作。")
+        elif re.search("研讨|交流|座谈|讨论|协商",f["name"]) and re.search("分享|讨论|介绍|演示",source):
+            job+=("从大家要讨论的问题或分享者明确要讲的事起题。保留谁来讲、谁自愿发言。"
+                  "海报可摘一个完整话题，不截逗号前的半句话，不把会议目标当看点。")
     return "\n".join((
         "你只做文字编辑。"+job+text,
         "标题给出只属于本场的细节。海报第二行配一句 14 字以内的动作或看点，和标题错开。勿抄活动名，不下判断，不引入新词。"

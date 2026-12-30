@@ -19,7 +19,19 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 open_url = urllib.request.build_opener(NoRedirect()).open
 
 def prompt(facts, direction):
+    style=visual.scene_art.medium(facts.get("artStyle","auto"))
     matched=visual.scene_art.match(facts)
+    if style!="auto":
+        if matched:
+            return visual.scene_art.brief(matched,direction,style)
+        # Keep the existing private-scene redactions. The style overrides
+        # medium only; don't resend the original activity file or schedule.
+        direction=visual.scene_art.DIRECTIONS[style]+direction.strip()
+        unstyled={k:v for k,v in facts.items() if k!="artStyle"}
+        brief=prompt(unstyled,direction)
+        if style=="photo":
+            brief=brief.replace("示意插画","示意画面").replace("主视觉插画","主视觉").replace("完整插画","完整画面")
+        return brief
     if matched:
         return visual.scene_art.brief(matched,direction)
     scene = editorial.desk_scene(facts)

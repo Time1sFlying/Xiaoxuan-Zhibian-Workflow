@@ -5,7 +5,7 @@ import re
 from PIL import Image
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile, BadZipFile
-from . import guidance, poster
+from . import editorial, guidance, poster
 
 
 def image_checks(doc, plan):
@@ -88,18 +88,31 @@ def centered_cover_check(folder):
     return []
 
 
-def word_checks(doc, f, trace, anchor):
+def word_checks(doc, f, trace, anchor, *, continuation=()):
     with ZipFile(doc) as archive:
         tree = ET.fromstring(archive.read("word/document.xml"))
     rows = tree.findall(".//{*}p")
     paragraphs = ["".join(n.text or "" for n in p.findall(".//{*}t")) for p in rows]
+    # Rejoin only exact, adjacent text pairs recorded by the Word exporter.
+    # A picture, blank line or unrelated paragraph must never be crossed.
+    if continuation:
+        joins=set(continuation)
+        if (len(joins)!=len(continuation) or any(
+                type(i) is not int or not 0<i<len(rows) or i-1 in joins
+                or not all(paragraphs[j] and rows[j].find(".//{*}drawing") is None for j in (i-1,i))
+                for i in joins)):
+            return ["排版续段位置与导出记录不一致"]
+        for i in sorted(joins,reverse=True):
+            paragraphs[i-1]+=paragraphs.pop(i)
     content = "\n".join(paragraphs)
-    fields = [f[k] for k in ("name", "date", "place", "signup", "deadline", "audience") if f.get(k)]
+    fields = [f[k] for k in ("name", "date", "place", "signup", "deadline", "audience")
+              if f.get(k) and not editorial.filing_note(f,k)]
     fields += list(f.get("required", []))
     issues = []
     if any(not word in content for word in fields):
         issues.append("导出后 Word 缺少已核对的活动信息")
-    if f.get("past_event") and ("往期活动" not in content or content.index("往期活动") > content.find(f["signup"])):
+    if f.get("past_event") and ("往期活动" not in content or
+            (not editorial.filing_note(f,"signup") and content.index("往期活动") > content.find(f["signup"]))):
         issues.append("往期说明缺失或位置过晚")
     if trace.get("pictures") and anchor:
         matched = any(t == anchor and p.find(".//{*}drawing") is not None
@@ -126,24 +139,30 @@ def poster_checks(path, f):
     wanted = {"event": "name", "date": "date", "location": "place", "organization": "account"}
     if f.get("signup") and not f.get("past_event"):
         wanted["access"] = "signup"
+    if poster.cutoff(f,f.get("signup","")):
+        wanted["deadline"]="deadline"
     issues = []
-    if any(text(key) != f[src] for key, src in wanted.items()):
+    expected=poster.print_fields(f)
+    if any(text(key) != expected[src] for key, src in wanted.items()):
         issues.append("海报上有信息缩写或缺失，请核对海报文案")
     if f.get("past_event") and "往期" not in text("mark"):
         issues.append("海报未标明往期活动")
     if f.get("past_event") and f.get("signup") and f["signup"] in text("access"):
         issues.append("往期海报仍然展示原报名入口")
+    if f.get("past_event") and text("deadline"):
+        issues.append("往期海报仍然展示原报名截止时间")
     actual = next((k for k in guidance.COMPOSITIONS if tree.find(
         f".//{{*}}g[@id='composition-{k}']") is not None), "original")
     scale = 320 / float(tree.getroot().get("width"))
     small = min((float(n.get("font-size")) * scale for n in nodes
-                 if re.fullmatch(r"(?:date|location|access)(?:-\d+)?", n.get("id", ""))), default=0)
-    if small < 9.99:
+                 if re.fullmatch(r"(?:date|location|access|deadline)(?:-\d+)?", n.get("id", ""))), default=0)
+    if small < 9.99 and any(expected.get(src) for key,src in wanted.items() if key in
+                            ("date","location","access","deadline")):
         issues.append("海报缩至 320 像素时存在小于 10 像素的关键信息")
     return issues, actual, round(small, 1)
 
 
-def finish(folder, f, trace, anchor=""):
+def finish(folder, f, trace, anchor="", *, continuation=()):
     """Summaries are safe for the UI. Neither prompts nor raw model replies are logged."""
     problems, labels = [], []
     doc = folder/"秀米带图稿.docx"
@@ -154,6 +173,15 @@ def finish(folder, f, trace, anchor=""):
         problems.extend(errors)
         if not errors:
             labels.append("已回读 Word，逐字核对活动信息")
+        styled=folder/"秀米排版稿.docx"
+        if styled.is_file():
+            # A decorative heading can carry a question as artwork. Check
+            # event details as actual text independently of its appearance.
+            styled_errors=word_checks(styled,f,{},"",continuation=continuation)
+            if styled_errors:
+                problems.extend("秀米排版稿 · "+msg for msg in styled_errors)
+            else:
+                labels.append("排版稿中的活动信息仍为可编辑文字")
         manifest = folder/"版式.json"
         if manifest.is_file():
             plan = json.loads(manifest.read_text(encoding="utf8"))

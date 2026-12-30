@@ -34,7 +34,7 @@ def _parse(text):
         row = re.sub(r"!\[[^]\n]*\]\([^)\n]*\)", "", row)
         row = re.sub(r"\[([^]\n]*)\]\(https?://[^)\n]*\)", r"\1", row)
         row = re.sub(r"https?://\S+|<[^>\n]{1,512}>|\*\*|__", "", row).strip(" >\t")
-        if not row or _DECOR.fullmatch(row) or _CREDIT.match(row):
+        if not row or _DECOR.fullmatch(row) or _CREDIT.match(row) or (not rows and row in ("目录","返回目录","正文","跳至正文")):
             continue
         if not title and not rows:
             explicit = _TITLE.match(row)

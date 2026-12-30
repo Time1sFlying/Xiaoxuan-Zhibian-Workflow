@@ -168,6 +168,41 @@ with ZipFile(sys.argv[1]) as z:
   await page.locator('#widthReport .excerpt').first().click()
   assert.equal(await page.locator('#article .located').count(),1)
   assert.equal(await page.locator('#widthReport').isVisible(),false)
+  // Synthetic prose, no source edits. A change in tracking can change the
+  // suggested length even at the same phone widths.
+  await page.selectOption('#flowChoice','phone')
+  const advice=await page.evaluate(()=>{
+    const draft=document.createElement('p'), raw=article.innerHTML
+    const test=(text)=>{
+      draft.textContent=text
+      const sizes=measureWidths({source:draft,text},true)
+      const tip=phoneTailHint(draft,text,sizes)
+      const match=tip.match(/缩短 (\d+) 个汉字/u)
+      if(!match)return 0
+      const probe='文'.repeat(text.length-1-Number(match[1]))+'。'
+      const trial=measureWidths({source:draft,text:probe},true)
+      if(trial.length!==7||!trial.every((r,i)=>!r.issues.length&&r.lines<=sizes[i].lines))throw Error('提示与当前试排不一致')
+      return Number(match[1])
+    }
+    const results=[]
+    const restore=formatFields.map(f=>f.valueAsNumber)
+    for(const format of [[15,1.6,2,8,10],[14,2,2,8,20]]) {
+      changeFormat(format)
+      const lengths=Array.from({length:36},(_,j)=>j+14)
+      const samples=lengths.map(n=>test('字'.repeat(n)+'。'))
+      if(!samples.some(Boolean))throw Error('未命中试排提示')
+      results.push(samples)
+      for(const prefix of ['时间　','报名截止　','不得','下周三','本月12日','摄影丨']) {
+        const n=lengths[samples.findIndex(Boolean)]
+        if(test(prefix+'字'.repeat(n-prefix.length)+'。'))throw Error('不应建议缩短活动信息')
+      }
+    }
+    changeFormat(restore)
+    if(article.innerHTML!==raw||document.querySelector('.widthProbe'))throw Error('原稿被修改')
+    return results
+  })
+  assert.notDeepEqual(advice[0],advice[1])
+  await page.selectOption('#flowChoice','auto')
   const first=join(output,'秀米带图稿.docx')
   assert.equal(expand([first,output,invite]).length,5)
   assert.throws(()=>screen.pngSize(Buffer.from('bogus')),/PNG/)

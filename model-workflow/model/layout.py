@@ -6,7 +6,7 @@ import re
 from html import escape
 from pathlib import Path
 
-from . import decoration, editorial, publication, section_art, scene_art
+from . import club_prints, decoration, editorial, publication, section_art, scene_art
 from .corpus import dump
 from .poster import load_art
 from .review import check
@@ -116,7 +116,7 @@ def arrange(plan, *, signup=False, event_name=None):
             chunk = blocks[i:end]
             labels = [r["label"] for r in chunk if r["type"] == "fact"]
             required = {"时间", "地点"}
-            if signup and style == "invite":
+            if signup and style == "invite" and "参与" not in labels:
                 required.add("报名")
             if not required.issubset(labels) or sum(len(plain(r)) for r in chunk) > 500:
                 continue
@@ -263,12 +263,14 @@ def build(facts, copy, md, theme=None, art=None):
             path="素材/主视觉." + ("png" if mime == "image/png" else "jpg"),
         )
         original=scene_art.BY_HASH.get(plan["assets"]["hero"]["sha256"])
-        alt=scene_art.SCENES[original]["alt"] if original else facts["name"] + "主题插画"
+        graphic=club_prints.BY_HASH.get(plan["assets"]["hero"]["sha256"])
+        alt=(scene_art.ART[original]["alt"] if original else club_prints.PRINTS[graphic]["alt"]
+             if graphic else facts["name"] + "主题插画")
         add("image", asset="hero", alt=alt)
     entries = {
         facts[k]: label
         for k, label in [("date", "时间"), ("place", "地点"), ("signup", "报名"), *editorial.EXTRA.items()]
-        if facts.get(k) and (k in ("date", "place") or
+        if facts.get(k) and not editorial.filing_note(facts,k) and (k in ("date", "place") or
                              (facts["mode"] == "预告" and (k == "signup" or facts[k] in facts.get("required", []))))
     }
     count = 0
@@ -302,7 +304,13 @@ def build(facts, copy, md, theme=None, art=None):
                 ),
                 None,
             )
-            if value:
+            if line=="**活动**　"+facts["name"]:
+                add("fact",facts["name"],label="活动")
+            elif facts.get("signup") and line=="**参与**　"+facts["signup"]:
+                add("fact",facts["signup"],label="参与")
+            elif value=="报名方式待确认" and facts.get("omit_blank_credits"):
+                add("paragraph",value)
+            elif value:
                 add("fact", value, label=entries[value])
             else:
                 add("paragraph", line)
@@ -322,7 +330,7 @@ def build(facts, copy, md, theme=None, art=None):
         # the registration section when using the older invite/brief layouts.
         wanted = {"时地": "时间", "到场": "报名"}.get(theme["emphasis"])
         for b in plan["blocks"]:
-            if b["type"] == "fact" and b["label"] == wanted:
+            if b["type"] == "fact" and (b["label"] == wanted or (wanted=="报名" and b["label"]=="参与")):
                 for run in b["runs"]:
                     run["bold"] = True
         plan["frontloaded"] = any(r["type"]=="fact" and r["label"]=="时间" for r in plan["blocks"][:9])
@@ -335,7 +343,8 @@ def build(facts, copy, md, theme=None, art=None):
                 if b["type"] == "paragraph" and len(b["runs"]) == 1 and 16 <= len(plain(b)) <= 36:
                     b["role"] = "balanced"
     else:
-        arrange(plan, signup=bool(facts.get("signup")), event_name=facts["name"])
+        arrange(plan, signup=bool(facts.get("signup")) and not editorial.filing_note(facts,"signup"),
+                event_name=facts["name"])
     if plan["layout"] == "story":
         plan["typography"].update(line_height=1.95, paragraph_gap=15, spacing=1)
         plan["typography"]["footer"].update(align="center", color="#496279")
@@ -364,6 +373,13 @@ def build(facts, copy, md, theme=None, art=None):
                 block["role"] = "sharing"
     if plan["layout"] in publication.EDITIONS or theme.get("reader") is not None:
         publication.prepare(plan, facts, theme.get("reader", "club"))
+    if art and (scene_art.VARIANTS.get(original,{}).get("medium")=="photo" or theme.get("generatedPhoto")):
+        # Add only after positioning the hero, including letter-style lead-ins.
+        blocks=plan["blocks"]
+        at=next(i for i,b in enumerate(blocks) if b.get("asset")=="hero")
+        blocks.insert(at+1,dict(type="caption",runs=tokens(scene_art.PHOTO_NOTE),reading="generated"))
+        for i,b in enumerate(blocks,1):
+            b["id"]=f"b{i:02}"
     return plan
 
 
@@ -410,6 +426,13 @@ def room_parts(text):
     numbered=re.fullmatch(r"([\u4e00-\u9fffA-Za-z0-9· ]{3,10}(?:中心|大学|楼|馆|厅|堂|院|区|坊)[ ]?)("+room+r")",text)
     if numbered:
         return numbered.groups()
+    # A named room (e.g. 305 创作活动室) can follow a floor number.
+    named = re.fullmatch(
+        r"([\u4e00-\u9fffA-Za-z0-9· ]{2,10}?(?:中心|大楼|教学楼|校区|会堂|馆|楼|厅))"
+        r"((?:地[下上])?[一二三四五六七八九十0-9]{1,3}[楼层] *[A-Za-z]?\d{2,4}[A-Za-z]? *"
+        r"[\u4e00-\u9fff]{1,6}(?:厅|馆|室))",text)
+    if named and len(named[2])<=15:
+        return named.groups()
     match = re.fullmatch(
         r"([\u4e00-\u9fffA-Za-z0-9· ]{4,13}(?:中心|大楼|教学楼|校区|会堂|馆|楼|厅))"
         r"((?:地[下上])?[一二三四五六七八九十0-9]{1,3}[楼层][\u4e00-\u9fffA-Za-z0-9· ]{1,7})",text)
@@ -489,12 +512,83 @@ def join_steps(text):
             return channel+step+"\n"+condition
         if len(channel)>=5 and len(step)>=5:
             return "\n".join((channel,step,condition))
+    # An archived announcement may name a method without including a live
+    # link. Keep the recipient/channel and any qualification on one line.
+    method=re.fullmatch(
+        r"((?:按)?原(?:通知|方案|策划|公告)(?:由[\u4e00-\u9fff]{2,5}?|提供|附有|列有))"
+        r"((?:向|从|到|通过|链接|二维码|报名表|公众号)[\u4e00-\u9fff]{4,12}。)",text)
+    if method and len(method[1])<=11:
+        return "\n".join(method.groups())
     # A single punctuation boundary may already balance the complete
     # clauses, with space reserved for the separate label on the first line.
     clauses=re.fullmatch(r"([^，。；]{4,11}[，。；])([^，。；]{4,13}。)",text)
     if clauses:
         return "\n".join(clauses.groups())
     return text
+
+
+def narrow_lines(text):
+    """For remaining short overhangs, use a natural phrase boundary.
+
+    A small display fits about 15 ideographs. Restrict the fallback to
+    unquoted Han text. Do not split an option, condition or link to make
+    the scores look better. Longer passages wrap in the reader normally.
+    """
+    if not re.fullmatch(r"[\u4e00-\u9fff，。！？、；]{15,43}[。！？]",text):
+        return text
+    if re.search(r"联系人|报名方式|学号|公众号|电话|保密",text):
+        return text
+    # Only force breaks when a last letter could sit on its own at a preset.
+    if not any(len(text)%n in (0,1,2) for n in (15,18,19,21,22)):
+        return text
+    ends={m.end() for m in re.finditer(r"[。，！？；]|、(?=参加|体验|观看|参观|听取|学习|尝试)",text)}
+    if len(text)>33:
+        # Leave a two-line span to flow on the device. Between 26 and 29
+        # ideographs it fits two lines at all five presets with room to spare.
+        # One pause is enough. Never break inside a name, list or predicate.
+        options=[]
+        for cut in ends:
+            if text[cut-1] not in "。，；！？":
+                continue
+            short,long=sorted((cut,len(text)-cut))
+            if 7<=short<=15 and 26<=long<=29:
+                options.append((text[cut-1]=="，",-short,cut))
+        if not options:
+            return text
+        cut=min(options)[2]
+        return text[:cut]+"\n"+text[cut:]
+    # A long compound sentence may need one extra boundary before the
+    # predicate. Use the same boundary only if it forms a complete phrase.
+    for m in re.finditer(r"(?:参与|参加|完成|到场|报名)[\u4e00-\u9fff]{1,6}?(?=有机会(?:获得|参与|赢得))|"
+                         r"(?=可以(?:参加|拼装|体验|参观|选用|看到|尝试|带上))",text):
+        if not text[:m.end()].endswith(("不","也","都","才","还","是否","未","也不","也许","可能")):
+            ends.add(m.end())
+    best={0:(0,0,[])}
+    for j in sorted(ends):
+        for i,(n,cost,path) in list(best.items()):
+            size=j-i
+            if not (5<=size<=15 or (size==4 and i==0 and text[j:].startswith("有机会"))):
+                continue
+            value=(n+1,cost+size*size+(text[j-1] not in "。，！？；、")*36,path+[text[i:j]])
+            if j not in best or value[:2]<best[j][:2]:
+                best[j]=value
+    result=best.get(len(text))
+    return "\n".join(result[2]) if result and result[0]<=3 else text
+
+
+def credit_lines(text):
+    """Keep complete organisation names together in a long credit."""
+    if not re.fullmatch(r"[\u4e00-\u9fff]{2,6}[丨｜][\u4e00-\u9fffA-Za-z0-9·、 ]{12,42}",text):
+        return text
+    def width(part):
+        return sum(0.68 if a.isascii() else 1 for a in part)
+    options=[(abs(width(text[:m.end()])-width(text[m.end():])),m.end())
+             for m in re.finditer("、",text)
+             if all(6<=width(s)<=15 for s in (text[:m.end()],text[m.end():]))]
+    if not options or width(text)<=15:
+        return text
+    cut=min(options)[1]
+    return text[:cut]+"\n"+text[cut:]
 
 
 def paragraph_pause(text):

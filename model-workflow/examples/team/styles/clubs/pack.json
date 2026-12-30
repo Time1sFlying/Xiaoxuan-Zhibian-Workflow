@@ -1,0 +1,16 @@
+{
+  "schema": "sqtp.style.v1",
+  "name": "社团纪事 · 活动回顾",
+  "mode": "回顾",
+  "theme": "auto",
+  "layout": "album",
+  "reader": {
+    "preset": "club",
+    "name": "社团活动记录",
+    "size": 15,
+    "leading": 1.9,
+    "creditSize": 12,
+    "xiumiStyle": "leaf",
+    "xiumiFrame": "edges"
+  }
+}

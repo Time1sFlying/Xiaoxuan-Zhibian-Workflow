@@ -1,0 +1,16 @@
+*{box-sizing:border-box}body{margin:0;background:#f5f5ee;color:#153833;font:16px/1.65 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+header{padding:14px max(5%,(100% - 1020px)/2);background:white;border-bottom:1px solid #dae1dc;display:flex;align-items:center;justify-content:space-between}
+header i{font:24px Georgia;color:#ba3b21;vertical-align:middle}header b{font-size:19px}header span,small,p{color:#48645e}
+header span,small{font-size:13px}main{width:min(90%,1020px);margin:46px auto}h1,h2,p{margin:0}
+h1{font:700 clamp(26px,4.1vw,42px)/1.36 "Songti SC",STSong,serif;letter-spacing:.04em}.intro p{margin:6px 0 26px}
+.grid{display:grid;align-items:start;grid-template-columns:1fr 1.25fr;gap:19px}section{min-width:0;padding:clamp(19px,3vw,31px);background:#fff;border:1px solid #d6dfda;border-radius:13px}
+h2{font-size:18px;padding-bottom:16px;border-bottom:1px solid #dce3df;margin-bottom:20px}
+button,select{font:inherit;padding:10px 14px;width:100%;border:1px solid #bfd0c9;color:inherit;background:#fff;border-radius:6px;cursor:pointer}
+select{margin:6px 0 18px}.tile{display:flex;align-items:center;gap:15px;margin-bottom:22px}.tile img{width:34%;border-radius:4px}
+.tile p,details{font-size:14px}summary{color:#126154;cursor:pointer}
+pre{overflow:auto;max-height:290px;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f6f3;padding:13px}
+button{background:#10594b;color:white;border:0;margin-top:18px;font-weight:600}button:hover{background:#0b4036}
+button:disabled{cursor:default;background:#e6ece8;color:#546961}small,details{display:block;margin-top:12px}
+[hidden]{display:none!important}article{overflow-wrap:anywhere;margin:15px 0}article h3{font-size:20px;margin:0 0 12px}article p{margin:6px 0;color:#173933}article h4{margin:14px 0 6px;color:#0c6152}
+#state{font-size:14px;color:#92452d}#files{display:flex;flex-wrap:wrap;gap:12px}a{color:#13554c;text-underline-offset:4px}
+@media(max-width:720px){.grid{grid-template-columns:1fr}main{margin-top:25px}header span{font-size:11px}header b{font-size:16px}}

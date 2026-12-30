@@ -214,7 +214,7 @@ def rhetoric(body):
     end = "".join(ps[-4:])[-100:]
     patterns = {
         "开头提问": bool(re.search("[？?]", start)),
-        "开头出现时间": bool(re.search(r"近日|昨天|昨日|今天|日前|\d{1,2}月|[0-9]时", start)),
+        "开头出现时间": bool(re.search(r"近日|昨天|昨日|今天|日前|\d{1,2}[ \t\u3000]*月|[0-9][ \t\u3000]*时", start)),
         "开头直接称呼读者": bool(re.search("你|您|各位|同学们|小伙伴", start)),
         "正文列出时间地点": all(re.search(p, body) for p in ["时间|日期", "地址|地点"]),
         "结尾引导参与": bool(re.search("报名|参与|加入|等你|邀你|邀您|留言|转发|快来|一起来", end)),

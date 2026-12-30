@@ -1,0 +1,21 @@
+{
+  "id": "stale-answer",
+  "action": "preview",
+  "input": {
+    "source": "answers",
+    "lineStrategy": "campus",
+    "answers": [{"id": "expired", "reply": {}}],
+    "facts": {
+      "mode": "预告",
+      "name": "纸舟夜游",
+      "account": "杉木手作社",
+      "date": "4月5日",
+      "place": "东厅",
+      "signup": "到场登记。",
+      "detail": "大家一起折出纸船，在水池边试航。每人可以领取两张彩纸。",
+      "confirmed": true,
+      "demo": true
+    }
+  },
+  "expect": {"http": 422, "errorContains": "过期"}
+}

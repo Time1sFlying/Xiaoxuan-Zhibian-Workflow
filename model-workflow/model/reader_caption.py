@@ -18,6 +18,31 @@ _TEAM=re.compile(r"([\u4e00-\u9fff]{1,5}组)负责[^，。]+，([\u4e00-\u9fff]{
 _CHANGE=re.compile(r"([\u4e00-\u9fff]{1,9}(?:地点|教室|场地|集合点|时间))从[^，。]+(?:改为|调整为|更改为|移至)([^，。]+)。")
 
 
+_BRIEFING = re.compile(
+    r"^((?:本次)?(?:活动|讲座|课程)(?:将|会)?(?:首先|先)?(?:详细|重点)?"
+    r"(讲解[\u4e00-\u9fff]{1,7}(?:规则玩法|基本规则|规则|技巧|方法|流程|要点))"
+    r"(?:、[\u4e00-\u9fff]{2,15}){0,3})(?:[，。；]|$)")
+
+
+def briefing(f, rows):
+    """Recover an actual subject from the start of a long syllabus sentence.
+
+    The headline keeps the teaching verb and the subject together. A shared
+    summary retains the full, uninterrupted list. Only use an explicit lesson,
+    never a conditional or a promise that readers get to try it themselves.
+    """
+    if (f["mode"]!="预告" or re.search(
+            r"取消|可能|原计划|原定|待定|不再|终止|暂定|视情况|改为|待确认|仅限|只限|如果|另行|拟定|仅对|除外|除非|方可|才会|如遇",f["detail"])):
+        return "", ""
+    items=[]
+    for row in rows:
+        if (row in f["detail"] and not editorial.private_note(row,f["detail"])
+                and (match:=_BRIEFING.match(row)) and not re.search(
+                    r"[不未须仅限需或]|比如|例如|只对|只向|条件|另外|若|为准|调整|除外|示例|口号|备选|上届",row)):
+            items.append((match[2],match[1]+"。"))
+    return items[0] if len(items)==1 else ("","")
+
+
 def _short(phrase,f):
     return 5<=len(phrase)<=14 and phrase not in f["name"] and not re.search(r"[的把在将和及或]$|[！？。；：:]",phrase)
 

@@ -2,6 +2,12 @@
 
 面向学生组织和社团的图文制作原型。用同一份活动材料生成预告、回顾、领取通知、海报和封面，支持导出可编辑的 Word 和 Markdown。
 
+## 三组联调
+
+[下载离线联调示例包](examples/team-offline.zip?raw=true)，解压后双击「打开示例.html」。前端和测试组可以先看 15 组虚构请求与实际返回，无需安装依赖。用自己的材料生成或下载文件时，请启动下方的本机服务。
+
+[前端客户端、风格包与验收用例](examples/team/README.md)共用当前模型接口。进入本目录后，运行 `python3 -m model.team_preview` 可以临时联调，`python3 -m model.team_styles` 核对素材，`python3 -m model.team_check --full` 验证请求、文件和下载。均无需配置模型。正式稿库独立保留。
+
 ## 从 GitHub 拉下来怎么试
 
 进入 `model-workflow`，按[环境说明](model/接口约定.md#先跑一次演示)准备常规依赖。无需下载模型。启动本机页面后，导入材料、核对信息，在「先试文案」里查看资料稿或把任务交给 Codex。满意后再生成图文。

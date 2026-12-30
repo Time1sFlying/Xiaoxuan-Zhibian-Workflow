@@ -1,6 +1,8 @@
 """Serve only the editor and locally generated deliverables."""
-from . import bailian, drafts, editorial, lead, local_writer, story, guided_draft, guided_proof, guidance
+from . import campus_flow, club_editor, copy_cards, plan_pages, club_voice
+from . import bailian, drafts, editorial, elaboration, lead, local_writer, story, guided_draft, guided_proof, guidance
 import base64
+import hashlib
 import io
 import json
 import re
@@ -13,9 +15,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
-from . import studio, materials, visual, painting, gallery, decoration, notice, text_api
+from . import studio, materials, visual, painting, gallery, decoration, notice, plan_review, review, text_api
 from .layout import choose_layout
-from . import publication, reader_turn, voice, line_edit, writing_lesson, reader_question, opening
+from . import plan_suggestions, program_sections
+from . import publication, team_styles, reader_turn, voice, line_edit, writing_lesson, reader_question, opening, section_copy
 from .word_preview import LIGHT_WORD, OTHER_WORD, blank_page
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +30,7 @@ FILES = {'hero':'hero.png','article':'图文预览.html','word':'秀米带图稿
          'square':'海报与封面/方封面.png','double':'海报与封面/双图封面.png'}
 # The original export list is shared with clients that expect one file per key.
 # The second illustrated Word exists only when a complete theme can be painted.
-DOWNLOADS = {**FILES, 'other':OTHER_WORD, 'phone':'手机试读.html',
+DOWNLOADS = {**FILES, 'other':OTHER_WORD, 'phone':'手机试读.html', 'styled':'秀米排版稿.docx',
              'centered':'海报与封面/秀米居中裁切封面.png',
              'format':'投稿格式.json', 'submission':'投稿核对.json'}
 
@@ -68,14 +71,40 @@ def ask(prompt):
     except (OSError,KeyError,IndexError,TypeError,ValueError):
         raise ValueError('千问 连接失败或响应格式异常，请检查网络后重试。') from None
 
-def extract(text, ai, *, with_proof=False):
+def extract(text, ai, *, with_proof=False, part=None, role="visitor"):
     if not text.strip():
         raise ValueError('请先粘贴活动通知或导入可读取的文档')
+    original=text
+    lines=text.splitlines()
+    choices=plan_review.parts(lines)
+    if role not in ("visitor","staff"):
+        raise ValueError("请指定参加者或招募对象")
+    role_range=None if choices else plan_pages.staff_range(lines)
+    if role_range or role=="staff":
+        ai=False
+    application=plan_pages.application(lines,role_range) if role_range else None
+    if role=="staff" and not application:
+        raise ValueError("没有可独立确认的公开招募信息，请对照岗位、时间与报名方式。")
+    chosen=None
+    if choices or part is not None:
+        # Keep a compound plan local even if AI extraction is selected.
+        ai=False
+        if part is not None:
+            chosen=next((p for p in choices if type(part) is int and p['line']==part),None)
+            if chosen is None:
+                raise ValueError('原文中的活动分段已变化，请重新提取')
+            # Preserve original line numbers and the exact heading for source navigation.
+            text='\n'*(part-1)+'\n'.join(lines[part-1:chosen['end']])
     with tempfile.TemporaryDirectory() as tmp:
         file=Path(tmp)/'原文.txt'
         file.write_text(text,encoding='utf8')
         result=materials.intake([file])
     vals=result['facts']
+    if any(n in result['warnings'] for n in (plan_pages.AREA,plan_pages.ATTACH,plan_pages.HOSTS,
+                                             plan_review.MIXED,plan_review.STAFF,plan_review.SCREEN,
+                                             plan_review.SHORT,plan_review.ELIGIBLE,plan_review.REMOVED,plan_review.GAME,plan_review.END_MISMATCH,plan_review.CROSS_DATE,
+                                             plan_pages.PASSAGE,plan_pages.UNCLEAR,plan_pages.ROLE_NOTE)):
+        ai=False
     if ai:
         vals=ask('提取原文中的主办方 account、活动名 name、完整时间 date、地点 place、活动内容 detail、报名方式 signup，返回 JSON 字符串字段，缺失或冲突留空。原文：'+text[:40000])
     # A suggested year/room or a guess about which of several sessions to use
@@ -94,17 +123,118 @@ def extract(text, ai, *, with_proof=False):
     fields.update({k:result['facts'].get(k, '') for k in editorial.EXTRA})
     fields['credit_check']=any('问卷星' in message and '素拓网' in message for message in result['warnings'])
     fields['checks']=[]
-    if not ai and not fields["name"] and "name" not in result["conflicts"]:
+    if chosen and not fields["name"] and 'name' not in blocked and chosen['title'] in lines[part-1]:
+        fields['name']=chosen['title']
+        result['evidence']['name']={fields['name']:[dict(source=result['sources'][0]['source'],line=part,heading=True)]}
+    if chosen:
+        if not fields["detail"] and "detail" not in blocked and (
+                lead:=plan_review.selected_intro(lines,chosen,with_line=True)):
+            intro,position=lead
+            fields['detail']=intro
+            result['evidence']['detail']={intro:[dict(source=result['sources'][0]['source'],line=position)]}
+        fields['checks'].append('仅在本机提取所选活动。共用主办方和其他参与条件请回看总方案。')
+    if not ai and not fields["name"] and "name" not in blocked:
         suggestion=materials.cover_title(text)
+        span=None
         if suggestion:
             fields["name"]=suggestion
             fields["checks"].append("活动名来自策划书首页标题，提交前请核对。")
+            if any(suggestion in s for s in text.splitlines()[:10]):
+                top=next(i for i,s in enumerate(text.splitlines()) if suggestion in s)
+                span=(top,top)
+        elif not choices and not blocked & {"date","place"} and sum(bool(fields[k]) for k in ("date","place","account"))>=2:
+            if named:=plan_pages.cover(text.splitlines()):
+                fields["name"],top,bottom=named
+                fields["checks"].append(plan_pages.SUGGESTION)
+                span=(top,bottom)
+        if span:
+            ref=dict(source=result["sources"][0]["source"],line=span[0]+1,end_line=span[1]+1)
+            result["evidence"]["name"]={fields["name"]:[ref]}
+    options={}
+    if (not ai and not choices and not blocked & {"date","place","name","detail"}
+            and (not fields["name"] or not fields["account"] or not fields["detail"])):
+        options=plan_pages.notice_candidates(text.splitlines())
+        if not fields["name"] and fields["date"] and fields["place"] and options.get("name"):
+            value,n=options["name"]
+            fields["name"]=value
+            fields["checks"].append("活动名来自通知标题或开场句，请核实是否为本场全称。")
+            result["evidence"]["name"]={value:[dict(source=result["sources"][0]["source"],line=n)]}
     if fields['credit_check']:
         fields['checks'].append(editorial.DUAL)
     fields['checks'].extend(notice.reminders(result,fields))
+    fields['checks'].extend(plan_review.topic_checks(fields))
     if with_proof:
         fields['proof']=notice.proof(result,fields)
-    if re.search(r"(?m)^\s*(?:测试用虚构活动|虚构活动|本活动为虚构示例)[，。](?:[^\n]{0,28})?请勿发布[。！]?\s*$",text):
+        if (not choices or chosen) and not fields["proof"]["pairs"]:
+            extras=plan_review.supplements(text.splitlines(),fields,blocked)
+            for key,field,label in (("candidate","name","活动主题，请核对全称"),
+                                    ("account","account","文中举办方，请核对主办身份"),
+                                    ("detail","detail","文中提到的参与内容")):
+                if (not fields[field] and options.get(key) and field not in blocked
+                        and not any(x["field"]==field for x in extras)):
+                    value,n=options[key]
+                    line=text.splitlines()[n-1]
+                    start=line.find(value)
+                    if start>=0:
+                        extras.append(dict(field=field,label=label,line=n,end=n,
+                             left=len(line[:start].encode("utf-16-le"))//2,
+                             right=len(line[:start+len(value)].encode("utf-16-le"))//2))
+            if plan_pages.ROLE_NOTE in result['warnings'] and (
+                    proposal:=plan_pages.visitor_signup(text.splitlines())):
+                value,n=proposal
+                line=text.splitlines()[n-1]
+                i=line.index(value)
+                extras.append(dict(field="signup",label="来宾报名，请核对入口及附带条件",line=n,end=n,
+                        left=len(line[:i].encode("utf-16-le"))//2,right=len(line[:i+len(value)].encode("utf-16-le"))//2))
+            if extras:
+                fields["proof"]["supplements"]=extras
+        if not choices or chosen:
+            fields['proof']['questions']=plan_pages.missing_questions(fields,blocked)
+        if choices:
+            fields['proof'].update(parts=choices,selected=part)
+            if not chosen:
+                fields['proof'].update(locations=[],pairs=[],omitted=0)
+        # Offer original spans for deliberate selection, never fill the form
+        # from an uncertain opener. Never include a second copy of its text.
+        proof=fields["proof"]
+        if not choices or chosen:
+            landmarks=program_sections.rounds(text.splitlines())
+            if chosen:
+                landmarks=landmarks+program_sections.related(lines,chosen)
+            if landmarks:
+                proof["rounds"]=landmarks
+        if not proof["pairs"]:
+            more=[]
+            for h in plan_suggestions.suggest(text.splitlines(),fields):
+                key=h["field"]
+                if choices and not chosen:
+                    if key not in ("name","account"):
+                        continue
+                elif key in blocked:
+                    continue
+                more.append(dict(field=key,label=h["why"],line=h["line"],end=h["end"],
+                                 left=h["left"],right=h["right"]))
+            if more:
+                enriched={h["field"] for h in more}
+                prior=[h for h in proof.get("supplements",[]) if h["field"] not in enriched]
+                proof["supplements"]=more+prior
+    if application:
+        if role=="staff":
+            # The host and event address can differ for volunteers. Never
+            # guess check-in, requirement, date or audience from the visitors.
+            event=fields.get("name","")
+            direction="志愿者招募" if "志愿者" in application["detail"] else "工作人员招募"
+            fields={k:"" for k in (*FIELDS,*editorial.EXTRA)}
+            fields.update(name=event+"｜"+direction if event and direction not in event and len(event)<=55 else event or direction,
+                          detail=application["detail"],signup=application["signup"],credit_check=False,
+                          checks=["只提取招募段。请核对活动全称、主办、岗位时间、集合点及报名窗口后再生成。"])
+            if with_proof:
+                n=application["signupLine"]
+                fields["proof"]=dict(locations=[dict(field="signup",label="招募报名",line=n,end=n,used=True,conflict=False)],
+                                     omitted=0,pairs=[],questions=plan_pages.missing_questions(fields,set()))
+        if with_proof:
+            fields["proof"]["roles"]=dict(**role_range,selected=role)
+    if re.search(r"(?m)^\s*(?:测试用虚构活动|虚构活动|本活动为虚构示例)[，。](?:[^\n]{0,28})?请勿发布[。！]?\s*$",original):
         fields["demo"] = True
         fields["checks"].append("材料标明是虚构活动，成稿会标记为试排。")
     if editorial.is_past(dict(fields, mode='预告')):
@@ -121,9 +251,23 @@ def illustration(data):
     facts={k:data.get(k,"").strip() for k in fields}
     if editorial.is_past(facts):
         facts["past_event"]=True
-    key=visual.choose_stock(guided_draft.public_material(facts))
-    spec=visual.scene_art.SCENES.get(key,{})
-    return dict(key=key,label=visual.STOCK.get(key,""),alt=spec.get("alt",""))
+    key=visual.choose_stock(guided_draft.public_material(visual.scene_art.selection_facts(facts)))
+    style=visual.scene_art.medium(data.get("artStyle","auto"))
+    key=visual.scene_art.select(key,style)
+    spec=visual.scene_art.ART.get(key,visual.club_prints.PRINTS.get(key,{}))
+    result=dict(key=key,label=visual.STOCK.get(key,""),alt=spec.get("alt",""))
+    if style!="auto":
+        result.update(matchedStyle=("graphic" if key in visual.club_prints.PRINTS else spec.get("medium","illustration") if spec else ""),
+                      requestedStyle=style)
+    return result
+
+
+def uploaded_generated(data):
+    """A declaration belongs only to the uploaded hero, never the palette."""
+    flag = data.get("generatedPhoto", False)
+    if type(flag) is not bool or (flag and not data.get("image")):
+        raise ValueError("上传主图时可用布尔值 generatedPhoto 标记生成示意图。")
+    return flag
 
 
 def create(data, *, store=None, model_write=None, reviewer=None, numbered_opening=True,
@@ -133,9 +277,19 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
     Neither adapter is selectable by URL in requests from the browser.
     """
     store=OUT if store is None else store
+    if "stylePack" in data:
+        data=team_styles.apply(data,data["facts"].get("mode"))
+    if data.get("lineStrategy")=="campus" and "copy" not in data:
+        # An API caller selecting the club strategy gets the same privacy
+        # boundary as the preset, even if it omitted the UI's guided flag.
+        data=dict(data,guided=True)
     f=data['facts']
     if f.get('confirmed') is not True:
         raise ValueError('请先核对资料')
+    marks=()
+    if data.get('lineStrategy')=='campus' and 'copy' not in data and f.get('keepLines') is not None:
+        from .copy_cards import confirmed_rows
+        marks=confirmed_rows(f.get('detail',''),f['keepLines'])
     event=uuid.uuid4().hex
     f={k:f.get(k,'') for k in (*FIELDS,'mode')}
     if f['mode']!='预告':
@@ -150,6 +304,10 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
             f['credit_check']=True
     f.update(event_id=event,confirmed=True,review_mode="draft",credits=data.get('credits',{}))
     notes=[]
+    if data.get("lineStrategy")=="campus" and data.get("guided") is True and "copy" not in data:
+        f,detached=club_editor.public_scope(f)
+        if detached:
+            notes.append("本稿面向普通参加者，已跳过单列的志愿者招募。请核对参加办法和注意事项。")
     if not drafts.line(f['name']):
         raise ValueError('请填写活动名称')
     for key,label in zip(FIELDS,('主办单位','活动名称','时间','地点','活动内容','报名方式')):
@@ -158,12 +316,16 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
         if key!='detail':
             f[key]=drafts.line(f[key])
         if not f[key].strip():
+            if key in ("date","place","account","signup") and data.get("lineStrategy")=="campus":
+                f["empty"+key.title()]=True
             f[key]=label+'待确认'
         if re.search('待确认|待定|待补充|待核实', f[key]):
             notes.append(label+'尚待确认，请在发布前补齐。')
+    notes.extend(plan_review.topic_checks(f))
     if not f['account']:
         f['account']='主办单位待确认'
-    if editorial.is_past(f):
+    if editorial.is_past(f) or (f["mode"]=="预告" and data["facts"].get("past_event") is True):
+        # An editor can explicitly mark an undated historical example for rehearsal.
         f.update(past_event=True, demo=True)
     elif data['facts'].get('demo') is True:
         f['demo'] = True
@@ -181,6 +343,8 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
     preference = data.get('style', '')
     if guided:
         preference = guided_draft.public_lines(preference)
+        if data.get("lineStrategy")=="campus":
+            preference="\n".join(s for s in preference.splitlines() if not copy_cards._EMBARGO.search(s))
     selected = None
     if "voice" in data:
         if not guided:
@@ -203,8 +367,11 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
     if guided and material["detail"] != f["detail"] and material["detail"] == "活动内容待确认":
         notes.append("活动内容只找到内部安排，请补充可以公开的活动细节。")
     chosen=data.get('theme','auto')
+    art_style=visual.scene_art.medium(data.get('artStyle','auto'))
     theme={'layout':choose_layout(data.get('layout','auto'), f),
            'decoration':decoration.validate(data.get('decoration','auto'))}
+    if uploaded_generated(data):
+        theme["generatedPhoto"] = True
     if data.get('reader') is not None:
         theme["reader"] = publication.resolve(data["reader"])
         if data.get("layout", "auto") == "auto":
@@ -212,7 +379,8 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
     if theme["layout"] in publication.EDITIONS:
         theme.setdefault("reader", publication.resolve("club"))
     reading_guide = publication.guidance(theme["layout"],theme.get("reader"))
-    exchange=editorial.paper_exchange(f)
+    art_facts=dict(f,detail=visual._public_scene(f))
+    exchange=editorial.paper_exchange(art_facts)
     narrative=exchange or (theme['layout']=='story' and editorial.workshop(f))
     if guided and not narrative and data.get("layout", "auto") in ("auto", "mobile") and editorial.workshop(f):
         # Reuse a matched, already tested workshop outline without forcing its visual theme.
@@ -232,8 +400,26 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
     # Only the short-copy request changes. Visual and layout review keep
     # their own prompts, and the long-form paths keep their existing writers.
     line_strategy = data.get("lineStrategy","joint")
-    if line_strategy not in ("joint","focus","scene"):
+    if line_strategy not in ("joint","focus","scene","sections","developed","campus"):
         raise ValueError("请选用已有的短稿写作方式。")
+    if line_strategy=="campus" and guided and club_editor.needs_record(f):
+        raise ValueError("这份材料只有活动计划。请补一条实际发生的现场记录或赛果，再写回顾。")
+    if line_strategy=="campus" and guided and reader_turn.fixed_wording(preference):
+        keep_copy=True
+        narrative=False
+    campus=(line_strategy=="campus" and guided and not keep_copy and not narrative)
+    if campus and (group:=data["facts"].get("relatedClub")):
+        if not campus_flow.club_label(group):
+            raise ValueError("请只填写活动社团名称，勿填入人员、联系方式或主办说明。")
+        # Attribution is added locally after the model returns.
+        f["relatedClub"]=group
+    sections=campus or (line_strategy in ("sections","developed") and guided and not keep_copy
+                        and not narrative and f["mode"]=="预告" and not editorial.workshop(f))
+    # The automatic mobile edition omits only unsigned placeholders. The
+    # reviewer still sees missing credits. An explicit profile wins in prepare().
+    developed=sections and line_strategy in ("developed","campus") and f["mode"]=="预告"
+    if sections and data.get("layout")=="mobile":
+        f["omit_blank_credits"]=True
     scene_mode=line_strategy=="scene" and "copy" not in data
     if scene_mode and (not guided or data.get("workshopLora") is True):
         raise ValueError("选现场原句请开启分步编排，关闭工作坊微调版。")
@@ -276,20 +462,40 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
             photo=io.BytesIO(base64.b64decode(data['image'],validate=True))
         draw=data.get('paint') is True
         if chosen=='auto' and not exchange and not (photo or previous or draw):
-            chosen=visual.choose_stock(public) or chosen
+            local=visual.scene_art.selection_facts(f)
+            chosen=visual.choose_stock(public if local is f else guided_draft.public_material(local)) or chosen
+            if campus and art_style=="auto" and chosen in visual.scene_art.SCENES:
+                # The CLI and compatible API have no style-picker widget.
+                # Honour the same subject recommendation as the browser.
+                art_style=visual.scene_art.preferred(chosen,f["mode"])
+        if not (photo or previous or draw) and isinstance(chosen,str):
+            if art_style in ("anime","photo") and art_style not in visual.scene_art.choices(chosen):
+                notes.append("本地没有这个场景的"+visual.scene_art.MEDIA[art_style]+"版，保留原款。没有调用绘图接口。")
+            chosen=visual.scene_art.select(chosen,art_style)
         if draw and (previous or photo or 'copy' in data):
             raise ValueError('请单独选择 AI 绘图或上传图片')
         painted=draw
         if previous and isinstance(photo,Path) and photo.is_file():
             old=json.loads((photo.parent/'project.json').read_text(encoding='utf8'))
             painted=old.get('painted',False)
+            if old.get('palette',{}).get("generatedPhoto"):
+                theme['generatedPhoto']=True
         draft_cache={}
         sources={}
         review_trace = {}
         accepted_copy={}
         prose_audit = {"workshop_requested": True} if data.get("workshopLora") is True else {}
+        if sections:
+            prose_audit["sections"]={"recipe":section_copy.lesson(material["detail"])[0]}
+        if campus:
+            prose_audit["club"]={"genre":club_editor.genre(material),"version":club_editor.VERSION,
+                                 "mode":"writer" if write_copy else "rules"}
         primary = {"calls": 0, "failed": False}
         reference = selected or (guided_draft.reference_for(f) if guided else {})
+        if campus:
+            reference=club_voice.select(f,preference,reference,data.get("voice"))
+            if reference.get("features"):
+                prose_audit["club"]["voice"]=reference["features"]
         if reference.get("warning"):
             notes.append(reference["warning"])
         def dispatch(fn, prompt):
@@ -319,15 +525,22 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
             if draw:
                 direction = data.get('direction','')
                 visual_facts = dict(f, detail=guided_draft.public_lines(f["detail"]))
+                if art_style!="auto":
+                    visual_facts["artStyle"]=art_style
                 direction = guided_draft.public_lines(direction)
                 source=painting.generate(visual_facts,direction)
             visual.make(art,chosen,source,scene=editorial.desk_drawing(f))
             if painted:
                 theme.update(painting.palette(art))
+                if art_style=="photo":
+                    theme["generatedPhoto"]=True
             return art
         def writer(prompt):
             nonlocal chosen, provider
             anchor=''
+            prepared=None
+            cards=[]
+            optional=[]
             sheet = None
             reading_facts = f
             if 'copy' in data:
@@ -364,9 +577,15 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                                               '用活动短名作标题，全称只在活动信息出现一次。摘要写完整的一句话。')
                             if f.get('past_event'):
                                 structure += '仅作往期试稿，不写仍可报名或催促报名。'
-                        if guided:
+                        if campus:
+                            def author(task):
+                                return dispatch(text_writer,task)
+                            draft,cards=club_editor.run(f,preference,reference,author,prose_audit["club"],pinned=marks)
+                            if developed:
+                                prepared=draft
+                        elif guided:
                             original_lines = guided_draft.public_lines(f["detail"])
-                            sheet = local_sheet or line_edit.prepare(material, original_lines, preference)
+                            sheet = None if sections else local_sheet or line_edit.prepare(material, original_lines, preference)
                             if sheet and line_strategy=="focus":
                                 # Narrow the editable positions before constructing the request
                                 # and reuse the same sheet when accepting any suggestions.
@@ -375,12 +594,17 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                                                           reference=guided_draft.reference_text(reference))
                             else:
                                 job = (line_edit.prompt(sheet,material,preference) if sheet else
-                                       guided_draft.writing_brief(studio.request(f),preference))
+                                       guided_draft.writing_brief(studio.request(f),preference,sections=sections,developed=developed))
                                 if f.get("past_event"):
                                     job="仅作往期试稿，不写仍可报名或催促报名。\n"+job
                         else:
                             job=prompt+'\n'+structure+instructions+preference
-                        draft=dispatch(text_writer,job)
+                        if not campus:
+                            draft=dispatch(text_writer,job)
+                        if sections and not campus:
+                            draft=section_copy.prepare(draft,material,prose_audit["sections"])
+                            if developed:
+                                prepared=draft
                         if sheet:
                             if line_strategy=="focus":
                                 draft=writing_lesson.suggestions(draft)
@@ -393,13 +617,15 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                             prose_audit["line_edit"]=audit
                     except ValueError as exc:
                         sheet=None
+                        if campus:
+                            primary["failed"]=True
                         provider='本地资料稿'
                         notes.append(str(exc)+'。已保留本地资料稿，不会自动重试。')
                         draft={}
                     recommendation=draft.get('theme')
                     if (chosen=='auto' and not editorial.desk_scene(f) and isinstance(recommendation,str)
                             and recommendation in visual.THEMES and recommendation not in visual.STOCK
-                            and not visual.theatre(f) and not visual.revisit(material) and not visual.film_roll(material)):
+                            and not visual.theatre(art_facts) and not visual.revisit(material) and not visual.film_roll(material)):
                         chosen=recommendation
                 else:
                     draft={}
@@ -410,21 +636,49 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                     draft=editorial.compose(f)
                     if not write_copy:
                         provider='本地策划案改写'
+                elif sections:
+                    draft=dict(body=section_copy.local(material["detail"]))
                 else:
                     draft=dict(body=drafts.local_body(material))
             draft=drafts.normalize(material,draft,notes)
             guarded_fields = []
             if guided and write_copy and not narrative and provider==writer_name:
-                draft, guarded_fields = guided_draft.guard_copy(f,draft)
+                reasons={}
+                draft, guarded_fields = guided_draft.guard_copy(f,draft,sections=sections,reasons=reasons)
+                if prepared and "body" not in guarded_fields:
+                    def accepts(candidate):
+                        _, rejected=guided_draft.guard_copy(f,candidate,sections=True)
+                        return "body" not in rejected and not review.check(f,candidate)["errors"]
+                    previous_rows=set(draft["body"].splitlines())
+                    draft=elaboration.apply(draft,prepared,material,preference,accepts,prose_audit["sections"])
+                    optional=[s for s in draft["body"].splitlines() if s.strip() and s not in previous_rows]
+                if reasons:
+                    prose_audit["condition_checks"]=reasons
+                    notes.extend("已恢复资料写法。"+v+"。" for v in dict.fromkeys(reasons.values()))
                 if sheet and "body" in guarded_fields:
                     reading_facts=f
                     prose_audit["line_edit"]["adopted"]=[]
                 if guarded_fields:
                     notes.append("模型文案含资料外信息或失效招募语，相关字段已改用本地资料。")
+            if campus and (provider=='本地资料稿' or "body" in guarded_fields):
+                # An exception discards the writer's return tuple. Recover the
+                # cards from public facts only. The normal layout check below
+                # now covers a fallback just as it covers a model response.
+                backup,cards=club_editor.reserve(f,marks)
+                if cards:
+                    club=prose_audit["club"]
+                    club.update(cards=len(cards),localCheck=True)
+                    if (not copy_cards.intact(draft['body'],cards)
+                            and copy_cards.intact(backup,cards)):
+                        recovered=drafts.normalize(material,dict(body=backup),notes)
+                        if copy_cards.intact(recovered["body"],cards):
+                            draft=dict(draft,body=recovered["body"],summary=recovered["summary"])
+                            club["restoredMaterial"]=True
+                            notes.append("简版资料遗漏了参与条件或活动细节，已从核对过的公开原句恢复。")
             if insertions and 'copy' in data and exchange and isinstance(photo, Path):
                 if story.follow_edit(insertions, old['copy']['body'], draft['body']):
                     notes.append('传阅段落已修改，配套插图已随段落移动，请核对。')
-            if chosen=='auto' and not exchange and visual.theatre(f):
+            if chosen=='auto' and not exchange and visual.theatre(art_facts):
                 chosen='stage'
             if chosen=='auto' and exchange and not (draw or photo):
                 chosen='folio'
@@ -444,15 +698,19 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                 fn = reviewer
                 if fn is None:
                     fn = text_writer if ai else local_writer.write if local and local_writer.available() else None
-                if primary["failed"] or keep_copy or scene_mode:
+                # In the club strategy the writer call and one optional repair
+                # are the only generation calls. Layout uses the local planner.
+                if campus or primary["failed"] or keep_copy or scene_mode or (sections and (provider!=writer_name or "body" in guarded_fields)):
                     fn = None
-                portrait = chosen in visual.COLUMN_X and not (draw or photo or previous)
+                from .guided_poster import column_title
+                portrait = (chosen in visual.COLUMN_X and column_title(f["name"])
+                            and not (draw or photo or previous))
                 try:
                     revised, trace = guided_draft.arrange(
                         reading_facts, draft, anchor=anchor, inserted=bool(insertions), vertical=portrait,
                         style=preference, write=fn, reference=reference,
                         authored=bool(ai and not scene_mode and not narrative and not sheet and provider==writer_name and 'body' not in guarded_fields),
-                        numbered_edits=bool(sheet or scene_mode),
+                        numbered_edits=bool(sheet or scene_mode), campus=campus,
                         story_intro=not anchor and '开场' in sources, reading_guide=reading_guide,
                         material_layout=theme['layout'] if not narrative and (scene_mode or sheet or not ai or provider=='本地资料稿' or 'body' in guarded_fields) else "",
                         invited=prose_audit.get('writing',{}).get('version') in (lead.VERSION, lead.ONE_VERSION, lead.FOCUS_VERSION, lead.LOOK_VERSION))
@@ -460,6 +718,11 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                     notes.append('编排方案无法安全应用，保留原稿，请检查分节与配图。')
                     trace = dict(schema=guidance.SCHEMA, stages=[], manual=[], skipped=True)
                 else:
+                    if campus and cards and not copy_cards.intact(revised["body"],cards) and copy_cards.intact(draft["body"],cards):
+                        revised=dict(revised,body=draft["body"])
+                        prose_audit["club"]["restoredLayout"]=True
+                        trace["emphasis"]=[]
+                        notes.append("编排后有条件缺失，已恢复编排前的完整正文。")
                     draft = revised
                     draft_cache.update(draft)
                     theme.update(poster_layout=trace['poster']['layout'],
@@ -498,7 +761,8 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                     # A single extra, bounded request sees only public context and an answer.
                     # Keep its call count separate from drafting and layout review.
                     reason = ""
-                    if primary["failed"] or trace.get("interrupted") or trace.get("skipped"):
+                    if (primary["failed"] or trace.get("interrupted") or trace.get("skipped") or
+                            (campus and write_copy and (provider!=writer_name or "body" in guarded_fields))):
                         reason="上一阶段未完成，跳过额外提问。"
                     elif keep_copy or facts_only:
                         reason="沿用资料原句，不增加问句。"
@@ -532,10 +796,59 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                             audit.setdefault("caption_reasons",{})[key]=(
                                 "整稿复核发现与材料不符" if key in guarded_fields else
                                 "整稿编排时已换用和本文配套的写法")
+                if sections:
+                    prose_audit["sections"].update(
+                        source="writer" if provider==writer_name and "body" not in guarded_fields else "material",
+                        count=sum(line.startswith("## ") and not re.fullmatch("## (?:活动信息|原报名说明|如何参加)",line)
+                                  for line in draft['body'].splitlines()))
+                if sections and optional:
+                    elaboration.locate(draft,optional,prose_audit["sections"])
+                if sections and (other:=plan_review.alternate_terms(f)):
+                    # A fallback can quote an old introduction even if the accepted
+                    # article never used it. Do not promote a disputed term.
+                    if any(t in draft['summary'] for t in other):
+                        draft=dict(draft,summary=f['name'])
+                        draft_cache.update(draft)
+                        prose_audit["sections"]["summaryReview"]="原摘要含另一节气，暂用活动名"
+                        notes.append("分享摘要含另一节气，暂用活动名。请核对材料并补写摘要。")
+                if campus:
+                    club=prose_audit["club"]
+                    # Keep whole verified conditions together when the layout
+                    # also projects a shorter metadata field from the same row.
+                    if not insertions and not keep_copy:
+                        revised,moved=campus_flow.refine(f,draft["body"],cards)
+                        if moved:
+                            candidate=dict(draft,body=revised)
+                            if not studio.check(f,candidate)["errors"]:
+                                draft=candidate
+                                draft_cache.update(draft)
+                                club["layoutNotes"]=moved
+                                if optional:
+                                    elaboration.locate(draft,optional,prose_audit["sections"])
+                    club["source"]=prose_audit["sections"]["source"]
+                    warnings=club_editor.queries(reading_facts)
+                    if warnings:
+                        club["questions"]=warnings
+                        for warning in warnings:
+                            if warning not in notes:
+                                notes.append(warning)
+                            if warning not in trace.setdefault("manual",[]):
+                                trace["manual"].append(warning)
+                    if cards:
+                        club["verified"]=copy_cards.intact(draft["body"],cards)
+                        if not club["verified"]:
+                            notes.append("分节后未能逐项定位参与条件，请对照原方案。")
+                            trace.setdefault("manual",[]).append("核对赛程、参与要求和例外是否完整")
                 trace.update(prose_audit)
                 if primary["failed"]:
                     trace["interrupted"] = True
                 review_trace.update(trace)
+            if campus and "copy" not in data:
+                tidy=editorial.tidy_rehearsal(f,draft["body"])
+                if tidy!=draft["body"]:
+                    draft=dict(draft,body=tidy)
+                    draft_cache.update(draft)
+                    notes.append("往期或回顾稿的空缺栏已移至核对提示。请按实际材料补齐。")
             if chosen=='stage' and not (draw or photo or previous or insertions or 'copy' in data):
                 figure=visual.lighting_figure(f,draft['body'])
                 if figure:
@@ -543,7 +856,7 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
             return draft
         provider='人工改稿' if 'copy' in data else (writer_name if write_copy else '本地资料稿' if scene_mode else '本地模板')
         if text_only:
-            if not guided or draw or photo or previous:
+            if not guided or draw or (photo and "stylePack" not in data) or previous:
                 raise ValueError("文字试读仅支持分步编排的新稿。")
             # Guided prompts are built in writer() from public material, just as for export.
             draft = writer("")
@@ -577,20 +890,33 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
             result["paragraph_sources"]=sources
         if review_trace:
             where = insertions[0]["after"] if insertions else ""
-            result["guidance"] = guided_proof.finish(folder, f, review_trace, where)
+            result["guidance"] = guided_proof.finish(folder, f, review_trace, where,
+                                                        continuation=result.get("xiumi",{}).get("continuation",()))
             notes.extend(review_trace["issues"] + review_trace["manual"])
-        return publish(folder,event,chosen,f,provider,painted,result,notes,theme,store=store)
+        return publish(folder,event,chosen,f,provider,painted,result,notes,theme,
+                       store=store,style_pack=data.get("stylePack"))
 
 
-def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=None,*,store=None):
+def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=None,*,store=None,style_pack=None):
+    if style_pack:
+        result["stylePack"]=style_pack
     result['provider']=provider
     result['warnings']=list(dict.fromkeys(notes+result['warnings']))
     hero=folder/'素材'/'主视觉.png'
+    media_key=""
     for key,title in visual.STOCK.items():
         stock=visual.LIBRARY/(key+'.png')
         if hero.is_file() and stock.is_file() and hero.stat().st_size==stock.stat().st_size and hero.read_bytes()==stock.read_bytes():
+            media_key=key
             result["art_source"]="项目插画库 · "+title+"（预先生成）"
+            if key in visual.club_prints.PRINTS:
+                result["art_source"]="本地版画 · "+title
+            if key in visual.scene_art.VARIANTS:
+                result["art_source"]="项目素材库 · "+title+"（AI 生成示意）"
             break
+    poster_file=folder/DOWNLOADS['poster']
+    if poster_file.is_file():
+        result['poster_sha256']=hashlib.sha256(poster_file.read_bytes()).hexdigest()
     (folder/'审核.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
     if hero.is_file():
         shutil.copyfile(hero,folder/'hero.png')
@@ -603,17 +929,31 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
     info=dict(id=event,available=available,painted=painted and 'hero' in available,
               theme=chosen,palette=theme,facts=f,copy=draft,provider=provider,
               warnings=result['warnings'],parent=parent)
+    if style_pack:
+        info["stylePack"]=style_pack
+    if poster_file.is_file():
+        info['posterHash']=result['poster_sha256']
     if result.get('guidance'):
         info['guidance'] = result['guidance']
     if result.get('paragraph_sources'):
         info['paragraphSources']=result['paragraph_sources']
     if result.get('art_source'):
         info['artSource']=result['art_source']
+    if media_key in visual.scene_art.ART:
+        info["artStyle"]=visual.scene_art.ART[media_key].get("medium","illustration")
+        info["artVariants"]=visual.scene_art.choices(media_key)
+        info["artKey"]=media_key
     if not painted:
         approved=guided_draft.public_material(f)
         if (editorial.desk_scene(approved) or visual.scene_art.match(approved)
                 or visual.revisit(approved) or visual.film_roll(approved)):
-            info['artPrompt']=painting.prompt(approved, '')
+            info['artPrompt']=(visual.scene_art.brief(media_key) if media_key in visual.scene_art.ART
+                               else painting.prompt(approved, ''))
+            # Reusable composition prompts for the same approved scene. No API call.
+            info["artPrompts"]={key:(visual.scene_art.brief(media_key,style=key)
+                                     if media_key in visual.scene_art.ART else
+                                     painting.prompt(dict(approved,artStyle=key),""))
+                                for key in visual.scene_art.MEDIA}
     if (folder/'版式.json').is_file():
         plan=studio.read(folder/'版式.json')
         info['anchors']=gallery.outgoing(plan)
@@ -626,6 +966,8 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
             info["submission"] = result.get("submission", {})
             info["readingGuide"] = publication.guidance(plan["layout"], plan["reader"])
             info["bands"] = any(b.get("band") for b in plan["blocks"])
+            if result.get("xiumi"):
+                info["xiumi"] = result["xiumi"]
     (folder/'project.json').write_text(json.dumps(info,ensure_ascii=False),encoding='utf8')
     folder.rename((OUT if store is None else store)/event)
     return info
@@ -645,6 +987,7 @@ def reflow(data, *, store=None):
         facts=old['facts']
         if old['id']!=source or studio.checksum(old['copy'])!=audit['response_hash']:
             raise ValueError('稿件和本地记录不一致，未调用模型')
+        data=team_styles.apply(data,facts["mode"],reflow=True)
         chosen=data.get('theme','keep')
         if chosen!='keep' and chosen not in visual.THEMES:
             raise ValueError('请使用列表中的配色')
@@ -655,6 +998,10 @@ def reflow(data, *, store=None):
         theme=dict(ink=ink,accent=accent,paper=paper,divider='ginkgo' if chosen=='garden' else 'line')
         if keep and old.get('palette'):
             theme=dict(old['palette'])
+        if uploaded_generated(data) or (not data.get("image") and old.get("palette",{}).get("generatedPhoto")):
+            theme["generatedPhoto"]=True
+        else:
+            theme.pop("generatedPhoto",None)
         requested=data.get('layout','keep')
         if requested=='keep':
             requested=old.get('palette',{}).get('layout','classic')
@@ -677,6 +1024,20 @@ def reflow(data, *, store=None):
             plan=studio.read(original/'版式.json')
             if studio.checksum(plan)!=audit.get('layout',{}).get('hash'):
                 raise ValueError('原稿版式与审核记录不一致，未调用模型')
+            if data.get("artStyle","keep") not in ("keep","auto"):
+                if image:
+                    raise ValueError("请在更换画风和上传新图中选一种。")
+                style=visual.scene_art.medium(data["artStyle"])
+                original_sha=plan["assets"].get("hero",{}).get("sha256")
+                key=visual.scene_art.BY_HASH.get(original_sha)
+                variant=visual.scene_art.choices(key).get(style)
+                if not variant:
+                    raise ValueError("原图没有同场景的这种画风，原稿未改动。")
+                image=Path(tmp)/"medium.png"
+                visual.make(image,variant)
+                theme.pop("generatedPhoto",None)
+                # Selecting another medium is independent of the palette.
+                # publish() identifies the new artKey from the resulting bytes.
             if "reader" in data:
                 if data["reader"] is None:
                     theme.pop("reader", None)
@@ -713,12 +1074,52 @@ def reflow(data, *, store=None):
             if audit.get('guidance'):
                 trace = dict(schema=guidance.SCHEMA, stages=[], calls=0, draft_calls=0, reflow=True,
                              article_only=article_only, manual=audit['guidance'].get('manual', []))
-                result['guidance'] = guided_proof.finish(folder, facts, trace)
+                if result['response_hash']==audit['response_hash'] and audit['guidance'].get('sections'):
+                    trace['sections']=audit['guidance']['sections']
+                    if audit['guidance'].get('club'):
+                        trace['club']=audit['guidance']['club']
+                result['guidance'] = guided_proof.finish(folder, facts, trace,
+                                                          continuation=result.get("xiumi",{}).get("continuation",()))
                 notes.extend(trace["issues"] + trace["manual"])
             return publish(folder,event,chosen,facts,'原稿重排',old.get('painted',False)
-                           and not data.get('image'),result,notes,theme,source,store=store)
+                           and not data.get('image'),result,notes,theme,source,store=store,style_pack=data.get('stylePack'))
     except (KeyError,FileNotFoundError,json.JSONDecodeError) as exc:
         raise ValueError('本地稿件或校验文件不完整，请选择其他版本。未调用模型。') from exc
+
+
+def recent_projects(root, *, summary=False):
+    """Select each project's history fields here, before a team client receives the response."""
+    from datetime import datetime
+    files=[]
+    for project in root.glob('*/project.json'):
+        if not re.fullmatch('[0-9a-f]{32}',project.parent.name):
+            continue
+        try:
+            if project.is_symlink() or project.parent.is_symlink() or not project.is_file():
+                continue
+            files.append((project.stat().st_mtime,project))
+        except OSError:
+            continue
+    items=[]
+    for modified, project in sorted(files,reverse=True):
+        try:
+            entry=json.loads(project.read_text(encoding='utf8'))
+            if not isinstance(entry,dict) or entry.get('id')!=project.parent.name:
+                continue
+            if summary:
+                title=entry['copy']['title']
+                mode=entry['facts']['mode']
+                fileset=entry['available']
+                if not (isinstance(title,str) and isinstance(mode,str) and isinstance(fileset,list)):
+                    continue
+                entry=dict(id=entry['id'],title=title,mode=mode,
+                           available=[key for key in fileset if isinstance(key,str) and key in DOWNLOADS])
+            items.append(dict(entry,time=datetime.fromtimestamp(modified).strftime('%Y-%m-%d %H:%M')))
+            if len(items)>=40:
+                break
+        except (ValueError,KeyError,TypeError,OSError,OverflowError):
+            continue
+    return items
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -742,25 +1143,35 @@ class Handler(BaseHTTPRequestHandler):
         path=self.path.split('?')[0]
         if path in ['/themes/'+k+'.png' for k in visual.THEMES]:
             return self.send((ROOT/path[1:]).read_bytes(),'image/png')
+        if path=='/team/catalog':
+            return self.send(team_styles.catalog())
+        if path=='/team/client.mjs':
+            return self.send((ROOT/'team-client.mjs').read_bytes(),'text/javascript; charset=utf-8')
+        if path.startswith('/team/art/'):
+            asset=re.fullmatch(r'/team/art/([a-z][a-z0-9-]{0,39})/([a-f0-9]{64})/(header|footer|hero)',path)
+            if not asset:
+                return self.send_error(404)
+            try:
+                _,_,images=team_styles.selected(dict(id=asset[1],revision=asset[2]))
+                raw,mime=images[asset[3]]
+            except (ValueError,KeyError):
+                return self.send_error(404)
+            return self.send(raw,mime)
         if path=='/projects':
-            items=[]
-            for project in sorted(OUT.glob('*/project.json'),key=lambda p:p.stat().st_mtime,reverse=True)[:40]:
-                if not re.fullmatch('[0-9a-f]{32}',project.parent.name):
-                    continue
-                try:
-                    from datetime import datetime
-                    entry=json.loads(project.read_text(encoding='utf8'))
-                    if entry['id']==project.parent.name:
-                        items.append(dict(entry,time=datetime.fromtimestamp(project.stat().st_mtime).strftime('%Y-%m-%d %H:%M')))
-                except (ValueError,KeyError,OSError):
-                    continue
-            return self.send(items)
+            return self.send(recent_projects(OUT))
+        if path=='/team/drafts':
+            return self.send(dict(schema=team_styles.VERSION,items=recent_projects(OUT, summary=True)))
         if path=='/status':
             return self.send(dict(version='2.2',layoutProof=True,chapterArt=True,guidance=True,sampleVoice=True,
-                                  editor="sqtp.editor.v1",
+                                  editor="sqtp.editor.v1",sourceReader="sqtp.source.v1",team=team_styles.VERSION,
                                   ai=TEXT_API is not None or bailian.enabled(),paint=bailian.enabled(),
                                   textProvider="compatible" if TEXT_API else "bailian" if bailian.enabled() else "offline",
                                   illustrations={k:v["label"] for k,v in visual.scene_art.SCENES.items()},
+                                  prints={k:v["label"] for k,v in visual.club_prints.PRINTS.items()},
+                                  artStyles=visual.scene_art.MEDIA,
+                                  artPreferred={k:visual.scene_art.preferred(k,"预告") for k in visual.scene_art.SCENES},
+                                  artVariants={k:visual.scene_art.choices(k) for k in visual.scene_art.SCENES
+                                               if len(visual.scene_art.choices(k))>1},
                                   workshopLora=local_writer.workshop_ready(),
                                   lineEditing=local_writer.lines_ready(),
                                   questionAdapter=local_writer.question_ready(),
@@ -786,7 +1197,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send("未能读取对照稿。请确认选择了 1 至 8 个完整的手机试读版本，图片合计小于 47 MB。".encode(),
                                  "text/plain; charset=utf-8", 422)
             return self.send(book.encode(), 'text/html; charset=utf-8')
-        if path in ('/reader_editor.js','/reader_editor.css'):
+        if path in ('/reader_editor.js','/reader_editor.css','/art_compare.js','/source_reader.js'):
             mime='text/javascript' if path.endswith('js') else 'text/css'
             return self.send((ROOT/'model'/path[1:]).read_bytes(),mime+'; charset=utf-8')
         if path=='/reader':
@@ -837,7 +1248,7 @@ class Handler(BaseHTTPRequestHandler):
             # Permit explicit export to the same loopback server only for served copies.
             page = file.read_bytes().replace(b"connect-src 'none'", b"connect-src 'self'", 1)
             return self.send(page,'text/html; charset=utf-8')
-        if kind in ('word', 'lite', 'other'):
+        if kind in ('word', 'lite', 'other', 'styled'):
             return self.send(file.read_bytes(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         return self.send(file.read_bytes(),
             {'article':'text/html; charset=utf-8','proof':'text/html; charset=utf-8',
@@ -864,6 +1275,12 @@ class Handler(BaseHTTPRequestHandler):
             for flag in ("ai","paint","guided","localWriter","readerQuestion","lineEditing","workshopLora"):
                 if flag in data and type(data[flag]) is not bool:
                     raise ValueError(flag+" 须为布尔值。")
+            if self.path in ('/source/prepare','/source/check'):
+                from . import source_reader
+                text,mode=data.get("text"),data.get("mode")
+                if self.path=='/source/prepare':
+                    return self.send(source_reader.prepare(text,mode,part=data.get("part")))
+                return self.send(source_reader.check(text,mode,data.get("id"),data.get("reply"),part=data.get("part")))
             if self.path=='/illustration':
                 return self.send(illustration(data))
             if self.path=='/voice':
@@ -871,7 +1288,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path=='/extract':
                 if not isinstance(data.get("text"),str):
                     raise ValueError("请在 text 中提供活动资料。")
-                return self.send(extract(data['text'],data.get('ai',False),with_proof=True))
+                use_api=data.get('ai') is True and data.get('lineStrategy')!='campus'
+                return self.send(extract(data['text'],use_api,with_proof=True,part=data.get('part'),role=data.get('role','visitor')))
             if self.path=='/reflow':
                 return self.send(reflow(data))
             if self.path in ('/editor/preview', '/editor/export'):
@@ -883,7 +1301,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("请先提取活动资料，并提供 facts。")
                 if not all(isinstance(data["facts"].get(k,""),str) for k in (*FIELDS,"mode",*editorial.EXTRA)):
                     raise ValueError("活动资料的文字字段须为字符串。")
-                for k in ("style","layout","theme","lineStrategy","decoration","direction","image","previous"):
+                for k in ("style","layout","theme","artStyle","lineStrategy","decoration","direction","image","previous"):
                     if k in data and not isinstance(data[k],str):
                         raise ValueError(k+" 须为文本。")
                 for k in ("credits","copy"):

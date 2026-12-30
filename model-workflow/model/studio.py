@@ -384,7 +384,6 @@ def package(
             from . import publication, mobile
             report["submission"] = publication.inspect(root, plan, facts)
             report["manual"].extend(report["submission"]["pending"] + report["submission"]["manual"])
-            mobile.write_studio(root, plan, report["submission"])
         if "asset_notice" in report:
             report["warnings"].append(report["asset_notice"])
         cover = None
@@ -399,13 +398,29 @@ def package(
         elif light.stat().st_size > MAX_COMPANION_BYTES:
             report["manual"].append("轻量稿超过 8 MB，未内嵌第二份 Word。可拖入离线预览页单独查看。")
             light = None
+        styles = []
+        if "reader" in plan and light is not None:
+            from . import xiumi
+            styles = xiumi.variants(root, plan, facts, light, report["warnings"])
+            if styles:
+                top = styles[0]
+                report["xiumi"] = dict(style=top["key"], name=top["name"], reason=top["reason"],
+                                        headings=sum(role=="head" for _,role in top["marks"]),
+                                        frames=sum(role=="top" for _,role in top["marks"]),
+                                        choices=[s["key"] for s in styles],
+                                        continuation=top.get("continuation",[]))
+                report["manual"].append("导入后单独填写标题、摘要和封面，检查署名的字号与缩进。彩色题签和框线是图片，改题签可用轻量稿。")
+                if top.get("continuation"):
+                    report["manual"].append(f"秀米排版稿有 {len(top['continuation'])} 处改用独立段落。时间、地点、报名和正文仍是可编辑文字。")
         try:
-            write_preview(word_path, estimate, cover=cover, plan=plan, light=light, other=other)
+            write_preview(word_path, estimate, cover=cover, plan=plan, light=light, other=other, styles=styles)
         except (ValueError, OSError):
             if cover is None:
                 raise
-            write_preview(word_path, estimate, plan=plan, light=light, other=other)
+            write_preview(word_path, estimate, plan=plan, light=light, other=other, styles=styles)
             report["warnings"].append("拼接封面嵌入失败，Word 预览仅显示正文。")
+        if "reader" in plan:
+            mobile.write_studio(root, plan, report["submission"])
         (root / "标题摘要.txt").write_text(
             copy["title"] + "\n\n" + copy["summary"] + "\n", encoding="utf8"
         )

@@ -11,9 +11,17 @@ _MARK = r"(?:#{1,6}\s*|[一二三四五六七八九十]+[、．]|[（(][一二�
 _PREFIX = r"^\s*(?:" + _MARK + r"\s*)?"
 _STAFF = (
     r"内部(?:备注|流程|安排|说明|分工)|(?:工作人员|志愿者|工作|任务|后勤|场务|人员|宣传|后期|执行|筹备|值班|拍摄)分工|"
-    r"(?:执行|人手|人员|值班|工作人员|场务|后勤)安排|物[料资](?:清点|清单)|材料清单（内部）|"
-    r"负责人|(?:经费|活动)?预算|经费|报销|排班表"
+    r"(?:执行|人手|人员|值班|工作人员|场务|后勤)安排|内部备料|(?:发稿|排版|文案|采编|编辑|配图|选图|美编|发布)(?:备注|提示)|给(?:美编|场务|编辑|后勤|宣传组)|物[料资](?:清点|清单)|材料清单（内部）|"
+    r"负责人|(?:经费|活动)?预算|经费|报销|排班表|写作(?:风格|要求|方向|提示)|排版(?:要求|参考)|风格(?:参考|样例|要求)|"
+    r"(?:题图|配图|封面|宣传|文案)(?:建议|要求|风格|参考|说明|提示词)|参考(?:推文|样稿|文案|素材)|编辑建议"
 )
+# Kept separate from a public rule for a *participant* submitting a poster.
+DESK = re.compile(
+    r"(?:(?:这次|本次|本期|本篇|这篇)?(?:宣传图|推送用图|宣传海报|推文首图|发布文案|封面图|海报上|推送时|发稿时|排版时|发布时)"
+    r"(?:上|里|的|时)?(?:请|记得|直接|写上|写清|建议|务必|改成|别|用|不要|标明|首选|注意|需要)|"
+    r"(?:给(?:主编|小编|编辑|美编|场务|采编|后勤|宣传组)|(?:周报|推文|本期)?(?:排版|文案|美编|选图|编辑|发稿|配图)(?:备注|说明|建议|提示|要求))\s*[：:]|"
+    r"(?:照片|配图|插图|题图|封面|首图)(?:首选|用第|优先选)|(?:共享盘|内部网盘|群文件|值班群|备货单|签收单|内部备料|供社内分工)|"
+    r"(?:这一段|这部分|此处|这里)(?:有视频|有照片|插图|配图|放图|放[一两三\d]张))")
 PRIVATE = re.compile(_PREFIX + r"(?:" + _STAFF + r")\s*"
                      r"(?:[（(【\[]\s*(?:仅供)?(?:内部|组内|社内|工作人员)(?:使用|版|可见|参考|专用)?\s*[）)】\]]\s*)?"
                      r"(?:[：:]|$)")
@@ -33,10 +41,16 @@ CHORES = re.compile(
 
 
 def visible_lines(text):
+    for _,line in visible_rows(text.splitlines()):
+        yield line
+
+
+def visible_rows(lines):
+    """One-based positions let the local reader navigate only public spans."""
     hidden = False
-    for raw in text.splitlines():
+    for position,raw in enumerate(lines,1):
         line = raw.strip()
-        match = PRIVATE.match(line)
+        match = (PRIVATE.match(line) or re.fullmatch(_PREFIX + r"(?:现场|人员|拍摄|当日|执行)?安排[（(](?:仅)?供(?:社内|内部|组内|工作人员)分工[)）]",line))
         if match:
             # A labelled sentence is self-contained. An actual section title
             # (possibly followed by a colon alone) is a boundary.
@@ -46,7 +60,7 @@ def visible_lines(text):
             if not (_NEXT.match(line) or _PUBLIC.match(line)):
                 continue
             hidden = False
-        yield raw
+        yield position,raw
 
 
 # Reader instructions frequently occur after the last numbered step or

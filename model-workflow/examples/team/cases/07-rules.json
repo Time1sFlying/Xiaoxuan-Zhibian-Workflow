@@ -1,0 +1,26 @@
+{
+  "id": "rules-preview",
+  "action": "preview",
+  "input": {
+    "source": "rules",
+    "lineStrategy": "campus",
+    "facts": {
+      "mode": "预告",
+      "name": "纸舟夜游",
+      "account": "杉木手作社",
+      "date": "4月5日",
+      "place": "东厅",
+      "signup": "到场登记。",
+      "detail": "大家一起折出纸船，在水池边试航。\n每人可以领取两张彩纸。\n内部安排：财务整理发票。",
+      "confirmed": true,
+      "demo": true
+    }
+  },
+  "expect": {
+    "http": 200,
+    "state": "ready",
+    "fields": {"source": "rules", "errors": []},
+    "contains": ["两张彩纸", "到场登记"],
+    "excludes": ["财务", "发票"]
+  }
+}

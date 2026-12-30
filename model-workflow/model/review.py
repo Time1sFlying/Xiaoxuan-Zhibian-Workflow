@@ -25,6 +25,33 @@ def normalized(text):
     return unicodedata.normalize("NFKC", text).replace("**", "").replace("\r", "")
 
 
+def signup_invitation(text, evidence):
+    """A verified attendance statistic in a recap is not a fresh invitation."""
+    if not re.search(SIGNUP,text):
+        return False
+    recorded={s.strip() for s in re.split(r"[。！？\n；;]",normalized(evidence)) if s.strip()}
+    for clause in re.split(r"[。！？\n；;]",text):
+        clause=clause.removeprefix('> ').strip()
+        if not re.search(SIGNUP,clause):
+            continue
+        if (clause.strip() not in recorded or
+                re.search(r"欢迎|立即|抓紧|尽快|赶快|现在|快来|请|开放|名额|报名(?:入口|方式|通道|链接)|预计|计划|届时|可以|无需",clause)):
+            return True
+        for match in re.finditer(SIGNUP,clause):
+            # In a verified report “现场报名参赛” can describe how people
+            # participated. Require an observed event, not just past dates.
+            if (match[0] in ("现场报名","线上报名")
+                    and re.search(r"(?:该|此|这个|这一)(?:项目|环节|组别|赛项)(?:采用|采取|通过)?$",clause[:match.start()])
+                    and re.match(r"(?:参赛|参与|参加)[，,].{0,25}(?:参与了|参与进来|参加了|完成了|报了名|参加比赛的|参赛的选手)",clause[match.end():])):
+                continue
+            if (match[0] not in ("现场报名","线上报名") or not re.search(
+                    r"(?:\d{1,5}|[一二三四五六七八九十百千万两]{1,6})(?:余|多)?"
+                    r"(?:人|[位名](?:师生|同学|新生|读者|选手|学生|参与者))"
+                    r"(?:积极|踊跃|通过|完成了?)?$",clause[:match.start()])):
+                return True
+    return False
+
+
 def date_parts(value):
     parts = tuple(map(int, re.findall(r"\d+", value)))
     return parts if len(parts) == 3 else (None, *parts)
@@ -194,9 +221,9 @@ def check(facts, copy, examples=()):
         if k != "signup" or facts["mode"] == "预告"
     )
     norm = normalized(evidence)
-    required = [facts[k] for k in ["name", "date", "place"]]
-    if facts["mode"] == "预告":
-        required += [facts["signup"]]
+    required = [k for k in ("name","date","place")]
+    if facts["mode"]=="预告":
+        required.append("signup")
     sections = {
         "正文": copy["body"],
         "海报": copy["poster"],
@@ -207,7 +234,8 @@ def check(facts, copy, examples=()):
     for source, raw in sections.items():
         text = normalized(raw)
         if source != "标题摘要及备选":
-            for val in required + (facts.get("required", []) if source == "正文" else []):
+            values=[facts[k] for k in required if source!="正文" or not editorial.filing_note(facts,k)]
+            for val in values + (facts.get("required", []) if source == "正文" else []):
                 if normalized(val) not in text:
                     errors.append(f"{source}漏写或改动了已确认内容「{val}」")
         for label, pat in PATTERNS.items():
@@ -235,7 +263,7 @@ def check(facts, copy, examples=()):
                     warnings.append(f"请核对{source}中的{label}「{value}」，已确认资料中未找到相同表述")
                 else:
                     errors.append(f"{source}出现资料外{label}「{value}」")
-        if facts["mode"] == "回顾" and re.search(SIGNUP, text):
+        if facts["mode"] == "回顾" and signup_invitation(text,facts.get("detail","")):
             (warnings if facts.get("review_mode")=="draft" else errors).append(source + "回顾中出现报名邀请")
         if re.search(r"(嘉宾|教授|老师|书记|院长|主席|主任|导师|主讲人)", text):
             warnings.append(source + "需人工核实姓名及职务")

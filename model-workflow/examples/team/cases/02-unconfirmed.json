@@ -1,0 +1,10 @@
+{
+  "id": "missing-confirmation",
+  "action": "preview",
+  "input": {
+    "source": "rules",
+    "lineStrategy": "campus",
+    "facts": {"mode": "预告", "name": "纸舟夜游", "demo": true}
+  },
+  "expect": {"http": 422, "errorContains": "confirmed"}
+}

@@ -108,13 +108,13 @@ function select(i){
  showReport(page.report)
  $('downloads').replaceChildren()
  $('files').hidden=!page.links.proof
- for(const [key,label] of [['proof','Word 导入预估 ↗'],['word','带图 Word ↓'],['light','轻量可编辑稿 ↓']]){
+ for(const [key,label] of [['proof',page.links.styled?'切换秀米风格 ↗':'Word 导入预估 ↗'],['styled','秀米排版稿 ↓'],['word','带图 Word ↓'],['light','轻量可编辑稿 ↓']]){
    const link=page.links[key]
    if(!link)continue
    const a=tagged('a',label);a.href=link
    if(key==='proof'){
-     a.href+='#compare';a.target='_blank';a.rel='noopener';$('previewButton').href=a.href
-   }else a.download=page.links.project?(key==='word'?'秀米稿.docx':'秀米轻量稿.docx'):link.split('/').pop()
+     a.href+=page.links.styled?'#styled':'#compare';a.target='_blank';a.rel='noopener';$('previewButton').href=a.href
+   }else a.download=key==='styled'?'秀米排版稿.docx':page.links.project?(key==='word'?'秀米稿.docx':'秀米轻量稿.docx'):link.split('/').pop()
    $('downloads').append(a)
  }
  $('previewButton').hidden=!page.links.proof
@@ -221,10 +221,10 @@ if((project||localBook)&&location.protocol==='http:'&&location.hostname==='127.0
      const result=await response.json()
      if(!response.ok||!/^[0-9a-f]{32}$/.test(result.id)||!result.available?.includes('word'))throw Error(result.error||'未取得 Word，请检查创作中心')
      state.textContent= '已另存 '+submitted.label+'。'
-     for(const [key,title] of [['word','下载 Word'],['lite','可改标题版'],['proof','看导入预估'],['phone','新稿试读']]){
+     for(const [key,title] of [['word','下载 Word'],['styled','秀米排版稿'],['lite','可改标题版'],['proof','看导入预估'],['phone','新稿试读']]){
        if(!result.available.includes(key))continue
        const link=tagged('a',title);link.href='/out/'+result.id+'/'+key
-       if(['word','lite'].includes(key))link.download=key==='word'?'秀米带图稿.docx':'秀米轻量稿.docx'
+       if(['word','lite','styled'].includes(key))link.download=key==='styled'?'秀米排版稿.docx':key==='word'?'秀米带图稿.docx':'秀米轻量稿.docx'
        else{link.target='_blank';link.rel='noopener';if(key==='proof')link.href+='#compare'}
        state.append(link)
      }

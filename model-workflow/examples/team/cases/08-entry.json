@@ -1,0 +1,30 @@
+{
+  "id": "entry-needs-review",
+  "action": "evidence",
+  "input": {
+    "text": "活动名称：小菜园\n报名请在3月24日中午12点前打开 https://garden.example.invalid/sample ，在最后一栏勾选能参加的时段。",
+    "mode": "预告",
+    "reply": {
+      "name": [
+        1,
+        "小菜园"
+      ],
+      "detail": [
+        2,
+        3
+      ],
+      "deadline": [
+        2,
+        "3月24日中午12点前"
+      ]
+    }
+  },
+  "expect": {
+    "http": 200,
+    "fields": {
+      "review.0.kind": "entry",
+      "review.0.ref.line": 2,
+      "suggestions.0.value": "小菜园"
+    }
+  }
+}

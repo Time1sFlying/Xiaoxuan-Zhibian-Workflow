@@ -43,12 +43,19 @@ async function inspectWord(context, file, afterRead) {
       const rows = [...document.querySelector('#article').children]
       return {
         images: rows.filter(el => el.tagName === 'FIGURE').length,
-        widths: measureWidths().map(({w,height,time,signup,issues}) => ({
+        widths: measureWidths(null,true).map(({w,height,time,signup,issues}) => ({
           width:w, height, time:time==='—'?null:time, signup:signup==='—'?null:signup,
           issues:issues.map(({i,kind}) => ({block:i+1,kind}))
         }))
       }
     })
+    // Keep the original five-width comparison interface stable. Real phone presets
+    // are extra observations and never silently change the legacy width list.
+    const deviceWidths=result.widths.filter(r=>[353,414].includes(r.width))
+    if(deviceWidths.length){
+      result.widths=result.widths.filter(r=>![353,414].includes(r.width))
+      result.deviceWidths=deviceWidths
+    }
     if (afterRead) await afterRead(page, result)
     return result
   } finally {
@@ -58,7 +65,7 @@ async function inspectWord(context, file, afterRead) {
 
 async function main(args) {
   if (!args.length || args.includes('--help')) {
-    console.log('node check-word.cjs [--json] 文件.docx [目录 ...]\n离线检查每个文件的五档宽度，目录不递归。需要 playwright-core 和 Edge。')
+    console.log('node check-word.cjs [--json] 文件.docx [目录 ...]\n离线检查五档宽度，秀米排版稿另测 353 和 414。目录不递归。需要 playwright-core 和 Edge。')
     return
   }
   const files = expand(args.filter(arg => arg !== '--json'))
@@ -74,7 +81,7 @@ async function main(args) {
         results.push({file:label,...result})
         if (!args.includes('--json')) {
           console.log(label+' · '+result.images+' 图')
-          for(const r of result.widths) {
+          for(const r of result.widths.concat(result.deviceWidths||[]).sort((a,b)=>a.width-b.width)) {
             const notes=r.issues.map(i=>'第 '+i.block+' 块'+i.kind).join('、')
             console.log('  '+r.width+' px　全文 '+r.height+'　时间 '+(r.time??'—')+
               '　报名 '+(r.signup??'—')+'　'+(notes||'未发现换行或溢出问题'))

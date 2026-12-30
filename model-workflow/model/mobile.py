@@ -274,6 +274,10 @@ def write_book(dest, pages, assets):
 def write_studio(root, plan, report):
     assets = {}
     page = edition_data(root, plan, report, assets)
+    if (root/"秀米排版稿.docx").is_file():
+        page["links"].update(styled="秀米排版稿.docx",proof="Word导入预览.html",
+                             light="秀米轻量稿.docx",
+                             word="秀米带图稿.docx" if (root/"秀米带图稿.docx").is_file() else "秀米文字稿.docx")
     write_book(root/"手机试读.html", [page], assets)
 
 
@@ -294,7 +298,7 @@ def served_collection(root, ids):
         if (project["id"] != uid or "reader" not in plan
                 or checksum(plan) != read(folder/"审核.json")["layout"]["hash"]):
             raise ValueError("原稿已变动或缺少投稿格式，请选择完整的手机试读版本")
-        links = {k:"/out/"+uid+"/"+("lite" if k=="light" else k) for k in ("proof","word","light")
+        links = {k:"/out/"+uid+"/"+("lite" if k=="light" else k) for k in ("proof","word","light","styled")
                  if ("lite" if k=="light" else k) in project["available"]}
         links["project"] = uid
         label = project.get("sampleLabel") or (publication.EDITIONS[plan["edition"]][0]+" · "+plan["reader"]["name"])
@@ -312,7 +316,7 @@ def collection(folders, dest):
         plan = read(folder/"版式.json")
         report = read(folder/"投稿核对.json")
         links = {}
-        for key,name in [("word","秀米带图稿.docx"),("word","秀米文字稿.docx"),("light","秀米轻量稿.docx"),("proof","Word导入预览.html")]:
+        for key,name in [("word","秀米带图稿.docx"),("word","秀米文字稿.docx"),("light","秀米轻量稿.docx"),("proof","Word导入预览.html"),("styled","秀米排版稿.docx")]:
             if (folder/name).is_file() and folder.resolve().is_relative_to(dest.parent.resolve()):
                 links[key] = (folder/name).resolve().relative_to(dest.parent.resolve()).as_posix()
         pages.append(edition_data(folder,plan,report,assets,title,links))

@@ -4,6 +4,57 @@
 
 复制整篇稿件给模型后再让另一个模型打分，很难从最终结果里知道事实是谁改掉的。这里分两次读。先读未经拼装的模型提案，再读不同程序生成的完整推文。前者判断模型能力，后者判断用户会拿到什么。
 
+## 轮换公开策划材料
+
+在 `model-workflow` 下使用整理好的本地材料。不需要模型、密钥或浏览器。`sources.json` 是记录数组。每条要有唯一的 `id`、`title`、`school`、`kind`、`split`、相对路径 `path` 和清理后的 UTF-8 原文 `sha256`。另外保存校方出处和清理说明，便于核实。成员联系方式、活动群和策划书原件留在本地。
+
+- `kind` 区分策划书、策划案、活动方案和活动通知。通知单独作对照。`split` 可选轮换、开发、留出、多场、缺项、长文。
+- 默认每轮 4 份，跳过开发、留出和通知。固定同一来源表和每轮数量，依次增加轮次。轮次用尽时停止。想从上次接着跑，用同一份来源表，新增材料建立下一批来源表。
+- `--group review` 选除留出外的样本。`--group holdout` 只用于冻结方案后的复测。`--notices` 允许加入通知。`--report` 写入新的本地 JSON，只统计字段是否有候选和冲突提示。先核对原文再评价正确率。
+
+~~~sh
+pool=../private/research/公开策划1229
+python3 -m training.writing.plan_pool "$pool/sources.json" --round 1
+python3 -m training.writing.plan_pool "$pool/sources.json" --round 2 --report "$pool/第二轮提取.json"
+~~~
+
+## 用同一份稿比较画风和排版
+
+先按[试写接口](../../model/接口约定.md#跨模型试写与导出)确认公开事实，完成 `source=answers` 的答卷或使用 `source=rules` 的资料稿。普通预告可选 `lineStrategy=sections` 保留短稿，或 `lineStrategy=developed` 在同一次写稿里提议补充细节。需要带投稿格式并能生成排版稿。`--replay` 离线读取任务，每个活动只写一次，再从同一场景换图重排，调用完即清理临时目录。
+
+~~~sh
+pool=../private/research/公开策划1229
+python3 -m training.writing.edition_book "$pool/试读清单.json" "$pool/试读册.html" --replay
+~~~
+
+清单为 1 到 16 条记录的 JSON 数组。以下用虚构活动举例，`job` 指向清单目录内的本地试写任务。可附 `url` 指向 HTTPS 公开来源。默认画风按场景推荐，指定 `default` 时须与本次可用的 `photo`、`anime`、`illustration` 或 `graphic` 对应。
+
+~~~json
+[
+  {
+    "name": "草坪弹唱",
+    "school": "示例大学",
+    "kind": "策划书",
+    "tip": "从最后一排看向台上的吉他。",
+    "note": "需要核对观众入场时间。",
+    "job": "runs/guitar/answers-job.json"
+  }
+]
+~~~
+
+已经有多份成品时省略 `--replay`，把 `job` 换成 `"folders": {"anime": "作品一", "photo": "作品二"}`，指定 `"default": "anime"`，可选 `rules` 指向资料稿试读返回的 JSON。程序核对各画风的活动事实和正文一致，从各自的 Word 预览读取对应文件，检查推荐稿与源文件一致。换画风后仍要看实际裁切和图注。试读册内含原文和可下载的 Word，分享前确认内容与使用范围。
+
+希望读者对照写手首次建议时，在清单项显式增加 `proposal`。只放已检查可公开的字符串，必填 `title`，可选 `summary`、`body`、`poster`、`note`，每项最多 5,000 个字符。正文多段用空行隔开。省略此项时不会从答卷里自动取未采用的提案。
+
+要[比较同一篇的两个篇幅](../../model/接口约定.md#按内容分节和适度展开)，用 `--replay`，把 `job` 指向展开稿任务，清单项中另加 `"shortJob": "runs/guitar/short.json"`。两个任务的 `facts, reader, layout, theme, artStyle, decoration, voice, style` 必须相同。正文允许在原段之间增添独立文字，也可以保持原样。程序逐段核对顺序，拒绝替换、删段、重复以及改动标题、备选标题、摘要或海报文案。`shortJob` 与 `proposal` 每项只能选一种。字数含标点，跳过活动名独立行、小标题和以粗体标记开头的信息行。页面比较文案，下载的是所选画风与版式的成稿 Word。
+
+以下检查都不请求线上服务。前一条比较一组正误条件，核对有效句是否被保留、错误句是否被拦截。后一条需预装 Edge 和上述 Word 预检依赖，检查每款 Word 在各档手机宽度的加载、截断和下载，并将截图写进指定目录。条件样例参与过规则开发，统计仅供回归。
+
+~~~sh
+python3 -m training.writing.condition_trials
+node test-editions.mjs "$pool/试读册.html" "$pool/试读检查"
+~~~
+
 ## 试一篇短稿
 
 在 `model-workflow` 目录运行。以下任务使用虚构的摄影社活动。两次生成写入不同的新目录，保留原始结果。

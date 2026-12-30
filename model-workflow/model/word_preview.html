@@ -71,6 +71,14 @@ aside{position:sticky;top:calc(var(--head) + 28px);max-height:calc(100dvh - var(
 :is(#article,.widthProbe) .continued{margin-top:var(--paragraph,8px)}
 :is(#article,.widthProbe) p.quote{text-indent:2em}
 :is(#article,.widthProbe) figure{padding:10px 0}
+/* Phone preview and the authoring canvas have different import defaults. */
+:is(#article,.widthProbe)[data-flow=phone] p{text-indent:var(--first,2em)}
+:is(#article,.widthProbe)[data-flow=phone] [data-both]{text-align:justify}
+:is(#article,.widthProbe)[data-flow=phone] figure+figure{padding-top:0}
+:is(#article,.widthProbe)[data-flow=phone] img{aspect-ratio:var(--preview-ratio,auto)}
+#flowChoice,#previewIndent{max-width:100%;border:1px solid var(--line);border-radius:7px;background:white;color:inherit;padding:6px;font-size:13px}
+#flowChoice{width:100%}#deviceWidths{margin-top:6px}
+#flowIndent{display:flex;align-items:center;justify-content:space-between;margin-top:8px;font-size:13px}
 :is(#article,.widthProbe) img{display:block;height:auto;width:100%}
 #article.emphasis span{color:var(--color,inherit);font-weight:var(--bold,inherit)}
 #empty{padding:64px 10px;background:#ffffffda;border:1px dashed #a6b9d6;border-radius:15px;text-align:center}
@@ -205,6 +213,20 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
 #design .docx-ref [data-kind=paragraph] span{font-weight:var(--bold,inherit)}
 #design article[data-reader] [data-kind=rule] img{width:94%;margin:18px auto 12px}
 #paperTools{width:min(94%,var(--width));display:flex;align-items:center;gap:8px;flex-wrap:wrap;color:#47685c;font-size:12px}
+#styleTray{display:grid;gap:8px;max-width:470px;min-width:0}
+#styleTray .side-title{margin:0}
+#styleChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#styleChoices button{font-size:clamp(11px,2.65vw,12px);min-width:0;display:grid;gap:5px;padding:5px 1px 4px;white-space:nowrap;color:var(--swatch);background:#fff;border:1px solid #d5dfdc;border-radius:5px;line-height:1.4}
+#styleChoices button::before{content:"";width:44px;height:9px;display:block;margin:auto;background:linear-gradient(105deg,var(--swatch) 0 54%,var(--spot) 54% 72%,var(--paper) 72%);border-radius:1px}
+#styleChoices button[aria-pressed=true]{border-color:var(--swatch);box-shadow:inset 0 0 0 1px var(--swatch);font-weight:650}
+#styleChoices button:hover{border-color:var(--swatch)}
+#styleNote{margin:0;line-height:1.45}
+.m-article [data-component]{position:relative;line-height:0;min-width:0;padding-block:8px}
+.m-article [data-component=top],.m-article [data-component=bottom]{padding-block:6px}
+.m-article [data-component=end]{margin-top:12px}
+.m-article [data-component]+[data-kind=fact]{padding-top:3px}
+.m-article .m-facts:has([data-component]){background:none;padding:0}
+@media print{#styleTray{display:none}}
 #variants{background:#e6ede6;padding:3px;width:139px;margin:0}
 #variants.illustrated{width:100%;margin-bottom:3px}
 #variants button{font-size:12px;min-height:27px;padding:2px 6px;white-space:nowrap}
@@ -355,6 +377,9 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
         <div class="segment" role="group" aria-label="阅读宽度" id="widths">
           <button aria-pressed="false">320</button><button aria-pressed="false">360</button><button aria-pressed="false">390</button><button aria-pressed="true">415</button><button aria-pressed="false">430</button>
         </div>
+        <div class="segment" role="group" aria-label="秀米预览宽度" id="deviceWidths" hidden>
+          <button aria-pressed="false" title="小屏预览">353</button><button aria-pressed="false" title="默认预览">414</button>
+        </div>
       </section>
       <div id="tryStyles" hidden>
         <label class="side-title" for="readerChoice">参考排版<span>仅改变设计栏</span></label>
@@ -402,6 +427,13 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
         <div class="segment" role="group" aria-label="显示方式" id="modes">
           <button aria-pressed="true">导入预估</button><button aria-pressed="false">保留强调</button>
         </div>
+        <label for="flowChoice" class="side-title" style="margin:12px 0 5px">换行与缩进</label>
+        <select id="flowChoice">
+          <option value="auto">自动识别</option>
+          <option value="phone">秀米手机预览</option>
+          <option value="editor">编辑区 · 保留段内换行</option>
+        </select>
+        <label id="flowIndent" hidden>首行缩进<select id="previewIndent"><option value="2">两字</option><option value="1">一字</option><option value="0">无</option></select></label>
         <p class="hint" id="modeTip"></p>
       </section>
     </div>
@@ -430,6 +462,11 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
       <button data-view="design" aria-pressed="false">设计稿</button>
       <button data-view="both" aria-pressed="false">并排对照</button>
     </div>
+    <section id="styleTray" hidden aria-label="秀米排版稿">
+      <h2 class="side-title">秀米排版稿<span id="styleStatus"></span></h2>
+      <div id="styleChoices" role="group" aria-label="切换排版稿风格"></div>
+      <p class="hint" id="styleNote" aria-live="polite"></p>
+    </section>
     <div id="paperTools" hidden>
       <div class="segment" id="variants" role="group" aria-label="切换 Word 版本" hidden>
         <button id="orig" aria-pressed="true">原稿</button><button id="other" aria-pressed="false" hidden>另一版</button><button id="lite" aria-pressed="false">轻量稿</button>
@@ -524,6 +561,7 @@ dialog h2{font-size:17px;display:flex;justify-content:space-between;align-items:
   <div class="imageFoot"><span id="slotStats" aria-live="polite"></span><button id="packPics">下载补图包 ↓</button><button class="button primary" id="seeImages">查看预估</button></div>
 </dialog>
 <template id="designPayload">{{DESIGN_BODY}}</template>
+<script id="stylePayload" type="application/octet-stream">{{STYLES}}</script>
 <script id="coverPayload" type="application/octet-stream">{{COVER_DATA}}</script>
 <script id="otherPayload" type="application/octet-stream" data-primary="{{OTHER_STYLE}}">{{OTHER_DATA}}</script>
 <script id="litePayload" type="application/octet-stream" data-name="{{LIGHT_NAME}}">{{LIGHT_DATA}}</script>
@@ -868,13 +906,13 @@ $('readerChoice').onchange = () => {
   if (matchMedia('(max-width:720px)').matches) settings(false);
   restorePosition(pos);
 };
-function bindDesign(enabled, keep) {
+function bindDesign(enabled, keep, choice) {
   const lastView = view, lastStyle = $('readerChoice').value;
   const tpl = $('designPayload').content;
   const pics = [...article.querySelectorAll('img')];
   const lite = enabled && !$('variants').hidden && $('lite').getAttribute('aria-pressed') === 'true';
   const clone = enabled && tpl.querySelector('article') ? tpl.cloneNode(true) : null;
-  if (clone && lite) {
+  if (clone && (lite || choice)) {
     // Keep section numbers, captions and position mapping for the second file.
     // No URL or picture from the full size DOCX is reused here.
     for (const el of clone.querySelectorAll('[data-band]')) {
@@ -887,6 +925,7 @@ function bindDesign(enabled, keep) {
       el.style.textAlign = 'center';
     }
   }
+  if (clone && choice) styleDesign(clone,choice);
   const ready = clone && clone.querySelectorAll('img').length === pics.length;
   $('design').replaceChildren();
   $('viewTabs').hidden = $('tryStyles').hidden = false;
@@ -923,6 +962,7 @@ function bindDesign(enabled, keep) {
   $('lite').textContent = enabled && tpl.querySelector('[data-band]') ? '可改小标题版' : '轻量稿';
   // Solid-line dividers without an embedded PNG have no paragraph in Word.
   peers = [];
+  const extra=new Set(ready && choice ? choice.continuation || [] : []);
   for (const block of root.querySelectorAll('[data-kind]')) {
     if (block.dataset.kind === 'rule' && !block.querySelector('img') && !block.classList.contains('textMark')) {
       // A mobile rule uses this attribute for its own 1 px stroke and spacing.
@@ -933,6 +973,13 @@ function bindDesign(enabled, keep) {
     const i = peers.length;
     if (article.children[i]) article.children[i].dataset.position = block.dataset.position = i;
     peers.push(block);
+    // Two physical Word paragraphs can belong to the same design block.
+    while(extra.has(peers.length) && peers.length<article.children.length){
+      const more=article.children[peers.length];
+      more.dataset.position=i;
+      more.dataset.follow='';
+      peers.push(block);
+    }
   }
   styleProof();
   if (edition) {
@@ -989,6 +1036,7 @@ function compareHeight() {
     const rows=[];
     let images=0, blocks=0, first=null, last=null;
     for (const el of nodes) {
+      if(design && rows.at(-1)?.el===el) continue;
       const image=el.querySelector('img:not([hidden])');
       const box=(image || el).getBoundingClientRect();
       if (!box.height) {
@@ -998,7 +1046,10 @@ function compareHeight() {
           rows.push({el,image:false,box,gap:0,repeated:true});
         continue;
       }
-      rows.push({el, image:!!image, box, gap:last?box.top-last.bottom:0});
+      if(!design && el.hasAttribute('data-follow') && rows.length){
+        const prior=rows[rows.length-1];
+        prior.box={top:prior.box.top,bottom:box.bottom,height:box.bottom-prior.box.top,width:prior.box.width};
+      }else rows.push({el, image:!!image, box, gap:last?box.top-last.bottom:0});
       first=first||box; last=box;
       if (image) images+=box.height; else blocks+=box.height;
     }
@@ -1060,7 +1111,7 @@ function positions(children) {
   const top = article.getBoundingClientRect().top;
   const panel = $('landmarks');
   panel.replaceChildren();
-  for (const label of ['对象','时间','地点','报名截止','报名']) {
+  for (const label of ['活动','对象','时间','地点','报名截止','报名']) {
     const el = factRow(children,label);
     if (!el) continue;
     const offset = Math.round(el.getBoundingClientRect().top - top);
@@ -1122,10 +1173,33 @@ function singleBeforeBreak(el) {
   }
   return false;
 }
+// Test the rendered range, including clocks split across bold/plain Word runs.
+function splitClock(el) {
+  const re=/(?<!\d)(?:(?:[01]?\d|2[0-3])[:：][0-5]\d|24[:：]00)[ \u3000]*(?:[–—-]{1,2}|[~～至到])[ \u3000]*(?:(?:[01]?\d|2[0-3])[:：][0-5]\d|24[:：]00)(?!\d)/g;
+  const data=el.textContent;
+  if(!/[:：]/.test(data))return false;
+  const at=index=>{
+    for(const span of el.children){
+      const text=span.firstChild;
+      if(!text||text.nodeType!==Node.TEXT_NODE)continue;
+      if(index<text.length){
+        const range=document.createRange();
+        range.setStart(text,index);range.setEnd(text,index+1);
+        return range.getBoundingClientRect().top;
+      }
+      index-=text.length;
+    }
+  };
+  for(const m of data.matchAll(re)){
+    if(at(m.index+m[0].length-1)-at(m.index)>parseFloat(getComputedStyle(el).lineHeight)*.5)return true;
+  }
+  return false;
+}
 function lineChecks(el) {
   const issues=[];
   const lines=Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
   const heading=/^H[12]$/.test(el.tagName);
+  if (lines>1 && article.dataset.flow==='phone' && splitClock(el)) issues.push('时间范围跨行');
   if (el.tagName === 'P' && lines > 6) issues.push('超过六行的段落');
   if (heading && lines > 2) issues.push('标题超过两行');
   if (lines > 1 && singleTail(el)) issues.push(heading?'标题末行仅一字':'正文末行仅一字');
@@ -1135,11 +1209,11 @@ function lineChecks(el) {
 }
 // Resolve wraps with the same fonts, line boxes, placeholders and inline pictures.
 // This off-screen copy never changes the current width, scroll position or file.
-function measureWidths(trial) {
+function measureWidths(trial,withDevices=false) {
   const holder=node('div'), probe=article.cloneNode(!trial);
   if(trial){
     const line=trial.source.cloneNode(false);
-    line.append(node('span',trial.text));
+    line.append(node('span',article.dataset.flow==='phone'?trial.text.replace(/[\r\n]/g,''):trial.text));
     probe.append(line);
   }
   holder.className='widthMeasure';holder.inert=true;
@@ -1148,7 +1222,9 @@ function measureWidths(trial) {
   holder.append(probe);document.body.append(holder);
   try {
     const children=[...probe.children], time=factRow(children,'时间'), signup=factRow(children,'报名');
-    return [...$('widths').children].map(button=>{
+    const buttons=[...$('widths').children];
+    if(withDevices && article.dataset.flow==='phone')buttons.push(...$('deviceWidths').children);
+    return buttons.sort((a,b)=>Number(a.textContent)-Number(b.textContent)).map(button=>{
       const w=Number(button.textContent);
       probe.style.width=w+'px';
       const rect=probe.getBoundingClientRect(), issues=[];
@@ -1163,6 +1239,33 @@ function measureWidths(trial) {
     });
   } finally {holder.remove();}
 }
+// For the optional trial panel only. Measure dummy Han glyphs in the active
+// reader profile. Never mutate a Word run or propose wording for a fact.
+function phoneTailHint(source,text,sizes) {
+  if (article.dataset.flow!=='phone' || source.tagName!=='P' ||
+      !sizes.some(row=>row.issues.some(f=>f.kind==='正文末行仅一字'))) return '';
+  const original=source.textContent.trim();
+  const note='手机预览会合并段内换行。';
+  const protectedText=s=>/^(?:时间|活动|地点|报名|参与|对象|联系人|主办|协办|摄影|文案|排版|审核|责任编辑)[　：:]|[丨｜]|日期|截止|已过|延期|改期|报名|登记|提交|未注册|限报|限额|入场|免费|名额|当天|时间|地点|地址|电话|联系|不变|仅限|必须|不得|请勿|须|禁止|不能|无需|审核|考勤|资格|条件|自备|奖品|兑奖|获得|奖励|加分|扣分|安全|违规|解释权|无故|取消|仅可|方可|凭证|通知|比赛规则|[零〇一二三四五六七八九十百两]+[年月日号时点分人名元]|周[一二三四五六日天]/u.test(s);
+  if(text.length>65 || original!==text || !/^[一-鿿，。！？、；]{13,64}[。！？]$/u.test(text)
+     || source.classList.contains('quote') || protectedText(original)
+     || sizes.some(r=>r.issues.some(f=>f.kind!=='正文末行仅一字')))return note;
+  const last=text.match(/[一-鿿]+(?=[。！？]$)/u)?.[0].length || 0;
+  const limit=Math.min(6,last-4,Math.floor(text.length/5));
+  if(limit<1)return note;
+  const probe=text.replace(/[一-鿿]/gu,'字');
+  const check=s=>measureWidths({source,text:s},true);
+  const signature=rows=>JSON.stringify(rows.map(r=>[r.w,r.lines,r.issues.map(f=>f.kind)]));
+  if(signature(check(probe))!==signature(sizes))return note;
+  for(let n=1;n<=limit;n++){
+    const draft=probe.slice(0,-n-1)+probe.at(-1);
+    const tested=check(draft);
+    if(tested.length===sizes.length && tested.every((r,i)=>!r.issues.length&&r.w===sizes[i].w&&r.lines<=sizes[i].lines))
+      return '若能保留原意，可试把末尾分句缩短 '+n+' 个汉字。按当前格式和原标点估算，改后请再试排。';
+  }
+  return note;
+}
+
 // Test one tentative edit without modifying the article, its report or the download.
 function tryLine(row, trigger, source) {
   if (row.nextElementSibling?.classList.contains('trialLine')) {
@@ -1172,17 +1275,23 @@ function tryLine(row, trigger, source) {
   const hint=node('small','仅试排纯文字。复制后请在原稿中修改。'), copy=node('button','复制这句');
   panel.className='trialLine';trigger.textContent='收起';copy.className='copy';hint.className='hint';
   input.rows=3;input.setAttribute('aria-label','替换本段试排');input.value=source.textContent;
-  foot.append(hint,copy);panel.append(input,result,foot);row.after(panel);
+  const advice=node('p');advice.className='hint';advice.hidden=true;
+  foot.append(hint,copy);panel.append(input,result,advice,foot);row.after(panel);
   function check() {
     const text=input.value.trim();
     copy.textContent='复制这句'; copy.disabled=!text;
+    advice.hidden=true;advice.textContent='';
     if(!text){result.textContent='输入一段文字试排。';return;}
-    const sizes=measureWidths({source,text});
+    const sizes=measureWidths({source,text},true);
     const warnings=sizes.filter(r=>r.issues.length);
+    if(warnings.length) {
+      advice.textContent=phoneTailHint(source,text,sizes);
+      advice.hidden=!advice.textContent;
+    }
     result.classList.toggle('warn',!!warnings.length);
     result.textContent=warnings.length?warnings.map(r=>
       r.w+' px · '+r.issues.map(i=>i.kind).join('、')).join('\n'):
-      '五档均未发现排版问题。按宽度从小到大，行数为 '+sizes.map(r=>r.lines).join(' / ')+'。';
+      (sizes.length===7?'七档':'五档')+'均未发现排版问题。按宽度从小到大，行数为 '+sizes.map(r=>r.lines).join(' / ')+'。';
   }
   input.oninput=e=>{if(!e.isComposing)check();};
   input.oncompositionend=check;
@@ -1197,7 +1306,7 @@ $('scanWidths').onclick=()=>{
   const rows=$('widthRows'), list=$('widthIssues'), grouped=new Map();
   rows.replaceChildren();list.replaceChildren();
   $('widthNote').textContent='当前 Word 的导入预估，沿用所选基础格式'+
-    (simulation==='none'?'，图片正常显示。':'，包含当前缺图模拟。')+'检查长标题、长段、换行前及段末的单字和溢出。';
+    (simulation==='none'?'，图片正常显示。':'，包含当前缺图模拟。')+'检查长标题、长段、单字落行、时间范围断开和溢出。';
   function jump(row,i) {
     $('widthReport').close();settings(false);setView('word');
     $('modes').firstElementChild.click();row.button.click();
@@ -1205,7 +1314,7 @@ $('scanWidths').onclick=()=>{
     const actual=Math.round(article.getBoundingClientRect().width);
     if(actual<row.w)status('检查按 '+row.w+' px 计算，当前窗口可显示 '+actual+' px。');
   }
-  for(const row of measureWidths()){
+  for(const row of measureWidths(null,true)){
     const tr=node('tr'), lead=node('td'), choose=node('button',String(row.w));
     choose.dataset.w=row.w;choose.onclick=()=>jump(row);lead.append(choose);
     tr.append(lead,node('td',row.height),node('td',row.time),node('td',row.signup));
@@ -1232,7 +1341,7 @@ $('scanWidths').onclick=()=>{
     edit.onclick=()=>tryLine(row,edit,article.children[i]);
     row.append(btn,edit);list.append(row);
   }
-  if(!grouped.size)list.append(node('p','这五种宽度下均未发现上述排版问题。'));
+  if(!grouped.size)list.append(node('p','这'+(rows.children.length===7?'七':'五')+'种宽度下均未发现上述排版问题。'));
   $('widthReport').showModal();
 };
 function queueChecks() {
@@ -1253,7 +1362,7 @@ function queueChecks() {
     for (const el of children) {
       const text = el.textContent;
       if (el.tagName === 'FIGURE') {
-        if (/^(章节分隔|分隔线|插画题签 · .+)$/.test(el.querySelector('img').alt)) marks++;
+        if (/^(章节分隔|分隔线|信息框上沿|信息框下沿|插画题签 · .+)$/.test(el.querySelector('img').alt)) marks++;
         else art++;
         continue;
       }
@@ -1709,6 +1818,25 @@ $('saveDesign').onclick = () => exportLong(true);
   }
   modal.onclose=()=>{if(!modal.open&&source)dispose()};
 })();
+let autoPhoneFlow=false;
+function applyFlow() {
+  const usePhone=$('flowChoice').value==='auto'?autoPhoneFlow:$('flowChoice').value==='phone';
+  article.dataset.flow=usePhone?'phone':'editor';
+  $('flowChoice').options[0].textContent=autoPhoneFlow?'自动 · 秀米手机预览':'自动 · 编辑区';
+  $('deviceWidths').hidden=$('flowIndent').hidden=!usePhone;
+  $('scanWidths').textContent=usePhone?'检查 7 种宽度':'检查 5 种宽度';
+  article.style.setProperty('--first',$('previewIndent').value+'em');
+  for(const span of article.querySelectorAll('[data-soft]')) span.textContent=usePhone?'':'\n';
+  if(!usePhone && $('deviceWidths').querySelector('[aria-pressed=true]')) {
+    $('widths').querySelectorAll('button')[3].click();
+  }
+  textBoxes();
+  showMode(article.classList.contains('emphasis'));
+}
+for(const input of [$('flowChoice'),$('previewIndent')])input.onchange=()=>{
+  const pos=recordPosition();
+  applyFlow();restorePosition(pos);highlight();queueChecks();
+};
 function showMode(emphasis) {
   article.classList.toggle('emphasis',emphasis);
   $('viewTitle').textContent = view === 'design' ? '参考排版 · 仅本地试排' :
@@ -1716,7 +1844,9 @@ function showMode(emphasis) {
   $('wordView').firstElementChild.firstChild.textContent = emphasis ? 'Word 强调对照' : 'Word 导入预估';
   $('modeTip').textContent = emphasis ?
     '显示 Word 里的文字颜色和加粗，方便对照。秀米可能清除这些格式。' :
-    '秀米导入窗口提示会清除 Word 格式。此处按基础格式估算，三级标题按正文显示。图片、分隔和尾标请导入后核对。';
+    article.dataset.flow==='phone'?
+    '按六份排版稿实测估算，合并 '+article.querySelectorAll('[data-soft]').length+' 处段内换行。353 和 414 对应小屏和默认预览。标题、摘要需另填，署名可能变为正文字号。':
+    '编辑区保留 Word 段内换行。请切换到秀米手机预览检查换行、缩进和文末署名。';
 }
 function wireSegments(id, action) {
   const group = $(id);
@@ -1810,7 +1940,9 @@ function textBoxes() {
   for (const el of article.children) {
     if (el.tagName === 'FIGURE') { last=''; continue; }
     const key = /^H[12]$/.test(el.tagName) ? '' :
-      (el.style.textAlign || 'left') + (el.classList.contains('quote') ? '-quote' : '');
+      (article.dataset.flow==='phone' && el.hasAttribute('data-both') ? 'justify' : el.style.textAlign || 'left') +
+      (el.classList.contains('quote') && article.dataset.flow!=='phone' ? '-quote' : '');
+    el.classList.remove('continued');delete el.dataset.alt;
     if (key && key === last) el.classList.add('continued');
     else count++;
     last = key;
@@ -1831,7 +1963,7 @@ function bytesLabel(n) {
 }
 function pictureSlot(el, b, data, size) {
   const number = slots.length+1, img = el.querySelector('img');
-  const mark = /^(章节分隔|分隔线|插画题签 · .+)$/.test(b.alt);
+  const mark = /^(章节分隔|分隔线|信息框上沿|信息框下沿|插画题签 · .+)$/.test(b.alt);
   const check = node('input'); check.type = 'checkbox';
   const title = number + ' · ' + b.alt;
   check.setAttribute('aria-label',title+' 模拟缺图');
@@ -1916,7 +2048,66 @@ $('quickMissing').onclick=()=>changePictures(simulation==='none'?'all':'none');
 for(const b of $('photoActions').children) b.onclick=()=>changePictures(b.dataset.pick);
 
 const initial = new Set(location.hash.slice(1).split(/[+&,]/));
-function isInternal(file) {return file===sample || file===companion || file===other;}
+const styledFiles = new Map();
+function setupStyles() {
+  const source = $('stylePayload');
+  if (companion && source.textContent.startsWith('[')) {
+    for (const entry of JSON.parse(source.textContent)) {
+      // Keep the original compressed photo bytes, including user-supplied branding.
+      const parts = entry.parts.map(chunk=>Array.isArray(chunk) ?
+        companion.slice(chunk[0],chunk[1]) : from64(chunk));
+      const file = new File(parts,'秀米排版稿-'+entry.name+'.docx',{type:sample.type});
+      delete entry.parts;
+      const button = node('button',entry.name);
+      button.dataset.style = entry.key;
+      button.style.setProperty('--swatch',entry.ink);
+      button.style.setProperty('--spot',entry.accent);
+      button.style.setProperty('--paper',entry.paper);
+      button.title = entry.desc + (entry.reason?' · '+entry.reason:'');
+      button.setAttribute('aria-pressed','false');
+      button.onclick = ()=>switchVersion(file);
+      $('styleChoices').append(button);
+      styledFiles.set(file,{...entry,button});
+    }
+  }
+  source.remove();
+}
+function syncStyles(file) {
+  $('styleTray').hidden = !styledFiles.size || !isInternal(file);
+  for (const [version,style] of styledFiles) {
+    style.button.setAttribute('aria-pressed',String(file===version));
+  }
+  if ($('styleTray').hidden) return;
+  const choice=styledFiles.get(file), best=styledFiles.values().next().value;
+  $('styleStatus').textContent = choice ?
+    choice.name+' · '+(choice.reason?'推荐':'当前款') : '推荐 '+best.name;
+  $('styleNote').textContent = choice ?
+    (choice.marks.some(([,kind])=>kind==='head')?'彩色题签为图片，改字用轻量稿。':'小标题保留文字。')+
+    (choice.marks.some(([,kind])=>kind==='top')?'框内文字可改。':'正文可改。'):
+    best.reason+'。点选后预览和下载会一起切换。';
+}
+function styleDesign(clone, choice) {
+  const rows = [...clone.querySelectorAll('[data-kind]')];
+  const sheet = clone.querySelector('.m-article');
+  if (!sheet) return;
+  sheet.style.setProperty('--m-ink',choice.ink);
+  sheet.style.setProperty('--m-accent',choice.accent);
+  sheet.dataset.xiumi = choice.key;
+  for(const [index,role] of choice.marks) {
+    const row = rows[index];
+    if (!row) continue;
+    const el = node('div'), image = node('img');
+    el.dataset.kind = role==='head'?'section':'ornament';
+    el.dataset.component = role;
+    image.alt = role==='head' ? row.textContent.trim() :
+      ({top:'信息框上沿',bottom:'信息框下沿',pause:'章节分隔',end:'分隔线'})[role];
+    el.append(image);
+    if (role==='top' || role==='pause') row.before(el);
+    else if (role==='bottom') row.after(el);
+    else row.replaceWith(el);
+  }
+}
+function isInternal(file) {return file===sample || file===companion || file===other || styledFiles.has(file);}
 function syncVersion(file) {
   const paired = !!(companion || other) && isInternal(file);
   $('variants').hidden = $('variantHint').hidden = !paired;
@@ -1926,11 +2117,13 @@ function syncVersion(file) {
   for (const [id,source] of [['orig',sample],['other',other],['lite',companion]]) {
     $(id).setAttribute('aria-pressed',String(file===source));
   }
-  const label = file===companion ? '轻量稿' : file===other ? $('other').textContent :
-    file===sample ? $('orig').textContent : '原稿';
+  syncStyles(file);
+  const label = styledFiles.get(file)?.name || (file===companion ? '轻量稿' : file===other ? $('other').textContent :
+    file===sample ? $('orig').textContent : '原稿');
   $('downloadName').textContent=label;
   $('download').title='下载'+label+' Word';
-  $('variantHint').textContent = bytesLabel(file.size) + (file===companion ?
+  $('variantHint').textContent = bytesLabel(file.size) + (styledFiles.has(file) ?
+    ' · '+styledFiles.get(file).desc+'。下载当前选中的 Word。' : file===companion ?
     ' · 文字分隔可编辑。请核对实际配图。' : other ?
     ' · 两版文字相同。下载的是当前选中的 Word。' : ' · 切换到轻量稿可减少分隔图。');
 }
@@ -1953,7 +2146,8 @@ function paint(doc, file, urls, docUrl, keep, sizes) {
   const position = keep ? recordPosition() : null;
   const internal = isInternal(file);
   // The two illustrated versions share all slots. The light version has photos only.
-  const keepSlot = s=>!s.mark || !internal || (file!==companion && active?.file!==companion);
+  const keepSlot = s=>!s.mark || !internal || (file!==companion && active?.file!==companion &&
+    styledFiles.has(file)===styledFiles.has(active?.file));
   const last = keep ? slots.filter(keepSlot).map(s=>s.check.checked) : [];
   const mode = keep ? simulation : internal && initial.has('missing') ? 'all' : 'none';
   slots = []; $('slots').replaceChildren(); $('imageBox').close(); $('widthReport').close();
@@ -1966,24 +2160,29 @@ function paint(doc, file, urls, docUrl, keep, sizes) {
       const img = node('img');
       const size = sizes.get(b.path);
       img.width=size.width; img.height=size.height;
+      if (size.width>1080) img.style.setProperty('--preview-ratio','1080 / '+Math.max(1,Math.round(size.height*1080/size.width)));
       img.alt = b.alt; img.src = urls.get(b.path); el.append(img);
       pictureSlot(el,b,doc.images.get(b.path),size);
     } else {
       for (const r of b.spans) {
         const span = node('span',r.text);
+        if (r.text==='\n') span.dataset.soft='';
         if (r.color) span.style.setProperty('--color',r.color);
         if (r.bold !== undefined) span.style.setProperty('--bold',r.bold ? '650' : '400');
         el.append(span);
       }
       if (b.quote) el.classList.add('quote');
+      if (b.align==='both') el.dataset.both='';
       if (b.align === 'center' || b.align === 'right') el.style.textAlign = b.align;
-      if (b.tag.startsWith('h')) {
-        const button = node('button',b.text);
-        if (b.tag === 'h3') button.className = 'child';
-        el.id = 'section-' + nav.length;
-        button.addEventListener('click',() => go(el));
-        nav.push({el,button}); outline.append(button); choices.append(node('option',b.text));
-      }
+    }
+    const chapter=b.tag.startsWith('h')?b.text:
+      b.tag==='figure'&&b.alt.startsWith('插画题签 · ')?b.alt.slice('插画题签 · '.length):'';
+    if (chapter) {
+      const button = node('button',chapter);
+      if (b.tag === 'h3') button.className = 'child';
+      el.id = 'section-' + nav.length;
+      button.addEventListener('click',() => go(el));
+      nav.push({el,button}); outline.append(button); choices.append(node('option',chapter));
     }
     fragment.append(el);
   }
@@ -1996,8 +2195,9 @@ function paint(doc, file, urls, docUrl, keep, sizes) {
   $('proofViews').hidden = $('checks').hidden = false;
   $('paperTools').hidden = false;
   syncVersion(file);
-  bindDesign(internal, keep);
-  textBoxes();
+  bindDesign(internal, keep, styledFiles.get(file));
+  autoPhoneFlow=doc.blocks.some(b=>b.tag==='figure' && /^(?:信息框上沿|信息框下沿|插画题签 · )/.test(b.alt));
+  applyFlow();
   if (mode==='custom') slots.filter(keepSlot).forEach((s,i)=>{s.check.checked=!!last[i];});
   applyPictures(mode);
   $('stats').textContent = doc.chars + ' 字符 · ' + doc.paragraphs + ' 段 · ' + doc.photos + ' 图';
@@ -2152,7 +2352,9 @@ for(const field of formatFields){
   field.onchange=()=>{if (!field.value || !field.validity.valid) field.reportValidity();};
   field.required=true;
 }
-wireSegments('widths',b => {
+for(const id of ['widths','deviceWidths'])wireSegments(id,b => {
+  const other=id==='widths'?'deviceWidths':'widths';
+  for(const button of $(other).children)button.setAttribute('aria-pressed','false');
   const pos = recordPosition();
   document.documentElement.style.setProperty('--width', b.textContent + 'px');
   restorePosition(pos);
@@ -2215,8 +2417,11 @@ function init() {
       other=new File(parts,'秀米'+$('other').textContent+'稿.docx',{type:sample.type});
     }
     alternate.remove();
-    loadFile(companion && initial.has('lite') ? companion :
-      other && initial.has('other') ? other : sample);
+    setupStyles();
+    const style = [...styledFiles.keys()].find(file=>initial.has(styledFiles.get(file).key));
+    const chosen = style || (initial.has('styled') && styledFiles.keys().next().value);
+    loadFile(chosen || (companion && initial.has('lite') ? companion :
+      other && initial.has('other') ? other : sample));
   } catch {status('内置稿件无法读取。请拖入原始 Word 文件。',true);}
 }
 init();

@@ -23,9 +23,31 @@ class Writer(center.BaseHTTPRequestHandler):
         assert self.headers.get('Authorization')=='Bearer loopback-only'
         data=json.loads(self.rfile.read(int(self.headers['Content-Length'])))
         assert set(data)=={'model','messages'} and data['model']=='test-model'
-        assert '相机' in data['messages'][1]['content']
+        prompt=data['messages'][1]['content']
         calls.append(1)
-        message=dict(content=json.dumps(dict(question='我得自己带相机去吗？')))
+        if "已核对的固定段" in prompt and "笔记征集" in prompt:
+            assert '图文馆东厅' not in prompt and '小组邮箱' not in prompt
+            reply=dict(title="笔记征集｜翻回最有用的那页",poster="纸页边的箭头",
+                       summary="翻开笔记，看看你怎样把那道题想明白。",
+                       body=["你的笔记上，有没有反复改过的地方？","交完就能拿奖品。","@1"])
+        elif "局部返修" in prompt and "笔记征集" in prompt:
+            assert '交完就能拿奖品' not in prompt
+            reply=dict(changes=dict(p2="翻回那页笔记，沿着箭头再读下去。",title="乱改的标题"))
+        elif "人像摄影交流" in prompt:
+            if '"details"' in prompt:
+                note="人像摄影的构图里，给目光前面多留些空白。" if "违规试写" not in prompt else "人像摄影的构图课有机会获得奖品。"
+                reply=dict(title="人像摄影和构图",summary="留意画面中的光影。",theme="desk",
+                    poster="人像里的光影",body=["看看照片里的人物。","## 光落在哪里","先看照片里的光影，再看看背景。",
+                    "## 和大家交流","拍摄时遇到的难点，留到答疑时间一起聊。"],
+                    details=[dict(after="先看照片里的光影",evidence="人像摄影的构图技巧",text=note)])
+            elif '"order"' in prompt:
+                reply=dict(order=["时地","正文1","正文2","正文3","报名"])
+            else:
+                reply=dict(layout="spread")
+        else:
+            assert '相机' in prompt
+            reply=dict(question='我得自己带相机去吗？')
+        message=dict(content=json.dumps(reply))
         payload=json.dumps(dict(choices=[dict(message=message,finish_reason='stop')])).encode()
         self.send_response(200)
         self.send_header('Content-Type','application/json')
@@ -119,8 +141,153 @@ try{
  assert.equal(reflow.status(),200)
  assert.equal((await reflow.json()).copy.body,second.copy.body)
  assert.equal(await get('/test-count'),1)
+ // The same provider endpoint handles both the writing and the layout.
+ // Keep the accepted base copy when an optional detail invents a benefit.
+ const portrait={layout:'mobile',reader:'club',lineStrategy:'developed',ai:true,guided:true,localWriter:false,
+   facts:{mode:'预告',account:'摄影社',name:'人像摄影交流',date:'2032年3月19日',place:'文艺楼',
+     confirmed:true,signup:'由社员填表。',
+     detail:'活动将讲解人像摄影的构图技巧和光影运用。大家可以仔细观察照片里的人物和背景。现场还有关于拍摄难点的交流，结束前留出答疑时间。'}}
+ const extra='人像摄影的构图里，给目光前面多留些空白。'
+ const make=async style=>{
+   const result=await post('/generate',{...portrait,style})
+   assert.equal(result.status(),200)
+   return result.json()
+ }
+ const good=await make('直接说构图')
+ assert.equal(good.guidance.sections.development.added,1)
+ assert.equal(good.copy.body.split(extra).length,2)
+ const afterGood=await get('/test-count')
+ const bad=await make('违规试写')
+ assert.equal(bad.guidance.sections.development.added,0)
+ assert.equal(bad.copy.body,good.copy.body.replace('\n\n'+extra,''))
+ assert.equal(bad.copy.body.includes('获得奖品'),false)
+ assert.equal((await get('/test-count'))-afterGood,afterGood-1)
+ const restyle=await post('/reflow',{id:good.id,reader:'club',layout:'letter',theme:'keep',articleOnly:true})
+ assert.equal(restyle.status(),200)
+ const restyled=await restyle.json()
+ assert.equal(restyled.copy.body,good.copy.body)
+ assert.deepEqual(restyled.guidance.sections.development.positions,good.guidance.sections.development.positions)
+ assert.equal(good.guidance.sections.development.positions.length,1)
+ assert.equal((await get('/test-count'))-afterGood,afterGood-1)
+ const requests=await get('/test-count')
+ // Assert the selected article and its actual artwork. Network idle is
+ // unreliable when the same sandboxed iframe is selected at another width.
+ const loaded=async id=>{
+   const root='/out/'+id+'/'
+   await page.frameLocator('#article').locator('body').waitFor({state:'attached'})
+   const frame=await (await page.locator('#article').elementHandle()).contentFrame()
+   await frame.waitForURL(base+root+'article',{waitUntil:'load'})
+   await page.waitForFunction(root=>{
+     const image=document.getElementById('art')
+     return image.hidden||(image.getAttribute('src')?.startsWith(root)&&image.complete&&image.naturalWidth>0)
+   },root)
+ }
+ // Simulate a delayed history fetch after a reader has switched away from
+ // the first cached version and begun comparing the short copy.
+ await page.evaluate(cache=>{localStorage.studioHistory=JSON.stringify(cache)},[first,good])
+ let release
+ const hold=new Promise(resolve=>{release=resolve})
+ await page.route(base+'/projects',async route=>{await hold;await route.continue()},{times:1})
+ try{
+   await Promise.all([page.waitForRequest(base+'/projects'),page.goto(base+'/center.html#preview')])
+   await loaded(first.id)
+   await page.selectOption('#history',good.id)
+   await loaded(good.id)
+   await page.click('#lengthSummary')
+   await page.click('#lengthShort')
+   assert.equal(await page.locator('#history option').count(),2)
+ }finally{release()}
+ await page.locator('#history option[value="'+bad.id+'"]').waitFor({state:'attached'})
+ assert.equal(await page.inputValue('#history'),good.id)
+ assert.equal(await page.getAttribute('#lengthShort','aria-pressed'),'true')
+ assert.ok(await page.isVisible('#lengthEdit'))
+ assert.ok(!(await page.innerText('#lengthText')).includes(extra))
+ assert.ok((await page.getAttribute('#comparePhone','href')).includes(restyled.id))
+ await loaded(good.id)
+ const pick=async id=>{
+   if(await page.inputValue('#history')!==id)await page.selectOption('#history',id)
+   else if(await page.locator('#lengthPanel').evaluate(el=>el.open))await page.click('#lengthSummary')
+   await loaded(id)
+ }
+ await pick(bad.id)
+ assert.ok(await page.isHidden('#lengthPanel'))
+ for(const [id,width] of [[restyled.id,320],[good.id,1280],[good.id,390]]){
+   await page.setViewportSize({width,height:855})
+   await pick(id)
+   await page.click('#lengthSummary')
+   await page.waitForSelector('#lengthText .newParagraph')
+   assert.equal(await page.innerText('#lengthText .newParagraph'),extra)
+   assert.ok(await page.locator('#lengthPanel').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+   assert.ok(await page.locator('#lengthText').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+   if(process.env.EDITOR_SHOTS){
+     await page.locator('#lengthPanel').screenshot({path:join(process.env.EDITOR_SHOTS,'development-'+width+'.png')})
+   }
+   await page.click('#lengthShort')
+   assert.equal(await page.getAttribute('#lengthShort','aria-pressed'),'true')
+   assert.ok(!(await page.innerText('#lengthText')).includes(extra))
+   assert.ok((await page.innerText('#lengthText')).includes('由社员填表'))
+   await page.click('#lengthFull')
+   assert.equal(await page.getAttribute('#lengthFull','aria-pressed'),'true')
+   assert.ok((await page.innerText('#lengthText')).includes(extra))
+ }
+ await page.click('#lengthShort')
+ await page.click('#lengthEdit')
+ await page.waitForSelector('#repack')
+ assert.equal(await page.inputValue('#body'),bad.copy.body)
+ assert.equal(await page.inputValue('#title'),good.copy.title)
+ assert.equal(await page.inputValue('#poster'),good.copy.poster)
+ // The real review page sends the chosen text through the manual revision
+ // route only after the reviewer confirms. No network writer is needed.
+ page.once('dialog',dialog=>dialog.accept())
+ const [packed]=await Promise.all([page.waitForResponse(res=>res.url()===base+'/generate',{timeout:45000}),page.click('#repack')])
+ assert.equal(packed.status(),200)
+ await page.waitForURL(base+'/center.html#preview',{timeout:45000})
+ await page.waitForSelector('select#history',{timeout:12000})
+ const revised=(await get('/projects')).find(row=>row.provider==='人工改稿')
+ assert.equal(revised.provider,'人工改稿')
+ assert.equal(revised.copy.body,bad.copy.body)
+ assert.equal((await get('/projects')).find(row=>row.id===good.id).copy.body,good.copy.body)
+ assert.equal(await get('/test-count'),requests)
+ await loaded(revised.id)
+ const campus={...portrait,lineStrategy:'campus',facts:{...portrait.facts,name:'社团笔记征集',account:'读书社',
+    place:'图文馆东厅',signup:'把作品交到小组邮箱。',detail:'先翻一翻这学期的笔记。每份笔记至少2张，最多5张。每幅作品必须署名。现场分享完全自愿。'}}
+ const attempt=await post('/generate',campus)
+ assert.equal(attempt.status(),200)
+ const edited=await attempt.json()
+ assert.equal(await get('/test-count'),requests+2)
+ assert.equal(edited.guidance.club.verified,true)
+ assert.deepEqual(edited.guidance.club.accepted,['p2'])
+ assert.ok(edited.copy.body.includes('沿着箭头'))
+ assert.ok(edited.copy.body.includes('每份笔记至少2张，最多5张'))
+ assert.ok(!edited.copy.title.includes('乱改'))
+ assert.ok(!edited.copy.body.includes('交完就能拿奖品'))
+ const newLayout=await post('/reflow',{id:edited.id,reader:'club',layout:'letter',theme:'keep',articleOnly:true})
+ assert.equal(newLayout.status(),200)
+ assert.deepEqual((await newLayout.json()).guidance.club,edited.guidance.club)
+ assert.equal(await get('/test-count'),requests+2)
+ await page.goto(base)
+ await page.waitForSelector('#ai:enabled')
+ await page.check('#ai')
+ assert.ok(await page.isVisible('#remoteExtract'))
+ assert.equal(await page.isChecked('#remoteExtract'),false)
+ await page.check('#remoteExtract')
+ await page.fill('#source','活动名称：创意节\n工作人员分工：内部名单')
+ assert.equal(await page.isChecked('#remoteExtract'),false)
+ await page.uncheck('#ai')
+ await page.click('#useSections')
+ await page.check('#ai')
+ assert.ok(await page.isChecked('#guided'))
+ assert.equal(await page.inputValue('#shortStrategy'),'campus')
+ assert.equal(await page.isVisible('#remoteExtract'),false)
+ const [extract]=await Promise.all([page.waitForResponse(r=>r.url()===base+'/extract'),page.click('#extract')])
+ assert.equal(extract.request().postDataJSON().ai,false)
+ assert.equal((await extract.json()).name,'创意节')
+ assert.equal((await post('/extract',{text:'活动名称：午后交流',ai:true,lineStrategy:'campus'})).status(),200)
+ assert.equal(await get('/test-count'),requests+2)
+ await page.uncheck('#ai')
+ assert.equal(await page.inputValue('#shortStrategy'),'campus')
  assert.deepEqual(errors,[])
- console.log('OK · 离线试写与导出、320/390/1280 宽度、兼容接口、原稿重排')
+ console.log('OK · 离线试写与导出、320/390/1280 宽度、兼容接口、选择性展开、原稿重排')
 }finally{
  await browser?.close()
  child.kill()

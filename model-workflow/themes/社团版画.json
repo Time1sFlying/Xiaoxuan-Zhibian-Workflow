@@ -1,0 +1,518 @@
+{
+  "print_radio": {
+    "label": "寻波",
+    "alt": "从折起的地图上寻找信号源，接收机旁是一圈圈向外展开的波纹。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "0d63a1eee8e542bdf4ea4979e28c1d8d07c7dd2a04bbacc7702ec7a0e2510a90"
+  },
+  "print_circuit": {
+    "label": "硅片一角",
+    "alt": "圆形晶圆上的方格、芯片引脚和拐弯的电路线。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "2ecc3401d17eea2cf5c80621346bfc11bc7a490f8ef77f841101a76a83f27122"
+  },
+  "print_basket": {
+    "label": "擦板入网",
+    "alt": "斜线球场上，一只橙色篮球落向白色篮网。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "8122e61e5eccf56d7dbf8bfc112394015fa3fe65d62b404d0941afa7262a9517"
+  },
+  "print_badminton": {
+    "label": "落在界内",
+    "alt": "奶白的羽毛球从球拍的细线前掠过，背景是球场边线。",
+    "colors": [
+      "#123D38",
+      "#A62F1C",
+      "#FFFBE1",
+      "#FFD543",
+      "#76B680"
+    ],
+    "sha256": "8f57f1d0df2e7b85b87def61e889741454e8550860f0b7c2e4e95bde9a1e6c37"
+  },
+  "print_library": {
+    "label": "借阅处",
+    "alt": "错落的书脊围着一本斜放的书，书签从书页间探出来。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "92042b11eff79868dc028194993f0615a527a4b04b65f6dc921b47bf76b84853"
+  },
+  "print_paper": {
+    "label": "一纸花窗",
+    "alt": "镂空团花叠在折纸和剪下的小花瓣上。",
+    "colors": [
+      "#482044",
+      "#9B2842",
+      "#FFF4E2",
+      "#FFB646",
+      "#F56559"
+    ],
+    "sha256": "940c33270c3fc5c1f89469c35606aef3074326fb14c80fa1c1e5ddcb70600aec"
+  },
+  "print_joinery": {
+    "label": "木件相扣",
+    "alt": "三组错开的榫卯木条，像一幅拆解示意画。",
+    "colors": [
+      "#34224A",
+      "#AA3C24",
+      "#FFF6DF",
+      "#F1AB4D",
+      "#82B5AA"
+    ],
+    "sha256": "94ca402c89ee9e4ec129d49e3e606f4e3f0438287e55cbd28b87de1aa3d42df8"
+  },
+  "print_course": {
+    "label": "循迹",
+    "alt": "等高线之间的虚线路径连接几个圆点和一面双色标记。",
+    "colors": [
+      "#123D38",
+      "#A62F1C",
+      "#FFFBE1",
+      "#FFD543",
+      "#76B680"
+    ],
+    "sha256": "720e5267aed9b0e6a31d038f30cb3622abc4db913fc458eadcedb593329377cf"
+  },
+  "print_river": {
+    "label": "劈开波纹",
+    "alt": "一道长舟的剪影掠过层叠的波峰，前方有低悬的太阳。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "e48b7842cf949ed33c2c398484eadb9b06f55d74cfc3f5b793d7ee4ad7c8159c"
+  },
+  "print_calendar": {
+    "label": "另约一天",
+    "alt": "两页无字日历与转向的箭头，表示安排有变。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "2e50a7278dfc8b837faa29e04d431a5e6b26ca46a03818803416fb1c3bdd73cf"
+  },
+  "print_crew": {
+    "label": "值班证",
+    "alt": "彩色证件挂绳、星形徽章和整齐的排班色块。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "c01cb6a4e889c1db806c9ad7e0fe1e06bdaa174cce6948c802463eb64ca961cd"
+  },
+  "print_wheel": {
+    "label": "车铃响了",
+    "alt": "自行车轮辐、车架与一把扳手组成的平面图形。",
+    "colors": [
+      "#123D38",
+      "#A62F1C",
+      "#FFFBE1",
+      "#FFD543",
+      "#76B680"
+    ],
+    "sha256": "6ac28f50d6fe3b047a819c196937b239da882cbcac27e48d9e9601756ae55158"
+  },
+  "print_fair": {
+    "label": "开摊啦",
+    "alt": "条纹遮阳棚、两面小旗和三种颜色的摊位。",
+    "colors": [
+      "#482044",
+      "#9B2842",
+      "#FFF4E2",
+      "#FFB646",
+      "#F56559"
+    ],
+    "sha256": "3dd13dfa43df6f7d62241d0ad7d9b2c269f913ecddfa9b67163a4931e991d196"
+  },
+  "print_vinyl": {
+    "label": "留声",
+    "alt": "唱片转过几道彩色音轨，唱臂从画面右上方落下。",
+    "colors": [
+      "#34224A",
+      "#AA3C24",
+      "#FFF6DF",
+      "#F1AB4D",
+      "#82B5AA"
+    ],
+    "sha256": "3fbb2c587357c5d43ccbac7aa3d97bd05a925bb757b4acc59f550c0604956ed3"
+  },
+  "print_talk": {
+    "label": "话筒递过来",
+    "alt": "两只对话气泡中间是一支带支架的麦克风。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "978cc0c8df61f76d468ce13d6f4e10f7c59322c1e2793d172d82966866a3dd88"
+  },
+  "print_draft": {
+    "label": "交稿日",
+    "alt": "铺开的稿纸、大号钢笔尖和一段延伸的墨线。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "5956118526f473acf746383828f5bdba457739aeb5b6f5c08cd7a7a9c38c0baf"
+  },
+  "print_quiz": {
+    "label": "翻开题册",
+    "alt": "一摞标着空方框的答题纸，铅笔指向待选的一行。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "6e70d38e1e81cd29f179ec0c2383f97da05ad5e97e7b4ca82d30c30633d911e6"
+  },
+  "print_binding": {
+    "label": "翻过一页",
+    "alt": "四眼线装书摊开，卷起的书页上有一轮红日、山峦和飞鸟。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "08870e1bb2d7b896b3b6cdd9d4d9a07f2a41e75549862e923014b67343d53b52"
+  },
+  "print_rubbing": {
+    "label": "一刷双鱼",
+    "alt": "纸从木版上揭起，朱红与青色的两尾鱼相对，棕刷停在版边。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "7b6ccd34a7260e24db13e6e8b7b0591c5b1b888c2344b224a30f77e85c9f569d"
+  },
+  "print_seal": {
+    "label": "月下肖形印",
+    "alt": "玉色印石系着一绺红穗，纸上的朱印里，白兔从月下跃过。",
+    "colors": [
+      "#34224A",
+      "#AA3C24",
+      "#FFF6DF",
+      "#F1AB4D",
+      "#82B5AA"
+    ],
+    "sha256": "044f52cba1d483bac77897d47e1d1a6eec17e7e5a3369cf17b99b2c5bfb1d045"
+  },
+  "print_seeds": {
+    "label": "盲盒发芽了",
+    "alt": "两对香草叶从盒口探出来，透过圆窗能看见种子和细根。",
+    "colors": [
+      "#123D38",
+      "#A62F1C",
+      "#FFFBE1",
+      "#FFD543",
+      "#76B680"
+    ],
+    "sha256": "56589714fc16f0c0f78372caab9d1c54e9d0dcac067d6b12298f6565d067b112"
+  },
+  "print_classical": {
+    "label": "弓弦之间",
+    "alt": "琴弓擦过四根弦，琴身两边的音孔和一层层弧线相互呼应。",
+    "colors": [
+      "#482044",
+      "#9B2842",
+      "#FFF4E2",
+      "#FFB646",
+      "#F56559"
+    ],
+    "sha256": "aa617b6e59a88f511a786127bf594d64e2705198b7dca4a588be2445d05a07e3"
+  },
+  "print_board": {
+    "label": "跃马",
+    "alt": "蓝色棋盘上，白马隔着斜格与朱红色的车对峙。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "2e512b83480e2683ca7abdbf383a40f34eac05729235e209ce12f6c3fce006f2"
+  },
+  "print_taichi": {
+    "label": "扇随身转",
+    "alt": "练习者弓步推掌，朱红折扇在身后铺开，远山间横着一缕云。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "9bd74bacc0457318fbe9f08a83684eee7f7dab4d162c68b381d5baf07a8c5543"
+  },
+  "print_charity": {
+    "label": "把零钱投进来",
+    "alt": "系着吊牌的布熊坐在旧书上，一只手将义卖所得投入透明的钱箱。",
+    "colors": [
+      "#34224A",
+      "#AA3C24",
+      "#FFF6DF",
+      "#F1AB4D",
+      "#82B5AA"
+    ],
+    "sha256": "ca0f3116298151f3247ae84af062640cebdbbbefed6b83751cf212120f6e936b"
+  },
+  "print_choir": {
+    "label": "同一口气",
+    "alt": "三位合唱者捧着翻开的谱夹，抬头唱向同一侧。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "fd4486619529f2397aeba6637d4f4a6f6d193156ad10c83732ca998f86886f0d"
+  },
+  "print_immersive": {
+    "label": "伸手入境",
+    "alt": "戴着头显的体验者举起环形手柄，几枚彩色方块悬在透视网格上方。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "1bcfee375b5aee7730aa5f40f75f2c280e6a31349c65e011ebd4ef4ac329db09"
+  },
+  "print_broadcast": {
+    "label": "调到这一台",
+    "alt": "黄昏里的半导体收音机，频率指针停在长长的刻度中间。",
+    "colors": [
+      "#482044",
+      "#9B2842",
+      "#FFF4E2",
+      "#FFB646",
+      "#F56559"
+    ],
+    "sha256": "3d1e3c9a586dfda3d5cebde59a1931d833d8eda33f2491ec2148f92698838fa2"
+  },
+  "print_bookshow": {
+    "label": "翻到山水那页",
+    "alt": "打开的书页上，河道绕过层山，窄窄的红书签从装订线间垂下。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "561427799420d0dac3eb19afbc48cf7f8585632e2c3b348625fb02118ba380e8"
+  },
+  "print_dyebath": {
+    "label": "蓝布晾起来",
+    "alt": "绳上晾着两块靛蓝布，露出折染的菱形纹和一圈圈花纹。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "a57cb0ad5e181401bfc4016052e6a7bb9de4fc6771ef3b19325b28594e3898f3"
+  },
+  "print_go": {
+    "label": "下一手",
+    "alt": "斜放的木棋盘上，黑子沿对角线连成一排，两端各有一枚白子。",
+    "colors": [
+      "#34224A",
+      "#AA3C24",
+      "#FFF6DF",
+      "#F1AB4D",
+      "#82B5AA"
+    ],
+    "sha256": "76f35e464df5b6c005442c1a73913ed208eda996956cfc64f1e5df92ace70b56"
+  },
+  "print_fieldrec": {
+    "label": "收进一声鸟鸣",
+    "alt": "树下，一只手把双麦克风录音机举向枝头的小鸟，屏幕上跳着声波。",
+    "colors": [
+      "#123D38",
+      "#A62F1C",
+      "#FFFBE1",
+      "#FFD543",
+      "#76B680"
+    ],
+    "sha256": "27d6c09af7540713b696817876c1b86da0b6a8045c30d3a9767cc7eb9b4c910c"
+  },
+  "print_starchart": {
+    "label": "转动星盘",
+    "alt": "桌上摊着一张活动星图，椭圆窗口里标出星座连线，旁边放着铅笔和练习本。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "9805c5653c2bd922d6b4f958af78e084c09e73ad127c4f2b9e28ec9dce43a2e7"
+  },
+  "print_noodles": {
+    "label": "拌开热面",
+    "alt": "双筷挑起一小束面条，青葱落在面碗里，旁边的油碟映着一轮暖光。",
+    "colors": [
+      "#482044",
+      "#9B2842",
+      "#FFF4E2",
+      "#FFB646",
+      "#F56559"
+    ],
+    "sha256": "97949006722b9af5bf3cd1e29cbae661f32b41f3966f6290a74c0d9dab328402"
+  },
+  "print_volley": {
+    "label": "网上方",
+    "alt": "一只黄蓝排球划过球网的白边，两只手在网前伸向球的落点。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "09640a0342d3c1f0866ca07e92331b4152088617b5fe6958885563306d00b8d7"
+  },
+  "print_stamps": {
+    "label": "又盖上一枚",
+    "alt": "游园会的彩旗下，圆章刚刚抬起，打卡券上的小熊、小猫和兔子排成一列。",
+    "colors": [
+      "#123D38",
+      "#A62F1C",
+      "#FFFBE1",
+      "#FFD543",
+      "#76B680"
+    ],
+    "sha256": "48e733b396f15a12d729b0f5fb0bf5849ce3288fc293fd41a58ecff1066a84c9"
+  },
+  "print_singer": {
+    "label": "开唱前一秒",
+    "alt": "追光灯扫过空舞台，银色麦克风的网罩上闪着一束亮光，话筒线在台前绕出弧线。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "28867f99a23dd3854fb1215ce6ff3f34bbd8ebe3ae349bdbd456bbc32948ef29"
+  },
+  "print_paperdoor": {
+    "label": "拉开小门",
+    "alt": "卡纸拱门向左打开，小猫把两只前爪搭在门槛上。右侧露出一截拉条，旁边搁着剪刀。",
+    "colors": [
+      "#1D2859",
+      "#95365E",
+      "#FCF4DD",
+      "#FFC759",
+      "#8E93F0"
+    ],
+    "sha256": "3f36dad2ecd32481caaab2efc420f9d802801a4a82cbb022c1009ebce71e8d4a"
+  },
+  "print_dialect": {
+    "label": "买把小葱",
+    "alt": "条纹菜棚下，一只手举起画着整把小葱的卡片。番茄和青菜之间浮着两个无字对话泡泡。",
+    "colors": [
+      "#123D38",
+      "#A62F1C",
+      "#FFFBE1",
+      "#FFD543",
+      "#76B680"
+    ],
+    "sha256": "2076d4acd9fb4c86f6e33403951ea517313897b9ebd6f1dc6379adee525d6594"
+  },
+  "print_foley": {
+    "label": "指尖下的雨",
+    "alt": "手指轻敲红黄相间的伞面，悬在一旁的录音话筒收下雨点般的声响。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "42b477e975b783917fa41a0680a2ba633014664ae6e40cc6bcc5d9215ea048d9"
+  },
+  "print_shadow": {
+    "label": "影子碰面了",
+    "alt": "黄昏的回廊里，人影的指尖与树影的叶尖在地砖上相接，取景框和相机背屏把这一刻框了起来。",
+    "colors": [
+      "#482044",
+      "#9B2842",
+      "#FFF4E2",
+      "#FFB646",
+      "#F56559"
+    ],
+    "sha256": "987346405ea94b48f2f8166ed324612b04b92ea78ebd3fea5b9036f2014bf9ae"
+  },
+  "print_busgame": {
+    "label": "下一站换乘",
+    "alt": "公交线路在桌游地图上交会，红色小巴停在两枚棋子之间，桌边叠着两张打孔车票。",
+    "colors": [
+      "#102C5E",
+      "#AC321B",
+      "#FFFADD",
+      "#FF9B33",
+      "#49AACD"
+    ],
+    "sha256": "3a3203092d0b9768dc3cce2a112ff856703b0e4d5fbce99b2b60a95da9a757a5"
+  },
+  "print_steambun": {
+    "label": "压出一朵花",
+    "alt": "竹蒸屉里的花卷层层翻开，一双筷子压在面卷中央，葱花点在褶里。",
+    "colors": [
+      "#113D45",
+      "#A43928",
+      "#FFF8DE",
+      "#FFA02A",
+      "#5FB39B"
+    ],
+    "sha256": "aacc5e1879757ec3bbd1b8f854c9dcb0a91e17d2ae41b721d250d61935016dfc"
+  }
+}

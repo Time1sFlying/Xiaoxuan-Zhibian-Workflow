@@ -156,6 +156,13 @@ def activity_issue(text, proof):
     return ""
 
 
+_FOCUS_OBJECT=r"(?:人物|主角|背景|前景|构图|颜色|线条|色彩|光影|明暗|表情|光线|光)"
+_FOCUS_CHOICE=re.compile(
+    rf"^(?:(?:看(?:电影|影片|照片|画面)|观影)时[，,])?(?:你|大家)?(?:会|先会)?先(?:看到|注意到|留意|看)"
+    rf"{_FOCUS_OBJECT}[，,]?还是(?:先)?(?:看到|注意到|留意|看)?"
+    rf"(?:(?:照|落|打)在(?:人物|主角|脸上|人物身上|主角身上|画面|背景)的)?{_FOCUS_OBJECT}[呢吗]?[？?]$")
+
+
 def changes_choice(line, source):
     """Screen a new claim, including one smuggled into a question."""
     if not isinstance(line,str) or not line:
@@ -167,7 +174,9 @@ def changes_choice(line, source):
     # This is deliberately conservative. Individual steps occurring in
     # evidence do not establish that a participant can choose between them.
     if (re.search(r"二选一|二者择一|或[是者]|.+还是(?!一样|原来|同一|那个|这个|那种|这种)",text)
-            and not re.search(r"或|还是|二选一|任选|择一",proof)):
+            and not re.search(r"或|还是|二选一|任选|择一",proof)
+            # A visual preference is not a choice of activity or permission.
+            and not (_FOCUS_CHOICE.fullmatch(text) and re.search(r"影片|电影|观影|照片|画面",proof))):
         return "材料未写明二选一，保留前后步骤和分工"
     if re.search(r"(?:留给|送给|写给|给|请|邀|交给)(?:哪一?位|谁)",text) and not re.search(
             r"自己(?:选|定)|自由选择|给谁|收件人自定|任选|选一位|挑一位|任一位",proof):

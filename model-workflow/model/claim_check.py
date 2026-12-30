@@ -51,9 +51,96 @@ def measure_issue(text,source):
     return not written.issubset(known)
 
 
-def _quantity(line,source):
+def _reference(line, hit, source):
+    """A pronoun or an idiom in optional prose need not state a schedule or quota.
+
+    Match only the classifier in context. Any other count in the same sentence
+    is still checked. Keep captions and factual fields on the stricter path.
+    """
+    before, after=line[:hit.start()],line[hit.end():]
+    if hit[0]=="半天":
+        # A colloquial mental pause. Timetables, deadlines and work shifts do
+        # not qualify, including phrases such as "只给半天" and "耗时半天".
+        return bool(re.search(r"(?:想|琢磨|猜|犹豫|寻思|回想)了$",before)
+                    and re.match(r"还?没|也没|才(?:想|猜|明白|记起)",after))
+    if hit[0]=="一项":
+        return bool(re.search(r"选项|单选|多选|答题|试题",source)
+                    and re.search(r"(?:犹豫|拿不准|迟疑|没看懂|没想通|不确定)[^，。！？]{0,6}的[这那]$",before)
+                    and re.match(r"[，。！？]",after))
+    if hit[0]=="一部":
+        # “同一部电影，大家记住的…” refers back to a viewing. It does not
+        # authorise “加映一部” or “每组需交同一部作品”.
+        return bool(re.search(r"电影|影片|观影|放映",source)
+                    and re.search(r"(?:^|[，。！？])(?:看过|看完|聊起|说起)?同$",before)
+                    and re.match(r"(?:电影|影片|片子)[，。]",after))
+    return False
+
+
+# A remembered page or a line of dialogue does not state the size of a
+# submission. A second quantity in the same line must still be verified.
+_COUNT_CONTEXT=re.compile(
+    r"每[人组位队]|只[能限许收可需]|限[定于交收]|至少|至多|最多|最少|必[须备]|还需|不得|不少于|不超|"
+    r"上交|提交|领取|兑换|另附|打印|寄送|赠送|需[要交]|报名|名额|发[放给]|上传|投稿|"
+    r"要求|合计|总[计共]|须|补交|资格|作为|奖励|加分|扣分|付费|免费|独享|限时|请[交带写]|[0-9]")
+
+
+def prose_reference(line,hit,source):
+    before,after=line[:hit.start()],line[hit.end():]
+    if _COUNT_CONTEXT.search(line.replace("舍不得","舍得")):
+        return False
+    phrase=hit[0]
+    # Demonstrative or topical use of 一, as in “翻开一本书”. Requiring
+    # both the noun and its source keeps this from authorising new supplies,
+    # limits, prizes, compulsory submissions or an extra performance.
+    objects={"一本":("书","笔记本","画册"),"一块":("牛仔布","布料","旧布","木头"),
+             "一幅":("漫画","插画","画作"),"一份":("手稿","书单","提案"),
+             "一个":("想法","问题","细节","片段","动作","选择","念头"),
+             "一处":("秋景","风景","细节","笔记","转角"),"一首":("民谣","歌","曲子","诗")}
+    if (phrase in objects and
+            not re.search(r"交给|带[去来走]|须带|在场|现场|每|只|各|应当|必备|收集|参加|要求|提交|出示|分享|展示|发给|配发|购买|自备|自带|免费|材料|新增|加映|额外|加演|演出",line)
+            and re.search(r"(?:^|[，。！？｜]|手里|手里的|手上|心里|眼前|从|是|把|翻开|打开|捧起|翻出|想起|挑|读|选|这|那|哪|留意|表达|说起)$",before)
+            and any(after.startswith(noun) and noun in source for noun in objects[phrase])):
+        return True
+    if phrase=="一块" and re.search(r"布料|牛仔布|布片|布块",source):
+        return bool(before.endswith("哪") and re.match(r"想|可以|适合|最|还|要|是",after))
+    if phrase=="一种" and "表达" in source and after.startswith("表达方式"):
+        return bool(before.endswith(("你","是","了","也有")))
+    if phrase=="一页" and re.search(r"笔记|读书|书页|书本|画册|相册",source):
+        return bool(re.search("^$|哪$|那$|这$|翻[回到][^，。]{0,12}$|有没有$",before)
+                    and re.match(r"笔记|[，。？！]|帮|还|让|最|留|也|记|想|$|不算",after))
+    if phrase=="一处" and re.search(r"笔记|书页|照片|构图|作品|文稿|演讲|剪裁|拼贴|书籍|荐书|读书",source):
+        return bool(re.search(r"(?:哪|这|那)$",before) and
+                    re.match(r"(?:改|留|画|标|圈|写|看|打动|细节|想剪|舍不得|[，。？])",after))
+    if phrase=="一句":
+        return bool((re.search(r"演讲|说出|台词|提案|分享|朗读|朗诵|表达|对话|交谈|口头禅|讲述",source)
+                    and re.match(r"话|建议|台词|开场白|“|[，。？！]|$|想|最",after))
+                    and re.search(r"(?:^|[，。！？｜]|这|那|哪|下|从|的|说到|写下|先想)$",before))
+    if phrase=="一遍":
+        return bool(re.search(r"朗读|朗诵|歌曲|演讲|念|演奏|读书|阅读",source) and
+                    re.search(r"(?:自己|不妨|试着|给自己|再)(?:读|听|看|念)$",before)
+                    and re.match(r"[，。？！]|$",after))
+    if phrase=="一份":
+        return bool(re.match(r"(?:提案|建议|笔记)(?:怎么|如何|怎样|里|背后)",after)
+                    and after[:2] in source)
+    if phrase=="一个":
+        if re.search(r"电影|观影|影片|构图|肖像|照片",source) and ("镜头" not in after or "镜头" in source):
+            return bool((re.search(r"同$",before) and re.match(r"人[，。]",after))
+                        or (re.search(r"的$|挑$|想起$|另$|记得$|从$",before)
+                            and re.match(r"(?:还?记得的)?(?:镜头|细节|画面)(?:[，。？！]|聊|说|在|让|$)",after)))
+    return False
+
+
+def _quantity(line,source,*,descriptive=False):
     for hit in _QTY.finditer(line):
         phrase=hit[0]
+        if prose_reference(line,hit,source) or descriptive and _reference(line,hit,source):
+            continue
+        # A discussion can start with a shot without specifying how many
+        # films will screen, how much equipment is provided or what to turn in.
+        if (phrase=="一个" and re.search(r"影片|电影|观影",source) and "镜头" in source
+                and re.search(r"(?:^|[，。！？])从$",line[:hit.start()])
+                and re.match(r"镜头(?:聊|说|谈|讲)起(?:[，。！？]|$)",line[hit.end():])):
+            continue
         # A numeral followed by 一起、一面…一面… or a name is not in
         # itself a safe data point. Decline the edit on ambiguous cases.
         if not re.search(r"(?<![一二三四五六七八九十百千两\d])"+re.escape(phrase),source):
@@ -206,7 +293,7 @@ def _message_object(text,source):
     return False
 
 
-def issue(text,public):
+def issue(text,public,*,descriptive=False):
     """Supply public actions only. Activity names are not places or instructions."""
     text=re.sub(r"[\s*]","",text)
     source=re.sub(r"[ \t　*]","",public)
@@ -216,7 +303,7 @@ def issue(text,public):
         return "票务或办理要求缺少原文依据"
     if measure_issue(text,source):
         return "时长、距离或比较关系缺少依据"
-    if _quantity(text,source):
+    if _quantity(text,source,descriptive=descriptive):
         return "数量和对象没有同时出现"
     for value in (text,*re.split(r"[。！？；\n]",text)):
         if _cut_constraint(value.rstrip("。！？"),source):

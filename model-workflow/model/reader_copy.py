@@ -139,6 +139,8 @@ def score(row, mode):
         return 0
     if mode == "通知":
         return 8 if _CHANGE.search(row) else 0
+    if editorial.generic_aim(row) and re.match(r"^(?:(?:大家|同学们|现场|活动|彼此)(?:还|更)?(?:可|能|将|会)?|共同|本次活动旨在|旨在)(?:传递|结识|增进|收获|营造|提升|开阔|丰富)",row):
+        return 0
     task = row.split("，并在活动结束时")[0]
     if _LOGISTICS.search(task) or editorial.LIMIT.search(row) or not _ACTION.search(task):
         return 0
@@ -283,6 +285,10 @@ def package(result, f, decision, has_lead, *, rows=(), fixed=False):
     if name.endswith(mode) and result["title"] == mode+"｜"+name:
         result["title"] = name
     phrase = decision["headline"]
+    subject,agenda=reader_caption.briefing(f,rows) if not fixed else ("","")
+    if (subject and not has_lead and not decision["line"] and agenda[:-1] in result["body"]
+            and (result.get("summary") in (f["name"],rows[0]) or editorial.generic_aim(result.get("summary","")))):
+        result["summary"]=agenda
     clue,why = (reader_caption.verbatim(f,rows) if fixed else
                 reader_caption.source(f,rows,decision["line"],decision["watch"]) if rows else ("",""))
     pair = reader_caption.twin_groups(f,rows) if rows and not fixed else None
@@ -290,6 +296,8 @@ def package(result, f, decision, has_lead, *, rows=(), fixed=False):
     measured=phrase and re.search(r"\d+\s*(?:秒|分|米|字|页|张|幅|行|段|个|支)",phrase)
     if alternate and ((not clue and not measured) or re.search("进行|自行|参与者|参加者|本次活动",clue)):
         clue,why=alternate,explain
+    if subject and (not clue or editorial.generic_aim(clue)) and subject in result["body"]:
+        clue,why=subject,"保留材料里讲解的具体内容"
     if not has_lead and not f.get("past_event"):
         if not fixed:
             # The shortened lead must be in this particular assembled body.

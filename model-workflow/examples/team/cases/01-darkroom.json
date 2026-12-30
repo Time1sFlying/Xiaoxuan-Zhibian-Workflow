@@ -1,0 +1,32 @@
+{
+  "id": "darkroom-preview",
+  "action": "preview",
+  "input": {
+    "source": "rules",
+    "lineStrategy": "campus",
+    "stylePack": "darkroom",
+    "facts": {
+      "mode": "预告",
+      "account": "远星摄影社",
+      "name": "暗房试印体验",
+      "date": "4月19日 14:00—15:30",
+      "place": "松影楼暗房",
+      "signup": "请在社团群里填写报名表。",
+      "detail": "同学们把底片放在相纸上，看照片慢慢显影。\n相机由社团提供，不用自己带。\n内部安排：后勤提前搬运展架。",
+      "confirmed": true,
+      "demo": true
+    }
+  },
+  "expect": {
+    "http": 200,
+    "state": "ready",
+    "fields": {
+      "stylePack.id": "darkroom",
+      "source": "rules",
+      "answered": 0,
+      "errors": []
+    },
+    "contains": ["相机由社团提供", "松影楼暗房", "填写报名表"],
+    "excludes": ["内部安排", "搬运展架"]
+  }
+}

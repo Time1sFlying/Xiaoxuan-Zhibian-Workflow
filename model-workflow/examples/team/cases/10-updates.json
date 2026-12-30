@@ -1,0 +1,34 @@
+{
+  "id": "updates-preview",
+  "action": "preview",
+  "input": {
+    "facts": {
+      "mode": "通知",
+      "account": "远星社",
+      "name": "暗房开放时间调整",
+      "date": "4月21日 16:00—17:00",
+      "place": "松影楼暗房",
+      "detail": "原定于4月21日14:00开始的试印调整至当日16:00，地点不变。请已登记的同学按新时间到场。",
+      "confirmed": true,
+      "demo": true
+    },
+    "source": "rules",
+    "stylePack": "updates"
+  },
+  "expect": {
+    "http": 200,
+    "state": "ready",
+    "fields": {
+      "stylePack.id": "updates"
+    },
+    "contains": [
+      "14:00",
+      "16:00",
+      "地点不变"
+    ],
+    "excludes": [
+      "地点改为",
+      "取消活动"
+    ]
+  }
+}

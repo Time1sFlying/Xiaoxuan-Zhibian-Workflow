@@ -14,7 +14,7 @@ LIGHT_WORD = "秀米轻量稿.docx"
 MAX_BYTES = 50 * 1024 * 1024
 MAX_COMPANION_BYTES = 8 * 1024 * 1024
 SLOTS = ("{{DOCX_NAME}}", "{{DOCX_DATA}}", "{{LIGHT_NAME}}", "{{LIGHT_DATA}}",
-         "{{OTHER_STYLE}}", "{{OTHER_DATA}}", "{{COVER_DATA}}", "{{DESIGN_BODY}}")
+         "{{OTHER_STYLE}}", "{{OTHER_DATA}}", "{{COVER_DATA}}", "{{DESIGN_BODY}}", "{{STYLES}}")
 
 
 def template():
@@ -90,7 +90,20 @@ def _other_payload(primary, alternate):
     return json.dumps(chunks, separators=(",", ":"))
 
 
-def write_preview(word, dest, *, cover=None, plan=None, light=None, other=None):
+def _style_payload(light_data, styles):
+    """Each file reuses the same compact photographs. No arbitrary markup."""
+    if not styles or not light_data:
+        return ""
+    packed = []
+    for style in styles:
+        item = {k: style[k] for k in ("key", "name", "desc", "ink", "accent", "paper", "reason", "marks")}
+        item["continuation"] = style.get("continuation", [])
+        item["parts"] = json.loads(_other_payload(light_data, style["data"]))
+        packed.append(item)
+    return json.dumps(packed, separators=(",", ":")).replace("<", "\\u003c")
+
+
+def write_preview(word, dest, *, cover=None, plan=None, light=None, other=None, styles=None):
     word, dest = Path(word), Path(dest)
     if dest.suffix.lower() != ".html":
         raise ValueError("输出文件应为 .html")
@@ -104,6 +117,7 @@ def write_preview(word, dest, *, cover=None, plan=None, light=None, other=None):
         raise ValueError("分节对照需要配套的版式")
     page = template().replace("{{OTHER_STYLE}}", style if style in ("scene", "slim") else "")
     page = page.replace("{{OTHER_DATA}}", _other_payload(data, other_data))
+    page = page.replace("{{STYLES}}", _style_payload(light_data, styles))
     cover_data = ""
     if cover:
         cover = Path(cover)

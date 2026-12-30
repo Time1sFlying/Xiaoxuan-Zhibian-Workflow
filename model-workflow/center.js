@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id)
-const fields=['name','account','date','place','signup','detail','audience','deadline']
+const fields=['name','account','date','place','signup','detail','audience','deadline','relatedClub']
 let creditCheck=false,sourceDemo=false
 const store=JSON.parse(localStorage.studioHistory||'[]')
 let theme='auto', image='', current, busy=false
-let destinations=null,voicePanel=null
+let destinations=null,voicePanel=null,sourceReader=null
 function message(s){$('message').hidden=!s;$('message').textContent=s}
 async function run(action,status){
  if(busy)return
@@ -11,8 +11,8 @@ async function run(action,status){
  try{await action();message('')}catch(e){message(e.message)}
  finally{busy=false;document.querySelector('main').inert=false}
 }
-async function post(url,data){
- const r=await fetch(url,{method:'POST',body:data instanceof File?data:JSON.stringify(data)})
+async function post(url,data,options){
+ const r=await fetch(url,{...options,method:'POST',body:data instanceof File?data:JSON.stringify(data)})
  const result=await r.json()
  if(!r.ok)throw Error(result.error||'本机服务异常')
  return result
@@ -43,30 +43,68 @@ function update(){
  const focusOption=strategy.querySelector('[value="focus"]')
  focusOption.hidden=focusOption.disabled=offline
  strategy.querySelector('[value="joint"]').textContent=offline?'按资料编排':'逐句试写，兼顾海报'
- if($('shortOption').hidden||(offline&&strategy.value==='focus'))strategy.value='joint'
+ for(const entry of strategy.querySelectorAll('[value="sections"],[value="developed"]')){
+   entry.hidden=entry.disabled=$('mode').value!=='预告'||$('lineEditing').checked
+ }
+ const campus=strategy.querySelector('[value="campus"]')
+ campus.disabled=campus.hidden=$('lineEditing').checked
+ if($('shortOption').hidden||strategy.selectedOptions[0]?.disabled)strategy.value='joint'
+ $('sectionPreset').hidden=!!(local&&hasLines&&!on)
+ const applied=canChoose&&!$('shortOption').hidden&&strategy.value==='campus'
+ $('remoteExtractOption').hidden=!on||applied
+ if($('remoteExtractOption').hidden)$('remoteExtract').checked=false
+ $('sourceHelp').textContent=applied?'社团写稿在本机提取，接口只参与公开内容写作。':'默认在本机提取，选中原文可单独填入一栏。'
+ $('useSections').textContent=applied?'已启用社团写稿':'套用社团写稿设置'
+ $('useSections').disabled=!!applied
+ $('presetHint').textContent=(applied?'分步复核已开启。':'按稿型写作，单独核对参加条件，保留已选版式与主图。')+
+   (on?'生成时使用已选写作接口，可能产生费用。':'按本机规则整理原文，不会自动开通写作或绘图接口。')
  const scene=strategy.value==='scene'
- $('shortHint').textContent=scene?
+ $('shortHint').textContent=applied?(offline?
+   '本机先排原文。点「先试文案」可逐步交给 Codex 写稿和修订。':
+   '按比赛、招新、回顾等场景写正文。保留原文中的规则，问题句最多返修一次。专用工作坊沿用已有流程。'):scene?
    (offline?'按本机规则挑选原句。':'模型只返回编号，也可以都不选。')+'程序从公开材料中取出原句，作为摘要并在正文突出。通知和专用工作坊保留资料稿。':
+   strategy.value==='developed'?(offline?'按本地原句分节。可点「先试文案」把展开任务交给写手。':'同一次写稿可以补一两段具体细节。缺乏依据时保留短稿，报名和条件单独核对。')+'有编号的工作坊沿用原流程。':
+   strategy.value==='sections'?(offline?'按材料里的动作和参与条件分节，原句不改。':'按活动内容写导语和短节题，单独核对参加条件。')+'有编号的工作坊沿用原流程。':
    offline?'保留活动资料，按参加者的阅读顺序分段。':
    strategy.value==='focus'?'从动作、选择或观察等角度起题。只试改生硬的一句或成对的环节编号，正文也可以不改。':'一次给出标题、海报副句和可改的句子，各项分别核对。'
  $('guidedHint').textContent=on?'推文和海报分开检查。会将文稿节选发给写作接口，最多增加 3 次计费文字请求，含一次局部返修。':'推文和海报分开检查，导出后回读 Word 与海报。'+(local?'使用本机模型，最多增加 3 次文字请求。':'仅在本机按规则编排，不调用模型。')
+ if(applied&&!offline)$('guidedHint').textContent='普通社团稿用一次写作请求，有问题时追加一次局部返修。额外提问另计，专用工作坊保留分步复核。'
  if(scene&&!offline)$('guidedHint').textContent='本机编排，回读 Word 与海报。只在有多句可选时'+(on?'将候选原句发给写作接口，最多 1 次计费文字请求。':'请求本机模型一次。')+'额外提问另计。'
  $('state').textContent=on?apiName:local?'本地写作':'本地模板'
  $('hint').textContent=on?'提取时发送原文，生成时发送确认字段和风格要求。服务商可能按量计费。':local?'传纸留言后翻面重写的活动自动启用本机写作。其他有编号步骤的工作坊可选「图文随笔」。短稿可在「分步编排与复核」里选逐句试写。':'本机按规则提取资料、整理有编号的活动流程和选图，不调用写作模型。'
 }
-$('ai').onchange=()=>{$('guided').checked=false;update()}
+$('useSections').onclick=()=>{
+ if($('sectionPreset').hidden)return
+ $('guided').checked=true
+ $('shortStrategy').value='campus'
+ $('confirm').checked=false
+ update()
+}
+$('ai').onchange=()=>{
+ // Switching providers must preserve the editing policy the user selected.
+ if($('shortStrategy').value!=='campus')$('guided').checked=false
+ $('confirm').checked=false
+ update()
+}
 $('localWriter').onchange=update
 $('shortStrategy').onchange=update
 $('guided').onchange=update
 $('lineEditing').onchange=()=>{if($('lineEditing').checked)$('workshopLora').checked=false;update()}
 $('workshopLora').onchange=()=>{if($('workshopLora').checked)$('lineEditing').checked=false;update()}
-const intake=window.connectSourceNotes?.($,fields,()=>{voicePanel?.sync();suggestArt()})
+function showClubField(){$('clubField').hidden=!$('relatedClub').value}
+const intake=window.connectSourceNotes?.($,fields,()=>{showClubField();voicePanel?.sync();sourceReader?.sync();suggestArt()},(part,role='visitor')=>{
+ if(fields.some(k=>$(k).value.trim())&&!confirm('将按所选活动重新填写下方信息，原文保留。继续吗？'))return
+ return run(async()=>fill(await post('/extract',{text:$('source').value,ai:false,part,role})),'仅在本机提取所选活动…')
+})
 function fill(data){
+ $('remoteExtract').checked=false
  for(const k of fields)$(k).value=data[k]||''
+ showClubField()
  creditCheck=data.credit_check===true
  sourceDemo=data.demo===true
  voicePanel?.sync()
  intake?.show(data)
+ sourceReader?.sync()
  suggestArt()
  $('intakeNote').textContent=(data.checks||[]).join('\n')
  $('intakeNote').hidden=!$('intakeNote').textContent
@@ -76,7 +114,8 @@ $('create').oninput=e=>{if(e.target.id!=='confirm')$('confirm').checked=false}
 $('sample').onclick=()=>{
  $('mode').value='预告';mode();update()
  const s={account:'校园摄影社（示例）',name:'春日校园摄影漫步',date:'3月20日 14:00',place:'图书馆南门',signup:'社团群内报名',detail:'沿着校园小径观察春日光影，学习手机构图，在湖边交流拍摄作品。'}
- fill(s);$('source').value=fields.filter(k=>k in s).map((k,i)=>['活动名称','主办方','时间','地点','报名方式','活动内容','活动对象','报名截止'][i]+'：'+s[k]).join('\n')
+ fill(s);$('source').value=fields.filter(k=>k in s).map((k,i)=>['活动名称','主办方','时间','地点','报名方式','活动内容','活动对象','报名截止','活动社团'][i]+'：'+s[k]).join('\n')
+ sourceReader?.sync()
  $('remove').click();$('style').value=''
 }
 $('doc').onchange=e=>run(async()=>{
@@ -85,16 +124,24 @@ $('doc').onchange=e=>run(async()=>{
  if(!r.text.trim())throw Error('未识别到文字，请手动粘贴')
  $('source').value=r.text;fill({})
 },'正在读取文件…')
+$('source').addEventListener('input',()=>{$('remoteExtract').checked=false})
 $('extract').onclick=()=>{
- if($('ai').checked&&$('source').value.length>40000&&!confirm('材料较长，AI 只提取前 40000 字。继续提取并手动核对剩余内容？'))return
- return run(async()=>fill(await post('/extract',{text:$('source').value,ai:$('ai').checked})),'正在提取活动资料…')
+ const ai=$('ai').checked&&!$('remoteExtractOption').hidden&&$('remoteExtract').checked
+ if(ai&&$('source').value.length>40000&&!confirm('材料较长，AI 只提取前 40000 字。继续提取并手动核对剩余内容？'))return
+ $('remoteExtract').checked=false
+ return run(async()=>fill(await post('/extract',{text:$('source').value,ai,lineStrategy:$('shortStrategy').value})),ai?'正在请求接口提取资料…':'正在本机提取活动资料…')
 }
-$('remove').onclick=()=>{image='';$('photo').value='';$('pic').hidden=true;$('confirm').checked=false;suggestArt()}
+function resetOrigin(place,hasImage){
+ $(place+'Origin').hidden=!hasImage
+ $(place+'Generated').checked=false
+}
+$('remove').onclick=()=>{resetOrigin('uploaded',false);image='';$('photo').value='';$('pic').hidden=true;$('confirm').checked=false;suggestArt()}
 $('photo').onchange=e=>run(async()=>{
  const file=e.target.files[0];if(!file)return
  if(file.size>10000000||!['image/png','image/jpeg'].includes(file.type))throw Error('请使用 10 MB 以内 JPG 或 PNG')
  const reader=new FileReader()
  await new Promise((ok,no)=>{reader.onload=ok;reader.onerror=no;reader.readAsDataURL(file)})
+ resetOrigin('uploaded',true)
  $('pic').querySelector('img').src=reader.result;image=reader.result.split(',')[1];$('pic').hidden=false;suggestArt()
 },'正在读取主视觉…')
 function buttons(id,items,fn,group=''){
@@ -121,12 +168,67 @@ function buttons(id,items,fn,group=''){
 }
 const basics={garden:'花园手记',lake:'湖畔暮色',orbit:'星际轨道',festival:'缤纷庆典',desk:'纸上时光'}
 const scenes={folio:'纸上小路',stage:'小剧场',archive:'旧照重访',film:'胶片与光'}
+const prints={}
 let artGroup='simple',artVersion=0,suggestTimer,canSuggest=false
+let artStyles={}, variants={}, preferred={}, subject='',waitingForMatch=false
+function suggested(){
+ const pick=preferred[subject]
+ return !pick||(pick==='photo'&&$('mode').value!=='预告')?'illustration':pick
+}
+function medium(){
+ // Keep an explicit selection during the 270 ms suggestion debounce. The
+ // server will still verify the topic and fall back to a matching image.
+ if($('styleLab').hidden&&!waitingForMatch)return 'auto'
+ const pick=$('artStyle').value
+ return pick==='auto'&&!$('paint').checked&&variants[subject]?suggested():pick
+}
+function showLooks(key=''){
+ subject=key
+ const draw=$('paint').checked, looks=variants[key]||{}
+ const lab=$('styleLab'), strip=$('artLooks')
+ lab.hidden=!Object.keys(artStyles).length||(!draw&&(!Object.keys(looks).length||!!image))
+ strip.replaceChildren()
+ strip.hidden=draw||lab.hidden
+ $('compareArt').hidden=strip.hidden||Object.keys(looks).length<2
+ if(lab.hidden)return
+ if(!draw){
+   for(const [type,label] of Object.entries(artStyles)){
+     if(!looks[type])continue
+     const b=document.createElement('button'), img=new Image()
+     b.type='button'; b.dataset.medium=type
+     img.alt='';img.src='/themes/'+looks[type]+'.png'
+     b.append(img,document.createTextNode(label))
+     b.onclick=()=>{$('artStyle').value=type;updateLook();$('confirm').checked=false}
+     strip.append(b)
+   }
+ }
+ updateLook()
+}
+function updateLook(){
+ const draw=$('paint').checked, looks=variants[subject]||{}
+ const selected=medium(), type=selected==='auto'?'illustration':selected
+ $('artStyle').options[0].text=draw?'按场景推荐':'按场景推荐 · '+(artStyles[suggested()]||'原画')
+ const key=looks[type]
+ $('styleNote').textContent=draw?'画风会写入绘图要求，下面可以补充具体构图。':
+   type==='photo'?'AI 生成示意图，推文会在图下注明来源。活动回顾建议上传现场实拍。':
+   '同一场景的本地素材，切换不调用模型。'
+ for(const b of $('artLooks').children)b.setAttribute('aria-pressed',String(type===b.dataset.medium))
+ if(!draw&&key)artChoice(key,(theme==='auto'?'自动选图 · ':'已选 · ')+scenes[subject],artStyles[type]+' · 本地素材，生成示意')
+}
+$('artStyle').onchange=updateLook
+$('compareArt').onclick=()=>{
+ const visible=subject
+ const buttons=[...$('artLooks').children]
+ const choices=buttons.map(b=>({key:b.dataset.medium, label:b.textContent, src:b.querySelector('img').src}))
+ compareArtwork(scenes[visible],choices,medium(),type=>{
+   if(subject===visible)buttons.find(b=>b.dataset.medium===type)?.click()
+ })
+}
 function browseArt(group){
  artGroup=group
- for(const [key,id] of [['simple','showSimple'],['scene','showScene']]){
+ for(const [key,id] of [['simple','showSimple'],['scene','showScene'],['print','showPrints']]){
    const total=$(id).textContent.split(' · ')[0]
-   $(id).textContent=total+' · '+Object.keys(key==='simple'?basics:scenes).length
+   $(id).textContent=total+' · '+Object.keys(key==='simple'?basics:key==='scene'?scenes:prints).length
    $(id).setAttribute('aria-pressed',String(group===key))
  }
  for(const b of $('themes').children)b.hidden=!!b.dataset.group&&b.dataset.group!==group
@@ -136,24 +238,33 @@ function artChoice(key,title,caption){
  $('artChoice').hidden=!key
  if(!key){src.removeAttribute('src');return}
  src.src='/themes/'+key+'.png'
- src.alt=scenes[key]||basics[key]||''
+ src.alt=scenes[key]||prints[key]||basics[key]||scenes[subject]||''
  $('choiceTitle').textContent=title
  $('choiceText').textContent=caption
 }
 function suggestArt(){
  clearTimeout(suggestTimer)
  const check=++artVersion
+ waitingForMatch=false
  artChoice('')
+ showLooks()
  if($('paint').checked||image)return
- if(theme!=='auto')return artChoice(theme,'已选 · '+(scenes[theme]||basics[theme]),'更改活动资料后仍沿用这款。')
+ if(theme!=='auto'){
+   artChoice(theme,'已选 · '+(scenes[theme]||prints[theme]||basics[theme]),'更改活动资料后仍沿用这款。')
+   showLooks(theme)
+   return
+ }
  if(!canSuggest||!$('detail').value.trim())return
+ waitingForMatch=true
  suggestTimer=setTimeout(async()=>{
    const facts=Object.fromEntries(['mode','name','account','date','detail'].map(k=>[k,$(k).value.trim()]))
    try{
      const item=await post('/illustration',facts)
-     if(check!==artVersion||!Object.hasOwn(scenes,item.key))return
+     if(check!==artVersion||!(Object.hasOwn(scenes,item.key)||Object.hasOwn(prints,item.key)))return
      artChoice(item.key,'自动选图 · '+item.label,item.alt||'已匹配项目插画库，生成前也可以手选。')
+     showLooks(item.key)
    }catch{/* Suggestions do not block editing or generation. */}
+   finally{if(check===artVersion)waitingForMatch=false}
  },270)
 }
 function pickArt(k){theme=k;suggestArt()}
@@ -196,9 +307,12 @@ function showGuidance(g) {
  }
  row('读者关心',g.purpose)
  const r=g.reference
+ if(r?.source==='library')row('同类写法',r.family+' · '+r.eligible+' 篇统计。'+r.tips.join(''))
  if(r?.source==='selected')row('所选旧稿',r.eligible+' 篇，典型段长约 '+r.median+' 字。'+(r.applied?.length?'本稿采用「'+r.applied.join('」「')+'」。':'仅作写法参考。')+r.tips.join(''))
  else if(r?.matches)row('同号参照','同稿型 '+r.eligible+' 篇，匹配 '+r.matches+' 篇，典型段长约 '+r.median+' 字。'+r.tips.join(''))
  row('复核方式',g.reviewer)
+ if(g.club)row('社团写稿',describeClub(g.club))
+ if(g.sections?.development)row('正文篇幅',describeDevelopment(g.sections.development))
  if(g.reader){
    row('编辑思路',g.reader.advice)
    const details=[]
@@ -297,16 +411,30 @@ function readingVersions(){
  sync()
 }
 
+function compareVersions(){
+ readingVersions()
+ const siblingIds=store.filter(x=>x.id!==current.id&&/^[0-9a-f]{32}$/.test(x.id)&&x.available?.includes('phone')&&
+   x.copy?.title===current.copy.title&&x.copy.body===current.copy.body&&x.facts?.account===current.facts?.account
+ ).slice(0,7).map(x=>x.id)
+ $('comparePhone').hidden=!siblingIds.length
+ $('comparePhone').href='/compare/'+[current.id,...siblingIds].join(',')
+}
+
 function show(){
  current=store[$('history').selectedIndex]
  $('empty').hidden=!!current;$('result').hidden=$('history').hidden=!current
  if(!current)return
- readingVersions()
+ $('reartGroup').hidden=Object.keys(current.artVariants||{}).length<2
+ $('reart').replaceChildren(new Option('保留这张图','keep'))
+ for(const type of Object.keys(current.artVariants||{})){
+   if(type!==current.artStyle)$('reart').append(new Option(artStyles[type]||type,type))
+ }
+ compareVersions()
  const root='/out/'+current.id+'/'
  const has=k=>!current.available||current.available.includes(k)
- for(const k of ['zip','word','other','lite','md','report']){
+ for(const k of ['zip','word','styled','other','lite','md','report']){
    $(k).href=root+k
-   $(k).hidden=['lite','other'].includes(k)?!current.available?.includes(k):k!=='zip'&&!has(k)
+   $(k).hidden=['lite','other','styled'].includes(k)?!current.available?.includes(k):k!=='zip'&&!has(k)
  }
  $('proofTools').hidden=!current.available?.includes('proof')
  const style=current.palette?.layout
@@ -314,11 +442,6 @@ function show(){
  $('phoneTools').hidden=!current.available?.includes('phone')
  $('readPhone').href=root+'phone'
  $('portableRead').href=root+'portable'
- const siblingIds=store.filter(x=>x.id!==current.id&&/^[0-9a-f]{32}$/.test(x.id)&&x.available?.includes('phone')&&
-   x.copy?.title===current.copy.title&&x.copy.body===current.copy.body&&x.facts?.account===current.facts?.account
- ).slice(0,7).map(x=>x.id)
- $('comparePhone').hidden=!siblingIds.length
- $('comparePhone').href='/compare/'+[current.id,...siblingIds].join(',')
  $('saveFormat').href=root+'format'
  const submit=current.submission
  $('submission').hidden=!submit
@@ -336,6 +459,9 @@ function show(){
  $('other').textContent=decor?.style==='scene'?'细线 Word ↓':'插画 Word ↓'
  $('layoutName').textContent=(({feature:'图文专刊',letter:'社团来信',guide:'到场指南',album:'现场图录',classic:'基础图文',journal:'社团手记',story:'图文随笔',brief:'活动速览',invite:'社团邀约',record:'班级纪实',field:'实践图记',club:'社团招新',campus:'校园简报'})[style]||'基础图文')+
    (decor?' · '+decor.name+(decor.style==='scene'?'插画':'细线'):'')
+ $('styled').textContent=(current.xiumi?.name||'秀米')+'排版稿 ↓'
+ $('styleProof').hidden=$('styled').hidden
+ $('styleProof').href=root+'proof#styled'
  $('proof').href=root+'proof#compare'
  $('saveProof').href=root+'proof'
  $('gallery').hidden=!current.anchors?.length
@@ -355,8 +481,9 @@ function show(){
    $('attached').append(row)
  }
  showGuidance(current.guidance)
+ showDevelopment($,current,enterReview)
  const arrangement=current.guidance?'已按本版内容复核。':['brief','invite'].includes(style)?(current.frontloaded?'完整活动信息已前置。':'未找到可安全移动的信息小节，已沿用原顺序。'):''
- $('layoutNote').textContent=arrangement+'下方为设计稿。'+($('lite').hidden?'秀米可能简化底色和加粗。':'轻量稿用文字分隔，导入后请核对配图。')
+ $('layoutNote').textContent=arrangement+($('styled').hidden?'':'可切换秀米风格预览实际排版稿，题签和框线是图片，活动信息可改。')+'下方为设计稿。'+($('lite').hidden?'秀米可能简化底色和加粗。':'轻量稿用文字分隔，导入后请核对配图。')
  $('article').src=root+'article'
  $('title').textContent=current.copy.title;$('summary').textContent=current.copy.summary
  const roles=new Map()
@@ -371,6 +498,10 @@ function show(){
  $('provenance').open=false
  $('options').textContent=(current.copy.title_options||[]).join('\n')
  $('variants').hidden=!$('options').textContent
+ $('promptLook').hidden=!current.artPrompts
+ $('promptStyle').replaceChildren(new Option('沿用当前画面','auto'))
+ for(const type of Object.keys(current.artPrompts||{}))
+   $('promptStyle').append(new Option(artStyles[type]||type,type))
  $('artText').value=current.artPrompt||''
  $('artBrief').hidden=!current.artPrompt
  $('copyArt').textContent='复制画面提示词'
@@ -386,18 +517,28 @@ function show(){
  $('art').hidden=$('saveArt').hidden=!first
  if(first)first.click()
 }
+$('promptStyle').onchange=()=>{
+ $('artText').value=current.artPrompts?.[$('promptStyle').value]||current.artPrompt||''
+ $('copyArt').textContent='复制画面提示词'
+}
 $('copyArt').onclick=async()=>{
  try{await navigator.clipboard.writeText($('artText').value);$('copyArt').textContent='已复制'}
  catch{$('artText').select();$('copyArt').textContent='已选中，请手动复制'}
 }
+function historyOption(x){
+ return new Option(x.copy.title+'　·　'+x.provider+(x.painted?' + 千问绘图':'')+'　'+x.time,x.id)
+}
 function historyList(){
- $('history').replaceChildren(...store.map(x=>new Option(x.copy.title+'　·　'+x.provider+(x.painted?' + 千问绘图':'')+'　'+x.time,x.id)))
+ $('history').replaceChildren(...store.map(historyOption))
  show()
 }
 function clearReflow(){
  $('arranger').open=false
  $('replaceHero').value=''
+ resetOrigin('replaced',false)
+ $('reart').disabled=false
  $('retheme').value='keep'
+ $('reart').value='keep'
  $('relayout').value='keep'
  $('redecorate').value='keep'
  $('gallery').open=false
@@ -406,9 +547,15 @@ function clearReflow(){
  $('articleOnly').checked=false
 }
 $('history').onchange=()=>{clearReflow();show()}
+$('replaceHero').addEventListener('change',()=>{
+ const hasFile=!!$('replaceHero').files.length
+ resetOrigin('replaced',hasFile)
+ if(hasFile)$('reart').value='keep'
+ $('reart').disabled=hasFile
+})
 $('reflow').onclick=()=>run(async()=>{
  const file=$('replaceHero').files[0]
- const request={...destinations?.payload(true),id:current.id,theme:$('retheme').value,layout:$('relayout').value,decoration:$('redecorate').value,articleOnly:$('articleOnly').checked}
+ const request={...destinations?.payload(true),id:current.id,theme:$('retheme').value,artStyle:$('reart').value,layout:$('relayout').value,decoration:$('redecorate').value,articleOnly:$('articleOnly').checked}
  if(current.gallery?.length){
    request.editPhotos=[...$('attached').children].map(row=>({
      asset:row.dataset.asset,after:row.querySelector('select').value,
@@ -430,6 +577,7 @@ $('reflow').onclick=()=>run(async()=>{
    const reader=new FileReader()
    await new Promise((ok,no)=>{reader.onload=ok;reader.onerror=no;reader.readAsDataURL(file)})
    request.image=reader.result.split(',')[1]
+   if($('replacedGenerated').checked)request.generatedPhoto=true
  }
  const item=await post('/reflow',request)
  save(item)
@@ -443,7 +591,11 @@ function route(){
  window.scrollTo(0,0)
 }
 window.onhashchange=route
-$('edit').onclick=()=>{sessionStorage.reviewJob=JSON.stringify(current);location.href='index.html#edit'}
+function enterReview(project){
+ sessionStorage.reviewJob=JSON.stringify(project)
+ location.href='index.html#edit'
+}
+$('edit').onclick=()=>enterReview(current)
 $('paint').onchange=()=>{
  const enabled=$('paint').checked
  $('localArt').hidden=enabled
@@ -456,13 +608,16 @@ function currentFacts(){
  facts.confirmed=$('confirm').checked
  facts.credit_check=creditCheck
  if(sourceDemo)facts.demo=true
+ const marks=sourceReader?.keepLines?.()
+ if(marks&&$('shortStrategy').value==='campus')facts.keepLines=marks
+ if(!facts.relatedClub||$('shortStrategy').value!=='campus')delete facts.relatedClub
  return facts
 }
 $('create').onsubmit=e=>{
  e.preventDefault()
  run(async()=>{
  const facts=currentFacts()
- const result=await post('/generate',{...destinations?.payload(false),...voicePanel?.payload(),ai:$('ai').checked,guided:!$('guidedOption').hidden&&$('guided').checked,localWriter:hasLocalWriter&&$('localWriter').checked,readerQuestion:!$('questionOption').hidden&&$('readerQuestion').checked,lineEditing:!$('lineOption').hidden&&$('lineEditing').checked,lineStrategy:$('shortOption').hidden?'joint':$('shortStrategy').value,workshopLora:!$('workshopOption').hidden&&$('workshopLora').checked,layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme:$('paint').checked?'auto':theme,image:$('paint').checked?'':image,paint:$('paint').checked,direction:$('direction').value,facts})
+ const result=await post('/generate',{...destinations?.payload(false),...voicePanel?.payload(),ai:$('ai').checked,guided:!$('guidedOption').hidden&&$('guided').checked,localWriter:hasLocalWriter&&$('localWriter').checked,readerQuestion:!$('questionOption').hidden&&$('readerQuestion').checked,lineEditing:!$('lineOption').hidden&&$('lineEditing').checked,lineStrategy:$('shortOption').hidden?'joint':$('shortStrategy').value,workshopLora:!$('workshopOption').hidden&&$('workshopLora').checked,layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme:$('paint').checked?'auto':theme,artStyle:medium(),image:$('paint').checked?'':image,generatedPhoto:!$('paint').checked&&!!image&&$('uploadedGenerated').checked,paint:$('paint').checked,direction:$('direction').value,facts})
  save(result)
  },$('guided').checked?'正在分别检查推文和海报，导出后将回读成稿，请勿重复提交…':$('paint').checked?'正在起草、核查并绘制主视觉，请勿重复提交…':'正在起草、核查并排版，请稍候…')
 }
@@ -472,7 +627,14 @@ function save(x){
  store.unshift(x);historyList();location.hash='preview';route()
  try{localStorage.studioHistory=JSON.stringify(store.slice(0,40))}catch{$('warnings').textContent+='\n浏览器空间不足，作品仍保存在本机输出目录。'}
 }
-historyList();route();update()
+if(sessionStorage.revised){
+ const item=JSON.parse(sessionStorage.revised)
+ sessionStorage.removeItem('revised')
+ save(item)
+}else{
+ historyList();route()
+}
+update()
 if(location.protocol==='file:')message('请双击同目录的 启动创作中心.command（Mac）或 start.bat（Windows）。')
 else fetch('/status').then(r=>r.json()).then(s=>{
  if(s.version!=='2.2'||!s.layoutProof||!s.chapterArt){
@@ -482,18 +644,28 @@ else fetch('/status').then(r=>r.json()).then(s=>{
  }
  $('version').textContent='v'+s.version+' · 试排'
  if(s.illustrations){
+   artStyles=s.artStyles||{};variants=s.artVariants||{};preferred=s.artPreferred||{}
+   for(const [type,label] of Object.entries(artStyles))$('artStyle').append(new Option(label,type))
    Object.assign(scenes,s.illustrations)
    buttons('themes',s.illustrations,pickArt,'scene')
    for(const [key,label] of Object.entries(s.illustrations))$('retheme').append(new Option(label,key))
+   if(s.prints&&Object.keys(s.prints).length){
+     Object.assign(prints,s.prints)
+     buttons('themes',prints,pickArt,'print')
+     $('showPrints').hidden=false
+     $('showPrints').onclick=()=>browseArt('print')
+     for(const [key,label] of Object.entries(prints))$('retheme').append(new Option(label,key))
+   }
    canSuggest=true;browseArt(artGroup);suggestArt()
  }
  fetch('/formats').then(r=>{if(!r.ok)throw Error();return r.json()}).then(c=>{destinations=installDestinations(c)})
    .catch(()=>message('未载入定制格式。请用新版启动脚本重开创作中心。'))
  $('guidedOption').hidden=!s.guidance
  if(s.guidance&&s.sampleVoice)voicePanel=installVoice($,post,run)
+ if(s.sourceReader==='sqtp.source.v1')sourceReader=window.connectSourceReader?.($,post,intake)
  if(s.editor==='sqtp.editor.v1')installCopyDesk($,post,save,()=>({
    facts:currentFacts(), ...destinations?.payload(false), ...voicePanel?.payload(),
-   layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme
+   layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme,artStyle:medium()
  }))
  hasLocalWriter=!!s.localWriter
  hasWorkshop=!!s.workshopLora
@@ -504,7 +676,11 @@ else fetch('/status').then(r=>r.json()).then(s=>{
    const missing=items.filter(x=>!store.some(y=>y.id===x.id))
    if(missing.length){
      store.push(...missing)
-     historyList()
+     // A late history response must not switch articles, restart downloads
+     // or discard the length choice the reader is already reviewing.
+     $('history').append(...missing.map(historyOption))
+     if(current)compareVersions()
+     else show()
    }
  }).catch(()=>{})
 
@@ -516,7 +692,6 @@ else fetch('/status').then(r=>r.json()).then(s=>{
  $('ai').checked=false
  update()
 })
-if(sessionStorage.revised){const item=JSON.parse(sessionStorage.revised);sessionStorage.removeItem('revised');save(item)}
 function installDestinations(catalog){
  const dialog=$('readingDialog'),controls=[]
  let active,editing

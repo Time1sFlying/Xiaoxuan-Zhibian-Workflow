@@ -111,6 +111,8 @@ def write_index(root, items, poster_dir=None):
             primary = plan["decoration"]["style"]
             buttons = link(word, "下载" + LABELS[primary] + "版", download=True)
             buttons += link(rel / OTHER_WORD, "下载" + LABELS[ALTERNATE[primary]] + "版", download=True)
+        if (d / "秀米排版稿.docx").is_file():
+            buttons = link(rel / "秀米排版稿.docx", "下载秀米排版稿", download=True) + buttons
         light = (d / LIGHT_WORD).is_file()
         if light:
             buttons += link(rel / LIGHT_WORD, "下载轻量 Word", download=True)

@@ -18,6 +18,12 @@ EDITIONS = {
     "album": ("现场图录", "按地点、时间或作品串起现场。每张照片紧跟对应动作，图注补充画面外的事实。没有实拍就标明示意，不杜撰细节。"),
 }
 
+XIUMI_STYLES = {
+    "post": "晴空来信", "leaf": "植物手记", "press": "撞色海报",
+    "film": "放映票根", "orbit": "夜航星图",
+    "brew": "咖啡小馆", "joint": "木作图纸", "track": "操场跑道",
+}
+
 # key, label, default, limits or allowed choices, group. Also drives both editors.
 FIELDS = [
     ("size", "正文 px", 15, [12, 22, 1], "正文"),
@@ -35,6 +41,8 @@ FIELDS = [
     ("after", "图后空行", .5, [0, 2, .5], "标题与图片"),
     ("figureInset", "图片边距 px", 0, [0, 36, 1], "标题与图片"),
     ("titles", "节标题形式", "auto", {"auto":"跟随版式","text":"只用文字","art":"插画题签"}, "标题与图片"),
+    ("xiumiStyle", "秀米排版稿", "auto", {"auto":"根据活动推荐", **XIUMI_STYLES, "off":"只出原稿"}, "标题与图片"),
+    ("xiumiFrame", "活动信息框", "edges", {"edges":"上下框线，文字可改","off":"不加框线"}, "标题与图片"),
     ("creditSize", "尾标 px", 12, [10, 18, 1], "文末署名"),
     ("creditAlign", "对齐", "left", {"left":"左对齐","right":"右对齐","center":"居中"}, "文末署名"),
     ("creditLeading", "行距（倍）", 1.65, [1, 2.8, .05], "文末署名"),
@@ -349,6 +357,8 @@ def inspect(folder, plan, facts):
     missing = [plain(b).split("丨")[0] for b in plan["blocks"] if b["type"] == "credit" and plain(b).endswith("丨待填")]
     if missing:
         todo.append("补齐或删除空白署名「" + "、".join(missing) + "」")
+    elif any(slot["name"]=="待填" for slot in plan.get("creditSlots",[])):
+        manual.append("试读已隐藏空白署名。正式投稿前请核对署名，可在投稿格式中选择列出待填项。")
     if p["teacher"] == "yes":
         signed = (facts.get("credits") or {}).get("责任编辑","").strip()
         if not signed or re.search("待填|待定|待确认", signed):

@@ -1,0 +1,15 @@
+{
+  "schema": "sqtp.style.v1",
+  "name": "场地或时间调整",
+  "mode": "通知",
+  "theme": "auto",
+  "layout": "guide",
+  "reader": {
+    "preset": "club",
+    "name": "变动通知",
+    "titles": "text",
+    "xiumiStyle": "post",
+    "xiumiFrame": "off"
+  },
+  "decoration": "slim"
+}

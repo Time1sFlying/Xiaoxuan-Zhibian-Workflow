@@ -8,7 +8,7 @@ from . import studio, text_api
 
 VERSION = "sqtp.editor.v1"
 OPTIONS = {"facts", "theme", "layout", "reader", "style", "voice", "decoration",
-           "lineStrategy", "readerQuestion", "answers", "source"}
+           "lineStrategy", "readerQuestion", "answers", "source", "artStyle", "stylePack"}
 MAX_CALLS = 5  # one draft, two layout decisions, one repair and one optional question
 
 
@@ -20,12 +20,12 @@ def prepare(job):
         raise ValueError("请先核实 facts，确认后将 confirmed 设为 true。")
     if facts.get("mode") not in ("预告", "回顾", "通知"):
         raise ValueError("facts.mode 请选择预告、回顾或通知。")
-    for name in ("name", "account", "date", "place", "detail", "signup", "audience", "deadline"):
+    for name in ("name", "account", "date", "place", "detail", "signup", "audience", "deadline", "relatedClub"):
         if not isinstance(facts.get(name, ""), str):
             raise ValueError(f"facts.{name} 须为文本。")
-    if not all(isinstance(job.get(k, ""), str) for k in ("theme", "layout", "style", "decoration", "lineStrategy")):
+    if not all(isinstance(job.get(k, ""), str) for k in ("theme", "layout", "style", "decoration", "lineStrategy", "artStyle")):
         raise ValueError("版式与写作选项应为文本。")
-    for flag in ("demo", "credit_check"):
+    for flag in ("demo", "credit_check", "past_event"):
         if type(facts.get(flag, False)) is not bool:
             raise ValueError(f"facts.{flag} 须为布尔值。")
     if type(job.get("readerQuestion", False)) is not bool:
@@ -44,8 +44,9 @@ def prepare(job):
         reply = a["reply"]
         checked.append(dict(id=a["id"], reply=text_api.decode(reply) if isinstance(reply, str) else reply))
     data = {k: v for k, v in job.items() if k not in ("source", "answers")}
-    data.setdefault("layout", "mobile")
-    data.setdefault("lineStrategy", "scene")
+    if "stylePack" not in data:
+        data.setdefault("layout", "mobile")
+    data.setdefault("lineStrategy", "campus" if "stylePack" in data else "scene")
     data.update(guided=True, ai=False, localWriter=False, paint=False)
     return data, checked, source
 
@@ -89,6 +90,8 @@ def run(job, *, create=None, export_store=None):
         script = Answers(data, answers) if source == "answers" else None
         draft = create(data, model_write=script, store=Path(tmp), text_only=True, replay=True)
     base = dict(schema=VERSION, source=source, answered=len(answers))
+    if "stylePack" in data and export_store is None:
+        base["stylePack"] = data["stylePack"]
     if script:
         script.validate()
         if script.pending:

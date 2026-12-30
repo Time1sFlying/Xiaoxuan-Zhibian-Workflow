@@ -8,6 +8,7 @@ import unicodedata
 from html import escape
 from pathlib import Path
 
+from . import editorial
 from .corpus import read
 from .review import check
 from .visual import LIBRARY, scene_art
@@ -16,7 +17,7 @@ from .visual import LIBRARY, scene_art
 FIELDS = {
     "event": "活动名称", "tagline": "海报短句", "access": "报名方式或参与说明",
     "organization": "主办单位", "series": "系列名", "edition": "期号",
-    "date": "活动时间", "location": "地点",
+    "date": "活动时间", "location": "地点", "deadline": "报名截止",
 }
 
 
@@ -31,10 +32,17 @@ def width(text):
     return sum(0.8 if c.isascii() and c not in "WMwm@" else 1 for c in text)
 
 
+_CLOCK=r"(?<!\d)\d{1,2}[:：]\d\d(?!\d)"
+_CLOCKS=re.compile(_CLOCK+r"(?:\s*(?:到|至|[—–~～-]{1,2})\s*"+_CLOCK+r")?")
+
+
 def wrap(text, size, maxw, tracking=0):
     """Split only at render time. Keep punctuation, numbers and Latin words together."""
     lines = []
     start = 0
+    # Keep complete time windows together when the box can hold one.
+    fixed={i for m in _CLOCKS.finditer(text) if width(m[0])*size+tracking*(len(m[0])-1)<=maxw
+           for i in range(m.start()+1,m.end())}
     while start < len(text):
         end = start
         used = 0
@@ -52,7 +60,7 @@ def wrap(text, size, maxw, tracking=0):
             for i in range(end, start, -1):
                 a, b = text[i - 1], text[i]
                 if (
-                    a in "（【《“‘" or b in "，。！？、：；”’）》】％… "
+                    i in fixed or a in "（【《“‘" or b in "，。！？、：；”’）》】％… "
                     or a == b == "—" or unicodedata.combining(b)
                 ):
                     continue
@@ -65,7 +73,12 @@ def wrap(text, size, maxw, tracking=0):
                 if best is None:
                     best = i
                 if i - start < (end - start) * 0.70:
-                    break
+                    if a in "，；。" and i-start >= (end-start)*.35 and width(text[i:])*size + tracking*(len(text)-i-1)<=maxw:
+                        best=i
+                        break
+                    if i-start < (end-start)*.35:
+                        break
+                    continue
                 if a in "，。！？、；”" or text[i - 2:i] == "——":
                     best = i
                     break
@@ -107,6 +120,64 @@ def label(name, x, y, text, size, color, maxw, weight=500, tracking=0, align="st
     )
 
 
+_ENDPOINT = r"(?:20\d{2}\s*年\s*)?\d{1,2}\s*月\s*\d{1,2}\s*[日号]\s*\d{1,2}[:：]\d{2}"
+_DATE_SPAN = re.compile(rf"^({_ENDPOINT}\s*(?:[-–—]{{1,2}}|[~～至到])\s*)({_ENDPOINT})$")
+
+
+def date_rows(value, size, maxw):
+    """Keep both full endpoints intact, including the original separator."""
+    if (width(value)*size>maxw and (pair:=_DATE_SPAN.fullmatch(value))
+            and all(width(row)*size<=maxw for row in pair.groups())):
+        return list(pair.groups())
+    if width(value)*size>maxw:
+        # Prefer semantic boundaries. A strict two-line fit avoids isolating
+        # the last minute digits or separating the month from its day.
+        candidates=[]
+        for match in re.finditer(
+                r"(?<=[，,；;])|(?<=[日号])(?=\s*(?:[（(]|\d{1,2}[:：]|开放|开展|举办|举行|安排))|"
+                r"(?<=[及和、/／\s])(?=(?:20\d\d年)?\d{1,2}月|(?:上午|中午|下午|晚上|傍晚|晚)?\d{1,2}[:：])|"
+                r"(?<=周[一二三四五六日天])(?=\d{1,2}[:：])",value):
+            a,b=value[:match.start()],value[match.start():]
+            if min(len(a.strip()),len(b.strip()))<3 or max(width(a),width(b))*size>maxw:
+                continue
+            candidates.append((abs(width(a)-width(b)),a,b))
+        if candidates:
+            _,a,b=min(candidates)
+            return [a,b]
+    return wrap(value,size,maxw)
+
+
+def safe_deck(facts, value):
+    """The same tagline can appear on the poster and both covers."""
+    if facts.get("past_event") and re.search(
+            r"报名|抢票|领票|购票|预约|扫码|入群|加群|倒计时|马上加入|等你来|名额|先到先得|快来参加|招募中",value):
+        return "往期活动存档"
+    return value
+
+
+def cutoff(facts, action):
+    """Render the confirmed cutoff separately from event time, never a live call on an archive."""
+    value=facts.get("deadline")
+    if (facts.get("mode")!="预告" or facts.get("past_event") or not isinstance(value,str)
+            or not value.strip() or re.search(r"[\r\n]|待核实|待确认|待补充|待定",value)):
+        return ""
+    return "" if value in action else value
+
+
+def print_fields(facts):
+    """Resolve only generated blanks on a proof. Never invent a host or a venue."""
+    page=dict(facts)
+    if editorial.filing_note(facts,"account"):
+        from .campus_flow import club_label
+        group=facts.get("relatedClub")
+        page["account"]=("活动社团 · "+group if club_label(group) else "校园纪事" if
+                         facts["mode"]=="回顾" else "校园活动")
+    for key in ("date","place"):
+        if editorial.filing_note(facts,key):
+            page[key]=""
+    return page
+
+
 def details(facts, action, ink):
     """Reserve space for every line before sizing the artwork. Never truncate facts."""
     fields = [
@@ -114,25 +185,35 @@ def details(facts, action, ink):
         ("location", "地点", facts["place"]),
         ("access", "参与" if facts["mode"] == "预告" else "说明", action),
     ]
+    if until:=cutoff(facts,action):
+        fields.insert(2,("deadline", "截止", until))
+    fields = [entry for entry in fields if entry[2]]
     widest = max(fields, key=lambda row: width(row[2]))
     if width(widest[2]) > 450:
         raise LayoutError(widest[0])
     # Prefer a generous illustration. Give dense plans more space down to a 480px hero.
     best = None
     for size in range(46, 28, -1):
-        rows = [wrap(value, size, 870) for _, _, value in fields]
+        rows = [(date_rows if key in ("date","deadline") else wrap)(value, size, 870) for key, _, value in fields]
         step = round(size * 1.36)
-        total = sum(map(len, rows)) * step + 44
+        total = sum(map(len, rows)) * step + (len(fields)-1)*22
         budget = next((h for h in (306, 420, 626) if total <= h), None)
-        if budget and (best is None or budget < best[0]):
-            best = budget, size, rows, step, total
-        if budget == 306:
+        if not budget:
+            continue
+        # At most three points for a cleaner clause break inside the same
+        # vertical budget. Do not spend another row of the poster for it.
+        dangling=any(re.match(r"^[^，；,、\s][，；,、]",line) or len(line.strip())<3
+                     for section in rows for line in section[1:])
+        rank=(budget, -size + (4 if dangling else 0))
+        if best is None or rank < best[0]:
+            best = rank, size, rows, step, total
+        if budget == 306 and not dangling:
             break
     if best is None:
         raise LayoutError(widest[0])
     _, size, rows, step, total = best
     shift = max(0, total - 306)
-    gap = (306 + shift - total) // 4
+    gap = (306 + shift - total) // (len(fields)+1)
     y = 1414 - shift + gap + size
     items = []
     for (key, title, _), lines in zip(fields, rows):
@@ -188,7 +269,7 @@ def center_art(art, height, sides=""):
     Only the matched panorama has a reviewed subject position in the middle.
     Do not select it from palette, account, title or file name alone.
     """
-    matched=scene_art.SCENES.get(scene_art.identify(art))
+    matched=scene_art.ART.get(scene_art.identify(art))
     if matched and "details" in matched:
         # Two nonessential closeups outside the centred square. Coordinates
         # apply only to the reviewed pixels, even after a palette change.
@@ -251,10 +332,15 @@ def info_lines(key, title, baseline, text, color, warnings):
     rows = 1 if len(text) <= 26 else 2 if len(text) <= 56 else 3
     length = (len(text) + rows - 1) // rows
     size = min((46, 32, 23)[rows-1], int(820 / length))
+    # The last-resort draft still uses the same time-aware line breaker.
+    for attempt in range(size, 6, -1):
+        lines = (date_rows if key in ("date","deadline") else wrap)(text, attempt, 861)
+        if len(lines)<=rows:
+            size=attempt
+            break
     result = []
-    for i in range(rows):
-        line = text[i*length:(i+1)*length]
-        y = round(baseline - 15 + size * .35 + (i-(rows-1)/2)*size*1.23)
+    for i,line in enumerate(lines):
+        y = round(baseline - 15 + size * .35 + (i-(len(lines)-1)/2)*size*1.23)
         result.append(label(key if not i else f"{key}-{i+1}", 265, y, line, size, color, 870, 700))
     return "".join(result)
 
@@ -263,7 +349,7 @@ def illustrated_set(facts, art, palette, deck, mode, tag, fit, info, shift):
     """Keep the sheet illustration intact and set all titles as editable type."""
     paper, ink, rust = palette
     name, org = facts["name"], facts["account"]
-    if facts.get("past_event"):
+    if facts.get("past_event") and "AI生成" not in tag:
         tag = "往期试稿 · 请勿报名"
     serif = 'font-family="Songti SC, STSong, SimSun, Noto Serif CJK SC, serif"'
 
@@ -332,7 +418,7 @@ def design(facts, copy, art, theme, warnings=None):
     if theme.get("poster_layout") in ("column", "spread", "gallery"):
         from .guided_poster import compose
         try:
-            drawings["海报"] = compose(facts, copy, art, theme)
+            drawings["海报"] = compose(print_fields(facts), copy, art, theme)
         except (LayoutError, OSError):
             if warnings is not None:
                 warnings.append("备选构图放不下完整文字或主图不可用，已保留原海报版式。")
@@ -391,13 +477,20 @@ def _standard_design(facts, copy, art, theme, warnings=None):
     lines = copy["poster"].splitlines()
     if len(lines) != 5 or lines[0] != name or lines[2:4] != [facts["date"], facts["place"]]:
         raise ValueError("海报需要五行，依次为活动名、短句、日期、地点、参与方式或说明")
-    deck = lines[1]
+    deck = safe_deck(facts,lines[1])
     action = lines[4]
-    if facts.get("past_event") and theme.get("poster_layout"):
+    # Validate all source fields above, including draft warnings. Only the
+    # rendered sheet can omit an empty slot. The editor retains every warning.
+    if editorial.filing_note(facts,"account") and action==org:
+        action="现场记录" if facts["mode"]=="回顾" else "活动资料"
+    facts=print_fields(facts)
+    org=facts["account"]
+    if facts.get("past_event"):
         # The standard design is also the fallback for a guided draft. Keep
         # the historic warning even when the alternate composition cannot fit.
         tag = "往期试稿 · 请勿报名"
         action = "本场活动已结束"
+    tag=scene_art.photo_mark(tag,art,theme)
     if not deck or not action:
         raise ValueError("需提供活动短句和参与说明")
     series = theme.get("series") or ""
@@ -417,12 +510,14 @@ def _standard_design(facts, copy, art, theme, warnings=None):
     except LayoutError:
         if facts.get("review_mode") != "draft":
             raise
-        shift, info = 0, []
-        for i, (key, caption, value) in enumerate([
-            ("date", "时间", facts["date"]), ("location", "地点", facts["place"]),
-            ("access", "参与" if facts["mode"]=="预告" else "说明", action)
-        ]):
-            y = 1492 + i * 92
+        fields = [("date", "时间", facts["date"]), ("location", "地点", facts["place"]),
+                  ("access", "参与" if facts["mode"]=="预告" else "说明", action)]
+        if until:=cutoff(facts,action):
+            fields.insert(2,("deadline", "截止", until))
+        fields = [entry for entry in fields if entry[2]]
+        shift, info = max(0,len(fields)-3)*92, []
+        for i, (key, caption, value) in enumerate(fields):
+            y = 1492 - shift + i * 92
             info.append(label("key-"+key,65,y,caption,30,ink,148,500,8))
             info.append(info_lines(key,caption,y,value,ink,warnings))
     if theme.get("layout") == "story":

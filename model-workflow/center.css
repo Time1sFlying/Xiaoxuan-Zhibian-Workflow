@@ -253,3 +253,21 @@ header{background:#fff;border-bottom:1px solid #dde5de}nav,.bar,.head,.line,#tab
 #readerChoices button{font-size:13px;padding:5px 2px;border:0;text-decoration:underline;text-underline-offset:3px}
 #readerApply:not(:disabled){background:#145e49;color:white}
 @media(max-width:420px){#readerChoices p{margin-left:0}#readerTask textarea{font-size:16px}}
+
+#designShelf{margin:12px 0 20px}
+#designCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:10px;margin:12px 0}
+#designCards button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;white-space:normal;text-align:left;padding:6px 6px 10px;border:1px solid #cedbd6;background:#fff;color:#183d37;border-radius:12px;min-width:0;height:auto}
+#designCards img{width:100%;aspect-ratio:1.65;object-fit:cover;border-radius:8px}
+#designCards strong,#designCards span{margin:0 3px}
+#designCards span{font-size:12px;line-height:1.5;color:#526663}
+#designCards button:hover,#designCards button[aria-pressed=true]{background:#edf8f3;border-color:#136854;box-shadow:0 0 0 1px #136854}
+#designCards button[aria-pressed=true] strong:after{content:' ✓'}
+.extras{margin:12px 0;padding:12px;border:1px solid #accac1;border-radius:14px}.extras summary{cursor:pointer;font-weight:650}.extras button{margin:6px 5px 0 0;font-size:13px;padding:6px 9px}.extras div div{margin-top:12px;font-size:13px}
+#designShelf{border:1px solid #cdded6;border-radius:14px;padding:12px;background:#f7faf8}
+#designShelf summary{cursor:pointer;color:#184e41;font-size:15px}
+#designShelf summary::after{content:"展开";float:right;color:#31745d;font-size:13px}
+#designShelf[open] summary::after{content:"收起"}
+#libraryChoice{margin-left:10px;font-size:13px;color:#526e64}
+#designShelf #artGroups{margin:10px 0}
+#designShelf [hidden]{display:none!important}
+#closeLibrary{width:100%;margin-top:10px}

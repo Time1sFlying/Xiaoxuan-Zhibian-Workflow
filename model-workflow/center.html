@@ -71,6 +71,23 @@
 <label>活动内容<textarea rows="4" id="detail" placeholder="写明活动亮点。回顾稿请填写实际发生的内容。"></textarea></label>
 </section><div><section>
 <h2>视觉与文案</h2>
+<details id="designShelf">
+<summary><strong>模板库</strong><span id="libraryChoice">自动选款</span></summary>
+<div id="artGroups" role="group" aria-label="浏览本地素材">
+<button type="button" id="showSets" hidden>整套模板</button>
+<button type="button" id="showSimple" aria-pressed="true">常用模板</button>
+<button type="button" id="showScene" aria-pressed="false">社团插画</button>
+<button type="button" id="showPrints" aria-pressed="false" hidden>主题版画</button>
+</div>
+<div id="themes"></div>
+<div id="setPanel" hidden>
+<small>整套搭配主图、正文和海报。可再微调版式，上传的图片优先。</small>
+<div id="designCards"></div>
+<small id="designState" role="status"></small>
+</div>
+<button type="button" id="closeLibrary">收起模板库 ↑</button>
+</details>
+<details class="extras"><summary>互动组件库 · 多选与排序</summary><div id="extras"></div></details>
 <label class="line"><input id="paint" type="checkbox" disabled>千问 AI 绘制主视觉</label>
 <small id="paintHint">启动 start.bat 输入百炼密钥，写作和绘图共用</small>
 <div id="brief" hidden><label>美术方向（选填）<textarea id="direction" rows="3" maxlength="350" placeholder="留空由模型自由创作。例如，雨后的校园，青蓝色丝网印刷，低角度逆光。"></textarea></label>
@@ -84,12 +101,6 @@
 </div>
 <div id="localArt">
 <div id="artChoice" role="status" hidden><img alt=""><div><b id="choiceTitle"></b><small id="choiceText"></small></div></div>
-<div id="artGroups" role="group" aria-label="浏览本地素材">
-<button type="button" id="showSimple" aria-pressed="true">常用模板</button>
-<button type="button" id="showScene" aria-pressed="false">社团插画</button>
-<button type="button" id="showPrints" aria-pressed="false" hidden>主题版画</button>
-</div>
-<div id="themes"></div>
 <label class="upload">＋ 使用自己的主视觉<input type="file" hidden id="photo" accept="image/png,image/jpeg"></label>
 <div id="pic" hidden><img alt="主视觉预览"><button type="button" id="remove">移除配图</button></div>
 <label class="line" id="uploadedOrigin" hidden><input type="checkbox" id="uploadedGenerated">这张主图由 AI 生成，添加示意图说明</label>
@@ -188,6 +199,9 @@
 <label>投稿格式<select id="reReaderSelect" aria-label="重排投稿格式"></select></label>
 <button type="button" id="editReReader">定制格式</button>
 <small id="reflowFormat"></small></div>
+<label id="designReuse" hidden>整套模板 · 重排保留原图
+<select id="designAgain"><option value="">手动搭配</option></select></label>
+<details class="extras"><summary>互动组件库 · 多选与排序</summary><div id="againExtras"></div></details>
 <div class="pair arrange">
 <label>正文版式<select id="relayout">
 <option value="keep">沿用原版式</option><option value="mobile">按内容推荐手机排版</option><option value="journal">社团手记 · 导语在前</option><option value="brief">活动速览 · 信息优先</option><option value="classic">基础图文 · 保持原顺序</option>
@@ -270,7 +284,8 @@
   <div class="bar"><strong id="layoutName"></strong><a id="styleProof" target="_blank" rel="noopener" hidden>切换秀米风格 ↗</a><a id="proof" class="primary" target="_blank" rel="noopener">对照 Word 导入预估 ↗</a></div>
   <div class="bar"><small id="layoutNote">下方为设计稿。秀米可能简化底色和加粗。</small><a id="saveProof" download="Word导入预览.html">离线预览页 ↓</a></div>
 </div>
-<iframe sandbox title="图文预览" id="article"></iframe></section>
+<div class="bar"><a id="saveMotion" download="互动图文.html">下载图文 HTML ↓</a><a id="wechatPack" hidden download="公众号素材.zip">公众号素材包 ↓</a><small>HTML 保留互动。公众号用 GIF 或在秀米重建，Word 保留全文。</small></div>
+<iframe sandbox="allow-scripts" title="图文预览" id="article"></iframe></section>
 <div><section><div id="tabs"></div><img id="art" alt="成品预览">
 <figure id="cropProof" hidden><img id="cropSquare" alt="同一张封面居中截成正方形后的预估效果">
 <figcaption>同图居中裁成方图后<br><small>核对人物、标题和署名。下载的是上方完整横图。</small></figcaption></figure>

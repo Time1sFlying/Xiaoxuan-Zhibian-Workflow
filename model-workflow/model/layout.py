@@ -911,7 +911,12 @@ def export(folder, facts, copy, source, theme=None, art_path=None, *, insertions
                          base64.b64decode(images[name].split(",")[1], validate=True))
     dump(folder / "版式.json", plan)
     (folder / "秀米正文.md").write_text(markdown(plan), encoding="utf8")
-    (folder / "图文预览.html").write_text(html_page(plan, images, divider_image), encoding="utf8")
+    from .motion import enhance
+    page = enhance(html_page(plan, images, divider_image), plan, images, (theme or {}).get("motion"))
+    if (theme or {}).get('extras'):
+        from .components import compose
+        page = compose(page, plan, images, theme['extras'], theme)
+    (folder / "图文预览.html").write_text(page, encoding="utf8")
     word = folder / ("秀米带图稿.docx" if pictures else "秀米文字稿.docx")
     document(plan, images, word, divider_image)
     if plan.get("decoration"):

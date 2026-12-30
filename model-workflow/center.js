@@ -226,9 +226,11 @@ $('compareArt').onclick=()=>{
 }
 function browseArt(group){
  artGroup=group
+ $('setPanel').hidden=group!=='sets'
+ $('showSets').setAttribute('aria-pressed',String(group==='sets'))
  for(const [key,id] of [['simple','showSimple'],['scene','showScene'],['print','showPrints']]){
    const total=$(id).textContent.split(' · ')[0]
-   $(id).textContent=total+' · '+Object.keys(key==='simple'?basics:key==='scene'?scenes:prints).length
+   $(id).textContent=total+' · '+$('themes').querySelectorAll('[data-group='+key+']').length
    $(id).setAttribute('aria-pressed',String(group===key))
  }
  for(const b of $('themes').children)b.hidden=!!b.dataset.group&&b.dataset.group!==group
@@ -267,7 +269,87 @@ function suggestArt(){
    finally{if(check===artVersion)waitingForMatch=false}
  },270)
 }
-function pickArt(k){theme=k;suggestArt()}
+function pickArt(k){if($('paint').checked)$('paint').click();theme=k;suggestArt();syncDesign()}
+let designMap={}
+function syncDesign(){
+ const d=designMap[theme]
+ $('libraryChoice').textContent=$('paint').checked?'AI 绘制':(d?.label||scenes[theme]||prints[theme]||basics[theme]||'自动选款')
+ for(const card of $('designCards').children)card.setAttribute('aria-pressed',String(card.dataset.design===theme))
+ $('designState').textContent=d ? '已选 '+d.label+($('layout').value===d.layout&&$('decoration').value===d.decoration?'':' · 已微调'):'当前使用单独设置的主图与版式'
+}
+function componentPicker(id){
+ const box=$(id), labels={flip:'翻面卡片',scratch:'刮开惊喜',album:'横滑相册',accordion:'折叠阅读',story:'滚动叙事',lucky:'扭蛋抽签'}
+ let chosen=[]
+ function render(){
+   box.replaceChildren()
+   const button=(text,fn,active=false)=>{
+     const b=document.createElement('button')
+     b.type='button';b.textContent=text;b.onclick=fn
+     if(active)b.className='primary'
+     box.append(b)
+   }
+   for(const [key,name] of Object.entries(labels))button((chosen.includes(key)?'✓ ':'＋ ')+name,()=>{chosen=chosen.includes(key)?chosen.filter(x=>x!==key):[...chosen,key];render()},chosen.includes(key))
+   const list=document.createElement('div')
+   list.textContent=chosen.length?'插入顺序 · 点击下方按钮前移':'按点击顺序加入，自动穿插在正文中'
+   box.append(list)
+   chosen.forEach((k,i)=>button((i+1)+' '+labels[k]+(i?' ↑':''),()=>{if(i){chosen.splice(i,1);chosen.splice(i-1,0,k);render()}}))
+   if(chosen.length)button('全部移除',()=>{chosen=[];render()})
+ }
+ render()
+ return {read:()=>chosen,set:a=>{chosen=[...(a||[])];render()}}
+}
+const extras=componentPicker('extras'),againExtras=componentPicker('againExtras')
+
+
+function installDesigns(items){
+ designMap=items
+ const select=(id,value)=>{
+   const field=$(id)
+   field.value=value
+   field.dispatchEvent(new Event('change',{bubbles:true}))
+ }
+ for(const [key,d] of Object.entries(items)){
+   basics[key]=d.label
+   const card=document.createElement('button'),pic=new Image(),name=document.createElement('strong'),note=document.createElement('span')
+   card.type='button';card.dataset.design=key
+   pic.src='/themes/'+key+'.png';pic.alt=''
+   name.textContent=d.label;note.textContent=d.description+' · '+({sunpath:'拆信',labday:'雷达探测',leaflet:'翻页',beat:'律动切歌',recruit:'阅读打卡',memory:'动态胶片'}[key]||'')
+   card.append(pic,name,note)
+   card.onclick=()=>{
+     if($('paint').checked)$('paint').click()
+     $('artStyle').value='auto'
+     select('layout',d.layout);select('decoration',d.decoration)
+     pickArt(key)
+     for(const b of $('themes').children){b.classList.remove('active');b.setAttribute('aria-pressed','false')}
+     $('confirm').checked=false
+   }
+   $('designCards').append(card)
+   $('designAgain').append(new Option(d.label+' · '+d.description,key))
+   $('retheme').append(new Option(d.label,key))
+ }
+ $('designAgain').onchange=()=>{
+   const key=$('designAgain').value,d=items[key]
+   select('retheme',key||'keep');select('relayout',d?.layout||'keep');select('redecorate',d?.decoration||'keep');$('designAgain').value=key
+   $('reart').value='keep'
+ }
+ for(const id of ['relayout','redecorate','retheme'])$(id).addEventListener('change',()=>{
+   const d=items[$('designAgain').value]
+   if(d&&($('relayout').value!==d.layout||$('redecorate').value!==d.decoration||$('retheme').value!==$('designAgain').value))$('designAgain').value=''
+ })
+ for(const id of ['layout','decoration'])$(id).addEventListener('change',syncDesign)
+ $('showSets').hidden=false
+ $('showSets').textContent='整套模板 · '+Object.keys(items).length
+ $('showSets').onclick=()=>browseArt('sets')
+ browseArt('sets')
+ $('designReuse').hidden=false
+ syncDesign()
+}
+$('closeLibrary').onclick=()=>{
+ const shelf=$('designShelf')
+ shelf.open=false
+ shelf.querySelector('summary').focus({preventScroll:true})
+ shelf.scrollIntoView({block:'nearest'})
+}
 $('showSimple').onclick=()=>browseArt('simple')
 $('showScene').onclick=()=>browseArt('scene')
 for(const id of ['mode','name','account','date','detail'])$(id).addEventListener('input',suggestArt)
@@ -484,7 +566,9 @@ function show(){
  showDevelopment($,current,enterReview)
  const arrangement=current.guidance?'已按本版内容复核。':['brief','invite'].includes(style)?(current.frontloaded?'完整活动信息已前置。':'未找到可安全移动的信息小节，已沿用原顺序。'):''
  $('layoutNote').textContent=arrangement+($('styled').hidden?'':'可切换秀米风格预览实际排版稿，题签和框线是图片，活动信息可改。')+'下方为设计稿。'+($('lite').hidden?'秀米可能简化底色和加粗。':'轻量稿用文字分隔，导入后请核对配图。')
- $('article').src=root+'article'
+ againExtras.set(current.palette?.extras)
+ $('wechatPack').hidden=!has('wechat');$('wechatPack').href=root+'wechat'
+ $('saveMotion').href=$('article').src=root+'article'
  $('title').textContent=current.copy.title;$('summary').textContent=current.copy.summary
  const roles=new Map()
  for(const [name,author] of Object.entries(current.paragraphSources||{})){
@@ -537,6 +621,7 @@ function clearReflow(){
  $('replaceHero').value=''
  resetOrigin('replaced',false)
  $('reart').disabled=false
+ $('designAgain').value=''
  $('retheme').value='keep'
  $('reart').value='keep'
  $('relayout').value='keep'
@@ -555,7 +640,7 @@ $('replaceHero').addEventListener('change',()=>{
 })
 $('reflow').onclick=()=>run(async()=>{
  const file=$('replaceHero').files[0]
- const request={...destinations?.payload(true),id:current.id,theme:$('retheme').value,artStyle:$('reart').value,layout:$('relayout').value,decoration:$('redecorate').value,articleOnly:$('articleOnly').checked}
+ const request={extras:againExtras.read(),...destinations?.payload(true),id:current.id,theme:$('retheme').value,artStyle:$('reart').value,layout:$('relayout').value,decoration:$('redecorate').value,articleOnly:$('articleOnly').checked}
  if(current.gallery?.length){
    request.editPhotos=[...$('attached').children].map(row=>({
      asset:row.dataset.asset,after:row.querySelector('select').value,
@@ -600,6 +685,7 @@ $('paint').onchange=()=>{
  const enabled=$('paint').checked
  $('localArt').hidden=enabled
  $('brief').hidden=!enabled
+ syncDesign()
  suggestArt()
  $('confirm').checked=false
 }
@@ -617,7 +703,7 @@ $('create').onsubmit=e=>{
  e.preventDefault()
  run(async()=>{
  const facts=currentFacts()
- const result=await post('/generate',{...destinations?.payload(false),...voicePanel?.payload(),ai:$('ai').checked,guided:!$('guidedOption').hidden&&$('guided').checked,localWriter:hasLocalWriter&&$('localWriter').checked,readerQuestion:!$('questionOption').hidden&&$('readerQuestion').checked,lineEditing:!$('lineOption').hidden&&$('lineEditing').checked,lineStrategy:$('shortOption').hidden?'joint':$('shortStrategy').value,workshopLora:!$('workshopOption').hidden&&$('workshopLora').checked,layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme:$('paint').checked?'auto':theme,artStyle:medium(),image:$('paint').checked?'':image,generatedPhoto:!$('paint').checked&&!!image&&$('uploadedGenerated').checked,paint:$('paint').checked,direction:$('direction').value,facts})
+ const result=await post('/generate',{extras:extras.read(),...destinations?.payload(false),...voicePanel?.payload(),ai:$('ai').checked,guided:!$('guidedOption').hidden&&$('guided').checked,localWriter:hasLocalWriter&&$('localWriter').checked,readerQuestion:!$('questionOption').hidden&&$('readerQuestion').checked,lineEditing:!$('lineOption').hidden&&$('lineEditing').checked,lineStrategy:$('shortOption').hidden?'joint':$('shortStrategy').value,workshopLora:!$('workshopOption').hidden&&$('workshopLora').checked,layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme:$('paint').checked?'auto':theme,artStyle:medium(),image:$('paint').checked?'':image,generatedPhoto:!$('paint').checked&&!!image&&$('uploadedGenerated').checked,paint:$('paint').checked,direction:$('direction').value,facts})
  save(result)
  },$('guided').checked?'正在分别检查推文和海报，导出后将回读成稿，请勿重复提交…':$('paint').checked?'正在起草、核查并绘制主视觉，请勿重复提交…':'正在起草、核查并排版，请稍候…')
 }
@@ -643,6 +729,7 @@ else fetch('/status').then(r=>r.json()).then(s=>{
    return
  }
  $('version').textContent='v'+s.version+' · 试排'
+ if(s.designs)installDesigns(s.designs)
  if(s.illustrations){
    artStyles=s.artStyles||{};variants=s.artVariants||{};preferred=s.artPreferred||{}
    for(const [type,label] of Object.entries(artStyles))$('artStyle').append(new Option(label,type))
@@ -664,7 +751,7 @@ else fetch('/status').then(r=>r.json()).then(s=>{
  if(s.guidance&&s.sampleVoice)voicePanel=installVoice($,post,run)
  if(s.sourceReader==='sqtp.source.v1')sourceReader=window.connectSourceReader?.($,post,intake)
  if(s.editor==='sqtp.editor.v1')installCopyDesk($,post,save,()=>({
-   facts:currentFacts(), ...destinations?.payload(false), ...voicePanel?.payload(),
+   extras:extras.read(), facts:currentFacts(), ...destinations?.payload(false), ...voicePanel?.payload(),
    layout:$('layout').value,decoration:$('decoration').value,style:$('style').value,theme,artStyle:medium()
  }))
  hasLocalWriter=!!s.localWriter

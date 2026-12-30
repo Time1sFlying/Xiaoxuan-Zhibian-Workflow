@@ -8,6 +8,7 @@ from subprocess import run
 
 from . import club_prints, editorial, scene_art
 import hashlib
+import json
 
 LIBRARY = Path(__file__).resolve().parents[1] / 'themes'
 
@@ -28,6 +29,18 @@ THEMES.update({k: tuple(v["colors"]) for k, v in club_prints.PRINTS.items()})
 STOCK.update({k: v["label"] for k, v in club_prints.PRINTS.items()})
 THEMES.update({k: tuple(v["colors"]) for k, v in scene_art.ART.items()})
 STOCK.update({k: v["label"] for k, v in scene_art.ART.items()})
+DESIGNS = json.loads((LIBRARY / "designs.json").read_text(encoding="utf8"))
+for _key, _design in DESIGNS.items():
+    THEMES[_key] = (*_design["colors"], "#F6BC4B", "#88B77D")
+    STOCK[_key] = _design["label"]
+
+
+def apply_poster(theme, key):
+    if key in DESIGNS:
+        theme["motion"] = key
+        theme["poster_layout"] = DESIGNS[key]["poster"]
+
+
 COLUMN_X = {"folio": -680, "stage": -431, "archive": -461, "film": -453}
 COLUMN_X.update({k: v["column_x"] for k, v in scene_art.ART.items() if "column_x" in v})
 _LIGHTS = re.compile(r"灯控台|灯光控台|调光台|灯光控制台|灯光台|控光台")
@@ -142,6 +155,8 @@ def make(path, name, photo=None, *, scene=None):
                 raise ValueError('请选择不超过 3200 万像素的 JPG 或 PNG')
             ImageOps.exif_transpose(src).convert('RGB').save(path)
         return
+    if name in DESIGNS:
+        name = DESIGNS[name]["art"]
     if name in STOCK:
         data=(LIBRARY/(name+'.png')).read_bytes()
         if name in club_prints.PRINTS and club_prints.BY_HASH.get(hashlib.sha256(data).hexdigest())!=name:

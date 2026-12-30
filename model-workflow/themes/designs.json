@@ -1,0 +1,80 @@
+{
+  "sunpath": {
+    "label": "暖阳小径",
+    "description": "心理团辅 · 先读故事",
+    "layout": "story",
+    "decoration": "scene",
+    "poster": "original",
+    "colors": [
+      "#563427",
+      "#AB4627",
+      "#FFF6E5"
+    ],
+    "art": "sunpath"
+  },
+  "labday": {
+    "label": "雷达实验室",
+    "description": "科技开放日 · 大图开场",
+    "layout": "brief",
+    "decoration": "slim",
+    "poster": "lead",
+    "colors": [
+      "#132E49",
+      "#006958",
+      "#EDFAF4"
+    ],
+    "art": "labday"
+  },
+  "leaflet": {
+    "label": "湖畔折页",
+    "description": "读书沙龙 · 留白框景",
+    "layout": "journal",
+    "decoration": "slim",
+    "poster": "frame",
+    "colors": [
+      "#423727",
+      "#944619",
+      "#FFF4DC"
+    ],
+    "art": "leaflet"
+  },
+  "beat": {
+    "label": "节拍现场",
+    "description": "音乐演出 · 强对比标题",
+    "layout": "invite",
+    "decoration": "original",
+    "poster": "split",
+    "colors": [
+      "#301449",
+      "#A51F49",
+      "#FFF0F4"
+    ],
+    "art": "beat"
+  },
+  "recruit": {
+    "label": "开学集结",
+    "description": "社团招新 · 居中短句",
+    "layout": "club",
+    "decoration": "slim",
+    "poster": "spread",
+    "colors": [
+      "#24336A",
+      "#993824",
+      "#FFF4DD"
+    ],
+    "art": "print_board"
+  },
+  "memory": {
+    "label": "光影手记",
+    "description": "实践回顾 · 编号图注",
+    "layout": "field",
+    "decoration": "original",
+    "poster": "gallery",
+    "colors": [
+      "#173D41",
+      "#9B4627",
+      "#F5F4E9"
+    ],
+    "art": "film"
+  }
+}

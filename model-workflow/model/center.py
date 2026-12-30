@@ -30,7 +30,7 @@ FILES = {'hero':'hero.png','article':'图文预览.html','word':'秀米带图稿
          'square':'海报与封面/方封面.png','double':'海报与封面/双图封面.png'}
 # The original export list is shared with clients that expect one file per key.
 # The second illustrated Word exists only when a complete theme can be painted.
-DOWNLOADS = {**FILES, 'other':OTHER_WORD, 'phone':'手机试读.html', 'styled':'秀米排版稿.docx',
+DOWNLOADS = {**FILES, 'wechat':'公众号素材.zip', 'other':OTHER_WORD, 'phone':'手机试读.html', 'styled':'秀米排版稿.docx',
              'centered':'海报与封面/秀米居中裁切封面.png',
              'format':'投稿格式.json', 'submission':'投稿核对.json'}
 
@@ -853,6 +853,9 @@ def create(data, *, store=None, model_write=None, reviewer=None, numbered_openin
                 figure=visual.lighting_figure(f,draft['body'])
                 if figure:
                     insertions.append(figure)
+            from .components import selection
+            theme['extras']=selection(data.get('extras'))
+            visual.apply_poster(theme, chosen)
             return draft
         provider='人工改稿' if 'copy' in data else (writer_name if write_copy else '本地资料稿' if scene_mode else '本地模板')
         if text_only:
@@ -920,6 +923,13 @@ def publish(folder,event,chosen,f,provider,painted,result,notes,theme,parent=Non
     (folder/'审核.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf8')
     if hero.is_file():
         shutil.copyfile(hero,folder/'hero.png')
+    if theme.get('extras') and (folder/'版式.json').exists():
+        from .components import pack
+        try:
+            pack(folder,theme['extras'])
+        except Exception as exc:
+            (folder/'公众号素材.zip').unlink(missing_ok=True)
+            result['warnings'].append('公众号素材打包失败，保留原稿：'+type(exc).__name__)
     available=[k for k,path in DOWNLOADS.items() if (folder/path).is_file()]
     if (folder/'秀米文字稿.docx').is_file():
         available.append('word')
@@ -998,6 +1008,7 @@ def reflow(data, *, store=None):
         theme=dict(ink=ink,accent=accent,paper=paper,divider='ginkgo' if chosen=='garden' else 'line')
         if keep and old.get('palette'):
             theme=dict(old['palette'])
+        visual.apply_poster(theme, chosen)
         if uploaded_generated(data) or (not data.get("image") and old.get("palette",{}).get("generatedPhoto")):
             theme["generatedPhoto"]=True
         else:
@@ -1012,6 +1023,8 @@ def reflow(data, *, store=None):
         if selected=='keep':
             default='auto' if data.get('layout') in ('invite','story','auto') else 'original'
             selected=old.get('palette',{}).get('decoration',default)
+        from .components import selection
+        theme['extras']=selection(data.get('extras',old.get('palette',{}).get('extras')))
         theme['decoration']=decoration.validate(selected)
         notes=[w for w in old.get('warnings',[]) if '待确认' in w or '本地资料稿' in w]
         with tempfile.TemporaryDirectory(dir=store) as tmp:
@@ -1142,7 +1155,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         path=self.path.split('?')[0]
         if path in ['/themes/'+k+'.png' for k in visual.THEMES]:
-            return self.send((ROOT/path[1:]).read_bytes(),'image/png')
+            key=Path(path).stem
+            name=visual.DESIGNS.get(key,{}).get('art',key)
+            return self.send((visual.LIBRARY/(name+'.png')).read_bytes(),'image/png')
         if path=='/team/catalog':
             return self.send(team_styles.catalog())
         if path=='/team/client.mjs':
@@ -1162,7 +1177,7 @@ class Handler(BaseHTTPRequestHandler):
         if path=='/team/drafts':
             return self.send(dict(schema=team_styles.VERSION,items=recent_projects(OUT, summary=True)))
         if path=='/status':
-            return self.send(dict(version='2.2',layoutProof=True,chapterArt=True,guidance=True,sampleVoice=True,
+            return self.send(dict(version='2.2',designs=visual.DESIGNS,layoutProof=True,chapterArt=True,guidance=True,sampleVoice=True,
                                   editor="sqtp.editor.v1",sourceReader="sqtp.source.v1",team=team_styles.VERSION,
                                   ai=TEXT_API is not None or bailian.enabled(),paint=bailian.enabled(),
                                   textProvider="compatible" if TEXT_API else "bailian" if bailian.enabled() else "offline",
@@ -1251,7 +1266,7 @@ class Handler(BaseHTTPRequestHandler):
         if kind in ('word', 'lite', 'other', 'styled'):
             return self.send(file.read_bytes(), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')
         return self.send(file.read_bytes(),
-            {'article':'text/html; charset=utf-8','proof':'text/html; charset=utf-8',
+            {'wechat':'application/zip','article':'text/html; charset=utf-8','proof':'text/html; charset=utf-8',
              'format':'application/json','submission':'application/json','report':'application/json','md':'text/plain; charset=utf-8'}.get(kind,'image/png'))
 
     def do_POST(self):

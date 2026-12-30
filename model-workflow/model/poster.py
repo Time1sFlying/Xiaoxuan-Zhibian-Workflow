@@ -520,7 +520,7 @@ def _standard_design(facts, copy, art, theme, warnings=None):
             y = 1492 - shift + i * 92
             info.append(label("key-"+key,65,y,caption,30,ink,148,500,8))
             info.append(info_lines(key,caption,y,value,ink,warnings))
-    if theme.get("layout") == "story":
+    if theme.get("layout") == "story" and theme.get("poster_layout") not in ("lead", "frame", "split"):
         return illustrated_set(facts, art, palette, deck, mode, tag, fit, info, shift)
     poster = [
         rect(0, 0, 1200, 1800, paper),
@@ -533,6 +533,41 @@ def _standard_design(facts, copy, art, theme, warnings=None):
         fit("edition", 1136, 1380 - shift, edition, 24, rust, 735, 700, 3, "end") if edition else "",
         rect(64, 1411 - shift, 1072, 2, ink),
     ]
+    # Preserve the adaptive information band and audit footer in every composition.
+    composition = theme.get("poster_layout")
+    if composition == "lead":
+        poster = [
+            rect(0, 0, 1200, 1800, paper),
+            image(art, 0, 0, 1200, 800 - shift),
+            rect(0, 800 - shift, 1200, 14, rust),
+            fit("organization", 64, 888-shift, org, 34, ink, 570, 700, 1),
+            fit("series", 1136, 888-shift, series or mode, 26, rust, 470, 700, 1, "end"),
+            fit("event", 58, 1126-shift, name, 155, ink, 1084, 800, 1,
+                minimum=43, box=(920-shift,1174-shift)),
+            fit("tagline", 64, 1260-shift, deck, 48, rust, 1070, 700, 1,
+                minimum=26, box=(1180-shift,1310-shift)),
+            *poster[-3:],
+        ]
+    elif composition == "frame":
+        poster = [
+            rect(0, 0, 1200, 1800, paper), *mast(1200),
+            fit("event", 600, 301, name, 134, ink, 1060, 800, 1, "middle",
+                minimum=43, box=(133,345)),
+            fit("tagline", 600, 416, deck, 43, rust, 1050, 600, 2, "middle",
+                minimum=25, box=(355,465)),
+            rect(64, 489, 1072, 812-shift, ink),
+            image(art, 70, 495, 1060, 800-shift), *poster[-3:],
+        ]
+    elif composition == "split":
+        poster = [
+            rect(0, 0, 1200, 1800, paper), *mast(1200),
+            rect(0, 145, 1200, 390, ink),
+            fit("event", 60, 345, name, 148, paper, 1070, 800, 1,
+                minimum=43, box=(160,396)),
+            fit("tagline", 65, 483, deck, 43, paper, 1060, 700, 1,
+                minimum=25, box=(400,530)),
+            image(art, 0, 535, 1200, 758-shift), *poster[-3:],
+        ]
     poster.extend(info)
     poster.extend(
         [
@@ -563,6 +598,24 @@ def _standard_design(facts, copy, art, theme, warnings=None):
         fit("mark", 65, 918, tag, 27, ink, 565, 500, 1),
         fit("edition", 1015, 918, edition, 24, rust, 410, 700, 1, "end") if edition else "",
     ]
+    if composition == "frame":
+        wide = [
+            rect(0, 0, 2350, 1000, paper), image(art, 48, 48, 1120, 904),
+            rect(1220, 64, 1065, 5, rust),
+            fit("organization", 1220, 159, org, 45, ink, 1040, 700, 1),
+            fit("type", 1220, 292, mode, 36, rust, 900, 700, 2),
+            fit("event", 1220, 544, name, 141, ink, 1050, 800, 1, minimum=40, box=(311,615)),
+            fit("tagline", 1220, 716, deck, 46, rust, 1050, 600, 1, box=(630,830)),
+            fit("mark", 1220, 920, tag, 28, ink, 800, 500, 1),
+        ]
+    elif composition == "split":
+        wide = [
+            rect(0, 0, 2350, 1000, ink), image(art, 0, 0, 2350, 570),
+            fit("event", 65, 849, name, 156, paper, 1420, 800, 1, minimum=40, box=(603,959)),
+            fit("organization", 1550, 673, org, 38, paper, 740, 600, 1),
+            fit("tagline", 1550, 810, deck, 44, paper, 740, 600, 1, box=(706,893)),
+            fit("mark", 1550, 945, tag, 26, paper, 720, 500, 1),
+        ]
     # Xiumi initially centres both crop boxes. Keep all essential text inside
     # x=675..1675 so the same artwork works at 2.35:1 and 1:1 without dragging.
     centered = [
